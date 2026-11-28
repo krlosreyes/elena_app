@@ -27,3 +27,5 @@ La app y metamorfosisvital.com.co daban cifras distintas a la misma persona:
 ## Criterio de salida
 - `test/core/engine/metabolic_formulas_test.dart` y `src/lib/imr/sharedFixtures.test.ts` verdes con los mismos 8 casos.
 - `node scripts/spec306_recalcular_grasa.selftest.js` verde.
+
+Redondeo: ver SPEC-310.
