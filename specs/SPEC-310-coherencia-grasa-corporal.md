@@ -1,10 +1,10 @@
 # SPEC-310 — Coherencia del % de grasa corporal (app + sitio)
 
-Estado: APROBADA (28-nov-2026) por Carlos · Corrección tras auditoría aprobada por Carlos (28-nov-2026), ver la sección al final · Versión: 1.0.2
+Estado: APROBADA (28-nov-2026) por Carlos · Corrección tras auditoría aprobada por Carlos (28-nov-2026) · Segunda corrección tras auditoría aprobada por Carlos (28-nov-2026); ver las dos secciones al final · Versión: 1.0.2
 
-Relacionadas: SPEC-306 (motor metabólico único; el commit 537674a metió el redondeo en `fatCategory` y ya fue revertido en b51b080), SPEC-308 (cambio de cuenta), SPEC-309 (legibilidad 55+), SPEC-311 (1 decimal en todos los lugares, cambios entre valores redondeados, ICE y relleno del check-in), SPEC-312 (lo que queda del IMR con medidas no confiables: % > 100 y lo no cubierto por CA-11).
+Relacionadas: SPEC-306 (motor metabólico único; el commit 537674a metió el redondeo en `fatCategory` y ya fue revertido en b51b080), SPEC-308 (cambio de cuenta), SPEC-309 (legibilidad 55+), SPEC-311 (1 decimal en todos los lugares, cambios entre valores redondeados, ICE y relleno del check-in), SPEC-312 (lo que queda del IMR con medidas no confiables: % > 100, el relleno 15/25 sin fuente del caso "sin medir" y lo no cubierto por CA-11).
 
-Implementación: 565704b y f2fc93e (app), 7ba67a3 (sitio). Pendiente: la corrección tras auditoría (commits 4 y, si aplica, 5 del plan técnico).
+Implementación: 565704b y f2fc93e (app), 7ba67a3 (sitio), 6b1407d (app, corrección tras auditoría; su CA-11 fue rechazado por ciencia-coherencia y lo reemplaza la segunda corrección). Pendiente: commits 5 a 9 del plan técnico (segunda corrección en la app, commit del sitio, merge y versión).
 
 ## Problema (hallazgos verificados sobre 537674a)
 1. **Número y categoría se contradicen.** Las pantallas pintan `fat.toStringAsFixed(1)` sobre el valor sin redondear (`body_composition_screen.dart:378`, `widgets/body_composition_card.dart:205`), pero `fatCategory` redondea antes de clasificar. En Dart `24.95.toStringAsFixed(1)` = "24.9" y `roundBodyFat(24.95)` = 25,0, así que se ve **"24.9%" + "Obesidad"**. Igual con 17,95 y 31,95. Es un caso real: el quiz del sitio guarda la grasa con 2 decimales (`IMRQuiz.tsx:110-118`) y la app la lee tal cual (`canonical_to_legacy_adapter.dart:81`).
@@ -29,8 +29,9 @@ Carlos aprobó la SPEC con estos ajustes. Ya están incorporados en las reglas y
 - **1 decimal en los lugares que hoy muestran el % sin decimales** (antes P3): pasa completo a **SPEC-311**. En esta SPEC esos lugares conservan su formato actual (entero) y solo cambian de dónde sale el número (R1).
 - **Formato del sitio** (antes P4): el sitio muestra siempre 1 decimal, "25,0 %". Queda en R2 y CA-9.
 - **Sección `fatCategoryCases`** en el archivo compartido (antes P5): sí, y las dos suites la leen. Queda en "Casos compartidos" y CA-8.
-- **IMR y edad metabólica con un % > 60 o no finito** (antes P6): se aprobó fuera de alcance, pero **la corrección tras auditoría (28-nov) mete en esta SPEC la salvaguarda mínima**: con la lectura "repetir medidas", el IMR y la edad metabólica se calculan como si no hubiera % (CA-11). Lo que queda (el % > 100 fuera del motor IMR de la app y lo que CA-11 no cubra) sigue en **SPEC-312**.
-- **Extensión de CA-11 al sitio:** **pendiente de confirmar por Carlos: extensión al sitio por regla 3.** El motor IMR del sitio sí usa el % de grasa (ver "Corrección tras auditoría", punto 4). Hasta que Carlos confirme, el commit 5 del plan no se hace.
+- **IMR y edad metabólica con un % > 60 o no finito** (antes P6): se aprobó fuera de alcance, pero **la corrección tras auditoría (28-nov) mete en esta SPEC la salvaguarda mínima** (CA-11). ~~Con "repetir medidas", el IMR y la edad metabólica se calculan como si no hubiera %~~: *(segunda corrección)* esa versión se rechazó (daba un IMR mejor con peores medidas). Vale la **segunda corrección**: con "repetir medidas", la Estructura usa solo el ICE, la edad metabólica no se calcula ("—") y el objetivo de peso no propone meta (R4, CA-11). Lo que queda (el % > 100 fuera del motor IMR, el relleno 15/25 del caso "sin medir" y lo que CA-11 no cubra) sigue en **SPEC-312**.
+- **Extensión de CA-11 al sitio:** *(segunda corrección)* **confirmada por Carlos (28-nov).** El motor IMR del sitio aplica la misma regla que la app (Parte B). El commit del sitio pasa a **obligatorio** y **puede publicarse antes de la 1.0.2** (ver "Casos borde": el panel del sitio decide con la lectura R1 de `bio.bodyFatPct`, así que publicarlo antes no deja datos incoherentes).
+- **Versión y orden de publicación** *(segunda corrección, decisión C de Carlos)*: el build **1.0.1+91** (664200e) ya existe y **no se sube mientras el 90 esté en revisión**; solo se usa si Apple rechaza el 90. **No se corre `release_ios.sh` desde la rama de la 1.0.2 hasta el final** (paso 9 del plan). Cuando las auditorías de SPEC-310 estén aprobadas: **merge (no rebase)** de `fix/apple-1-4-1-fuentes` en `spec-310-coherencia-grasa`, y luego el commit `chore(release): versión 1.0.2+92`. Detalle en el orden de commits.
 - **Campo manual de % en el check-in** (antes P7): rechaza cualquier valor no finito con el mensaje actual "Valor fuera de rango"; el rango 3–60 no cambia. Queda en CA-10.
 - **Historial y gráficas** (antes P8): se divide. Se queda aquí que no dibujan, no promedian y no se cierran con puntos no finitos o mayores de 60 (CA-2). Calcular los cambios ("−1,2 %") entre valores redondeados pasa a **SPEC-311**.
 - **Tope de 5–50 del motor de objetivos** (antes P9): se mantiene solo para calcular por dentro la meta de peso y la masa magra. El % que se ve y la categoría usan el valor redondeado real. Queda en CA-5.
@@ -47,7 +48,12 @@ Que una persona vea el mismo % de grasa y la misma categoría en todas las panta
   - *Válido*: cualquier otro caso, incluidos los valores entre 0 y 2 (se muestran tal cual). El número visible, la categoría ACE, la zona de la silueta, el plan de ejercicio y los objetivos salen **todos** del valor redondeado a 1 decimal.
 - **R2. Formato.** Todo % de grasa visible **que hoy ya se muestra con decimal** se escribe con coma decimal, 1 decimal y un espacio antes del signo: "25,0 %". El número y el "%" nunca quedan en líneas distintas. El formato es el mismo con el iPhone en cualquier idioma. Los lugares que hoy muestran el % sin decimales conservan su formato actual hasta SPEC-311. En el sitio, el resultado se muestra siempre con 1 decimal: "25,0 %". *(Corrección tras auditoría)* El formateador del % redondea por dentro con `roundBodyFat`, así que da el mismo número aunque reciba el valor guardado sin redondear (24,95 → "25,0 %"). Redondear dos veces no cambia el resultado. Los promedios y las diferencias se pueden seguir calculando sin redondear; solo se redondean al mostrarse (calcular los cambios entre valores redondeados es de SPEC-311).
 - **R3. Guardado.** Lo que se guarda en Firestore es lo que da la fórmula, sin redondear y sin tope. No se migra ni se reescribe ningún documento existente. *(Corrección tras auditoría)* El guardado del perfil (onboarding, datos básicos y cualquier otro guardado) acepta cualquier % mayor o igual a 0, sin tope superior; solo rechaza los negativos.
-- **R4. IMR y edad metabólica** *(corrección tras auditoría, CA-11)*. Si la lectura R1 es "repetir medidas", el IMR y la edad metabólica se calculan igual que cuando no hay % de grasa: relleno poblacional de SPEC-92 para la masa magra y el FFMI, IMR marcado como parcial y edad metabólica por la aproximación estructural. Con una lectura válida o "sin medir", nada cambia.
+- **R4. IMR, edad metabólica y objetivo de peso con "repetir medidas"** *(segunda corrección tras auditoría, CA-11; reemplaza la versión anterior, que usaba el relleno poblacional)*. Si la lectura R1 es "repetir medidas":
+  1. **Estructura solo con el ICE.** El bloque de Estructura es `E = 0,65 × s1`, con `s1` calculado como hoy desde cintura y estatura (`clamp((0,60 − ICE) / 0,15, 0, 1)`, umbrales 0,45–0,60 de Browning 2010, SPEC-70 §2.3; sin cintura, `s1 = 0,5` como hoy). La parte del FFMI **no se calcula y aporta 0**: no hay relleno de %, ni masa magra, ni FFMI. El peso 0,65 es el de hoy (SPEC-70 §2.1–2.2) y no se renormaliza (ver "Segunda corrección", punto 2: es lo que garantiza que el IMR nunca sea mejor que con 60,0 %). El resto del IMR (pesos macro, Metabolismo, Conducta) no cambia. El IMR queda marcado como parcial.
+  2. **Sin edad metabólica.** No se calcula por ninguna vía (ni la fórmula del sitio ni la aproximación estructural). Donde se muestra, se ve "—" con la línea "Repite tus medidas", igual que el %.
+  3. **Objetivo de peso sin meta.** No dice "ya está en rango" ni propone un peso meta hasta que haya una medida válida (CA-11, punto 3).
+  
+  Con una lectura válida o "sin medir", nada cambia (el caso "sin medir" sigue con el relleno 15/25; su revisión es de SPEC-312).
 
 ## Alcance
 
@@ -61,14 +67,18 @@ Que una persona vea el mismo % de grasa y la misma categoría en todas las panta
 - Nuevos casos en `test/fixtures/metabolic_cases.json` y pruebas.
 - *(Corrección tras auditoría)* El guardado del perfil deja de rechazar un % mayor de 70 (R3, CA-6).
 - *(Corrección tras auditoría)* El formateador del % redondea por dentro (R2, CA-1).
-- *(Corrección tras auditoría)* IMR y edad metabólica sin % cuando la lectura es "repetir medidas" (R4, CA-11).
+- ~~*(Corrección tras auditoría)* IMR y edad metabólica sin % cuando la lectura es "repetir medidas" (R4, CA-11).~~
+- *(Segunda corrección)* Con "repetir medidas": Estructura solo con el ICE, sin FFMI; edad metabólica no calculada y guardada como `null` en `imr.current`; objetivo de peso sin meta ni "ya está en rango" (R4, CA-11).
+- *(Segunda corrección)* Nueva sección `structureCases` en `metabolic_cases.json` (idéntica en los dos repos).
 
-### Parte B — Sitio (repo Web_Site, commit con prefijo `SPEC-310:`)
+### Parte B — Sitio (repo Web_Site, commits con prefijo `SPEC-310:`)
 - La calculadora `/calculadora-grasa-corporal` aplica R1: por encima de 60,0 % o con un valor no finito muestra el mensaje de repetir medidas en lugar de la cifra y la categoría. El ICE se sigue mostrando, porque no depende de la grasa.
 - El número de grasa se muestra siempre con 1 decimal y coma: "25,0 %".
 - `sharedFixtures.test.ts` redondea antes de `fatCategory` y prueba los casos nuevos, incluida la sección `fatCategoryCases`.
 - `src/lib/imr/fixtures/metabolic_cases.json` queda idéntico al de la app.
-- *(Corrección tras auditoría; **pendiente de confirmar por Carlos: extensión al sitio por regla 3**)* El motor IMR del sitio aplica la misma regla R4: si la lectura de la grasa da "repetir medidas", el IMR y la edad metabólica se calculan como en la app sin % (mismo relleno poblacional para el FFMI y misma aproximación estructural para la edad metabólica). Afecta `computeImr` y a quienes lo llaman (`IMRQuiz.tsx`, `api/calculate-imr.ts`). Hoy el sitio no tiene un camino "sin %": `computeImr` siempre usa un % (explícito o US Navy), así que este punto agrega ese camino. Si Carlos no lo confirma, el sitio queda como hoy y la diferencia app–sitio con medidas no confiables pasa a SPEC-312.
+- *(Segunda corrección; **confirmado por Carlos el 28-nov**, reemplaza la versión "pendiente de confirmar" que usaba el relleno poblacional)* El motor IMR del sitio aplica la misma regla R4 que la app: si la lectura R1 (`readBodyFat`) del % que usa `computeImr` (explícito o US Navy) da `repetir`, la Estructura es `0,65 × s1` (solo ICE, sin FFMI), `ffmi` y `metabolicAge` salen `null`, y el resto del IMR se calcula como hoy. Afecta `computeImr` (`engine.ts:223`, `:250-256`), `calculateSPEC705` (`utils/imr-engine.ts`), el tipo `ImrResult` (`lib/types/user.ts`), sus llamadores (`IMRQuiz.tsx:110-134`, `api/calculate-imr.ts:58-66`) y el panel `BioDashboard.tsx:397-412`, que muestra la edad metabólica de `imr.current`.
+- *(Segunda corrección)* El panel de la persona (`BioDashboard.tsx`), en la celda "Edad metab.", muestra "—" y "Repite tus medidas" cuando la lectura R1 de `bio.bodyFatPct` da `repetir`, aunque `imr.current.metabolicAge` tenga un número guardado de antes. Las celdas "% Grasa" y "Masa magra" no cambian en esta SPEC (SPEC-312, opción M-B; ver pregunta D3).
+- *(Segunda corrección)* Este commit es **obligatorio** y **puede publicarse antes de la 1.0.2**.
 
 ## Criterios de aceptación
 
@@ -107,7 +117,8 @@ La tarjeta de Perfil conserva su etiqueta neutra "Por mejorar" para Obesidad. El
 - *Silueta (Análisis):* no muestra zona ni pin. En lugar de "Registra tu % de grasa" muestra "Repite tus medidas". El medidor de zonas se ve sin pin.
 - *Plan de ejercicio semanal:* no se genera, igual que hoy cuando no hay % de grasa (la tarjeta del plan no aparece).
 - *Objetivo de grasa corporal:* no muestra % ni zona ni propone meta; su estado dice "Repite tus medidas" y no se activa solo. Si la persona ya tenía una meta de grasa activa, la meta se conserva sin cambios y su progreso muestra "—" hasta que haya una medida válida.
-- *Objetivos de peso y de ejercicio:* se calculan como hoy cuando no hay % de grasa.
+- *Objetivo de ejercicio:* se calcula como hoy cuando no hay % de grasa.
+- *Objetivo de peso:* ~~se calcula como hoy cuando no hay % de grasa~~ *(segunda corrección)* no propone meta ni dice "ya está en rango" (CA-11, punto 3).
 - *Otros lugares que muestran el % (Perfil "Grasa", Biométricos, Progreso, Análisis):* muestran "—".
 - El mismo comportamiento se ve con NaN, +∞ y −∞.
 
@@ -117,7 +128,7 @@ La tarjeta de Perfil conserva su etiqueta neutra "Por mejorar" para Obesidad. El
 - Hombre 18,0 exacto → grasa "Promedio" y peso fuera del rango óptimo (los dos de acuerdo).
 - Hombre 17,94 → "Fitness", mantener, no se activa.
 - Mujer 31,96 → "Obesidad", meta 28 %. Mujer 24,96 → "Promedio", meta 24 %.
-- *(Decisión del implementador validada en auditoría, b)* El objetivo de peso compara con `>=` solo cuando hay un % medido (lectura válida). Sin % (sin medir o repetir medidas) compara con `>` como hoy, porque en ese caso usa el relleno 25,0 de mujer sin cadera y con `>=` una mujer sin cadera quedaría siempre fuera de rango (CA-4 y no regresión 2).
+- *(Decisión del implementador validada en auditoría, b)* El objetivo de peso compara con `>=` solo cuando hay un % medido (lectura válida). Sin medir, compara con `>` como hoy, porque en ese caso usa el relleno 25,0 de mujer sin cadera y con `>=` una mujer sin cadera quedaría siempre fuera de rango (CA-4 y no regresión 2). *(Segunda corrección)* Con "repetir medidas" ya no compara: no propone meta (CA-11, punto 3).
 - *(Decisión del implementador validada en auditoría, c)* La masa magra y el peso meta del objetivo usan el % **guardado** con el tope 5–50 interno; la zona, la meta de grasa y la activación usan el **redondeado**.
 - Ejercicio: hombre 24,95 recibe el protocolo de zona Alto; hombre 17,95, el de zona Promedio; mujer 31,95, el de zona Alto. El plan semanal (`bodyZoneFor`) da la misma zona en esos casos.
 - El % actual que se ve en la tarjeta de objetivo y en su texto sale del valor redondeado real, sin el tope de 50: hombre 55,0 guardado → la tarjeta muestra 55, no 50. Se conserva el formato entero de hoy; el paso a 1 decimal es SPEC-311.
@@ -129,7 +140,7 @@ La tarjeta de Perfil conserva su etiqueta neutra "Por mejorar" para Obesidad. El
 **CA-7. Sin migración ni escritura redondeada.** Ninguna escritura a Firestore guarda el valor redondeado. Ninguna lectura reescribe el documento. Un valor de 2 decimales guardado por el quiz del sitio (p. ej. 24,95) se muestra según CA-1 sin tocar el documento.
 - *(Corrección tras auditoría)* Prueba dedicada: leer un perfil con 24,95 y con 72,01 (y pintar las pantallas de CA-1) no llama a ningún método de escritura del repositorio de perfil ni del de biometría; el documento falso queda igual byte a byte.
 
-**CA-8. Casos compartidos idénticos.** `test/fixtures/metabolic_cases.json` (app) y `src/lib/imr/fixtures/metabolic_cases.json` (sitio) son idénticos byte a byte (`diff` vacío). Las dos suites prueban todos los casos, `cases` y `fatCategoryCases`, y pasan en verde.
+**CA-8. Casos compartidos idénticos.** `test/fixtures/metabolic_cases.json` (app) y `src/lib/imr/fixtures/metabolic_cases.json` (sitio) son idénticos byte a byte (`diff` vacío). Las dos suites prueban todos los casos, `cases` y `fatCategoryCases` *(segunda corrección: y `structureCases`)*, y pasan en verde.
 
 **CA-9. Sitio.**
 - 178 cm / cuello 40 / cintura 99,2, hombre → la calculadora muestra "25,0 %" y la categoría Obesidad.
@@ -137,16 +148,47 @@ La tarjeta de Perfil conserva su etiqueta neutra "Por mejorar" para Obesidad. El
 - 150 / 190 / 30, hombre → muestra el mensaje de repetir medidas, sin número ni categoría de grasa. El ICE se muestra y el consejo se basa solo en el ICE.
 - `computeBodyComposition` con un resultado no finito no lanza excepción y devuelve el estado de repetir medidas.
 - `sharedFixtures.test.ts` redondea antes de `fatCategory`.
+- *(Segunda corrección)* IMR, edad metabólica y panel con "repetir medidas": CA-11, punto 4.
 
 **CA-10. Campo manual de % en el check-in.** Si la persona escribe o pega un valor no finito ("NaN", "Infinity", "-Infinity"), el campo muestra el mensaje actual "Valor fuera de rango" y no se guarda nada. El rango aceptado (3–60) no cambia. Prueba de widget o de validador con esos tres textos y con 3, 60, 2,9 y 60,1 (estos dos últimos, rechazados como hoy).
 
-**CA-11. IMR y edad metabólica con "repetir medidas"** *(corrección tras auditoría; condición de Carlos, que la llamó "CA-10"; se numera CA-11 para no pisar el CA-10 existente)*. Cuando la lectura R1 da "repetir medidas" (redondeado > 60,0 o no finito), el IMR y la edad metabólica se calculan como si no hubiera % de grasa (R4):
-- La masa magra y el FFMI del bloque de Estructura usan el relleno poblacional de hoy (15 % hombre, 25 % mujer). Nunca sale una masa magra negativa.
-- El IMR queda marcado como parcial (`isPartialBiometrics: true`), igual que sin %.
-- La edad metabólica usa la aproximación estructural, no `MetabolicFormulas.metabolicAge`.
-- Aplica en el IMR diario (`calculateIMR`), en el de onboarding (`calculateBaseline`) y en el longitudinal, que parte del diario.
-- Prueba: un perfil con 72 % y otro con 150 % dan el mismo IMR, el mismo FFMI y la misma edad metabólica que el mismo perfil sin %, con masa magra ≥ 0 e IMR parcial. Lo mismo con NaN, +∞ y −∞, sin excepción (hoy `metabolicAge` con +∞ lanza `UnsupportedError`; con esta regla ya no se llega a llamarla con un no finito).
-- Con 60,0 y 60,04 (lectura válida) el IMR y la edad metabólica no cambian respecto de hoy: usan el valor guardado. Con 0, negativo o sin valor, como hoy.
+**CA-11. IMR, edad metabólica y objetivo de peso con "repetir medidas"** *(segunda corrección tras auditoría, 28-nov; **reemplaza por completo** la versión de la primera corrección, que calculaba "como si no hubiera %" con el relleno 15/25 y fue rechazada. Carlos llamó al criterio original "CA-10"; se numeró CA-11 para no pisar el CA-10 existente)*. Cuando la lectura R1 da "repetir medidas" (redondeado > 60,0 o no finito), se aplica R4.
+
+*Personas de prueba* (las mismas en la app, en el sitio y en `structureCases`):
+- **P72** = `hombre_mayor_60`: hombre, 45 años, 95 kg, 150 cm, cintura 190, cuello 30 (US Navy ≈ 72 %; IMC 42,2; ICE 1,267, así que `s1 = 0`).
+- **P50**: hombre, 45 años, 95 kg, 175 cm, cintura 87,5, cuello 40 (ICE 0,500, así que `s1 = 0,6667`). Sirve para probar que el peso 0,65 no se renormaliza.
+
+*1. Estructura e IMR (app: `calculateIMR`, `calculateBaseline` y `calculateLongitudinalIMR`, que parte del diario).*
+- Con un % guardado de 60,05, 61, 72,01, 150, NaN, +∞ o −∞: `structureScore = 0,65 × s1`. P72 → 0,000 e IMR de onboarding 0. P50 → 0,4333 e IMR de onboarding 22.
+- **Sin salto a mejor:** para la misma persona y el mismo estado metabólico, el IMR (diario, de onboarding y longitudinal) y el bloque de Estructura con cualquiera de esos valores **no son mayores** que con 60,0. En P72 y P50 son **iguales** a los de 60,0 (con 60,0 el FFMI es 16,89 en P72 y 12,41 en P50, los dos bajo la base de 17,0, así que la parte del FFMI ya aporta 0). Nunca vuelve a salir E 0,350 / IMR de onboarding 18 / FFMI 35,89 en P72.
+- El FFMI no se calcula: `IMRv2Result.ffmi` es `null` y nunca se usa el relleno 15/25 en este caso.
+- `isPartialBiometrics: true`. El longitudinal copia `ffmi` y `metabolicAge` del diario (también `null`).
+- Ninguno de estos cálculos lanza excepción con NaN, +∞ ni −∞ (hoy `metabolicAge` con +∞ lanza `UnsupportedError`; con esta regla no se llama).
+
+*2. Edad metabólica.*
+- Con esos mismos valores, `IMRv2Result.metabolicAge` es `null` en los tres cálculos. No se llama a `MetabolicFormulas.metabolicAge` ni a la aproximación estructural.
+- `imrToCanonicalMap` escribe en `imr.current` las claves `metabolicAge: null` y `ffmi: null` (presentes, con valor nulo; ver pregunta D1). El resto del mapa (`imrScore`, `blocks`, `ica`, `imc`, `tmb`, `whtr`, `schemaVersion`, `scoreVariant`) se escribe como hoy, con `blocks.E` = la Estructura solo-ICE.
+- **Edad metabólica ya guardada:** `updateCurrentImr` reemplaza todo el mapa `imr.current`, así que en la siguiente escritura de la app el número anterior desaparece. No se migra ni se reescribe nada por esta SPEC (decisión 2): hasta esa escritura el número viejo sigue en el documento, y por eso el panel del sitio no se fía de él (punto 4). Los IMR semanales de `imr_history` ya guardados no se tocan.
+- **App:** hoy ninguna pantalla de la app muestra la edad metabólica ni el FFMI de `IMRv2Result` (verificado: solo los lee `imrToCanonicalMap`). Si una pantalla los mostrara, con `null` debe mostrar "—" y "Repite tus medidas", nunca "0" ni "null".
+
+*3. Objetivo de peso (app, `goal_suggestion_engine.dart` `_weightSuggestion` y `goal_setup_screen.dart`).*
+- Con "repetir medidas", el objetivo de peso: muestra el peso actual real; **no propone peso meta** (no se ve ningún número de meta, tampoco "0 kg"); no se activa solo (`shouldActivate: false`); su texto no dice "ya está en rango" ni "mantener el peso"; no calcula masa magra (no usa el relleno 15/25 de `:139`).
+- Texto: *Con tus medidas actuales no podemos estimar tu masa magra, así que todavía no te proponemos un peso meta. Mide otra vez y registra tus medidas para ver tu meta.*
+- Estado: el del ICE si hay cintura y el ICE es ≥ 0,50 ("Riesgo alto" ≥ 0,60, "Riesgo aumentado" ≥ 0,50, cortes NICE de hoy); si no, "Repite tus medidas".
+- Si la persona ya tenía una meta de peso activa, se conserva sin cambios (igual que la de grasa en CA-4).
+- P72 con 72,01 guardado (IMC 42,2, ICE 1,27): estado "Riesgo alto", sin peso meta, sin activar, y en ningún lugar de la pantalla de objetivos aparece "Tu composición ya está en rango". Lo mismo con 61, NaN y +∞.
+- La meta basada en IMC (proponer un peso por IMC e ICE) no se hace en esta SPEC (pregunta D2).
+
+*4. Sitio (Parte B).*
+- `computeImr` con P72 (sin `bodyFatPct`, o sea US Navy ≈ 72) y con `bodyFatPct` 61, 72,01 y 150: `blocks.E` = 0,00, `ffmi: null`, `metabolicAge: null`; `imrScore` no es mayor que con `bodyFatPct` 60,0 y los mismos hábitos (en P72, igual). Con P50 y 61: `blocks.E` = 0,43. Con un número no finito en `bodyFatPct` (llamada directa en prueba), lo mismo y sin excepción ni `NaN` en el resultado.
+- Con 60,0 y 60,04 y cualquier % válido, `computeImr` da lo mismo que hoy (FFMI y edad metabólica incluidos).
+- `api/calculate-imr` con `bodyFat: 150` responde 200 con `ffmi: null` y `metabolicAge: null`; no registra el caso como error.
+- El quiz (`IMRQuiz.tsx`) con P72 envía `imrResult.metabolicAge: null` y `ffmi: null` a `/api/users/onboard`, que los guarda tal cual en `imr.current` y en `imr.history`.
+- Panel (`BioDashboard.tsx`): si la lectura R1 de `bio.bodyFatPct` da `repetir`, la celda "Edad metab." muestra "—" y debajo "Repite tus medidas", aunque `imr.current.metabolicAge` traiga un número (p. ej. 80 guardado por la 1.0.1). Si la lectura es válida, muestra el número como hoy; si `metabolicAge` es `null` y la lectura es válida (no debería pasar), la celda se oculta como hoy.
+
+*5. Sin cambios.*
+- Con 60,0 y 60,04 (lectura válida), el IMR, la Estructura, el FFMI, la edad metabólica y el objetivo de peso son los de hoy, en la app y en el sitio (P72 con 60,0: E 0,000, IMR de onboarding 0, FFMI 16,89, edad metabólica 80).
+- Con 0, negativo o sin valor ("sin medir"), todo como hoy, incluido el relleno 15/25 (SPEC-312).
 
 ## Casos borde
 - **Varios decimales desde el sitio:** el quiz guarda 2 decimales y la app, el valor completo. Los dos se leen con R1. Es el caso real de 24,95.
@@ -163,11 +205,16 @@ La tarjeta de Perfil conserva su etiqueta neutra "Por mejorar" para Obesidad. El
 - **Sin red:** el redondeo y la validación son locales. Con el valor en caché de Firestore se aplican las mismas reglas.
 - **Zona horaria / varios ciclos el mismo día:** no aplica, porque el % no depende de la hora.
 - **Texto grande (Dynamic Type):** "25,0 %" en el hero de 64 pt y en las celdas de la tarjeta no se corta ni se parte en dos líneas.
-- *(Corrección tras auditoría)* **Onboarding con medidas extremas:** mujer 155 cm, cintura 130, cadera 150, cuello 32, 100 kg da 75,65 %. Antes del arreglo el guardado fallaba (tope de 70 en el mapper) y la persona no podía terminar el onboarding. Ahora se guarda, la app pide repetir medidas (CA-4) y el IMR de onboarding sale parcial (CA-11).
+- *(Corrección tras auditoría)* **Onboarding con medidas extremas:** mujer 155 cm, cintura 130, cadera 150, cuello 32, 100 kg da 75,65 %. Antes del arreglo el guardado fallaba (tope de 70 en el mapper) y la persona no podía terminar el onboarding. Ahora se guarda, la app pide repetir medidas (CA-4) y el IMR de onboarding sale parcial, con la Estructura solo del ICE y sin edad metabólica (CA-11).
 - *(Corrección tras auditoría)* **Edición de datos básicos con un % alto ya guardado:** cualquier guardado del perfil (nombre, protocolo, etc.) vuelve a escribir el % existente; con el tope de 70 fallaba aunque la persona no tocara sus medidas. Ahora no falla.
 - *(Corrección tras auditoría)* **% guardado mayor de 100** (posible desde el check-in, con cintura y cadera de hasta 200): el IMR de la app ya no da masa magra negativa (CA-11). El `leanMassPct` negativo del espejo canónico y la masa magra del historial siguen en SPEC-312.
-- *(Corrección tras auditoría)* **Usuarios existentes con más de 60 guardado:** su IMR y su edad metabólica cambian al abrir la 1.0.2 (pasan a parcial y estructural). No reciben aviso, igual que con la categoría. Los IMR semanales ya guardados no se recalculan (decisión 2).
-- *(Corrección tras auditoría)* **App y sitio con la misma medida no confiable:** mientras Carlos no confirme la extensión al sitio, el quiz del sitio calcula el IMR con el % crudo y la app, sin %: pueden dar IMR y edad metabólica distintos para la misma persona.
+- *(Segunda corrección)* **Usuarios existentes con más de 60 guardado:** al abrir la 1.0.2 su IMR pasa a parcial con la Estructura solo del ICE (nunca sube respecto de lo que daría 60,0), su edad metabólica pasa a "—" y su objetivo de peso deja de proponer meta. No reciben aviso, igual que con la categoría. Los IMR semanales ya guardados no se recalculan (decisión 2).
+- *(Segunda corrección)* **Edad metabólica vieja en `imr.current`:** la 1.0.1, el quiz anterior o el sitio pueden haber dejado un número (p. ej. 80 para P72). Se borra solo en la siguiente escritura de `imr.current` (la app escribe solo cuando hay datos de comportamiento, `imr_persistence_provider.dart:125`; el onboarding no pisa un `imr.current` del sitio, `onboarding_controller.dart:89-104`). Mientras tanto el panel del sitio no lo muestra, porque decide con la lectura R1 de `bio.bodyFatPct` (CA-11, punto 4).
+- *(Segunda corrección)* **Sitio publicado antes de la 1.0.2:** las personas con la 1.0.1 siguen escribiendo `metabolicAge` con el % crudo; el panel igual muestra "—" con "Repite tus medidas" por la regla anterior. App 1.0.1 y sitio pueden dar un IMR distinto hasta que la persona actualice; con la 1.0.2 y el sitio publicados, dan la misma Estructura y la misma edad metabólica ("—") para las mismas medidas.
+- *(Segunda corrección)* **"Repetir medidas" sin cintura** (un % > 60 o no finito guardado sin cintura, posible desde datos viejos o el API del sitio): `s1 = 0,5` como hoy, Estructura 0,325; con 60,0 y sin cintura sería ≥ 0,325, así que tampoco hay salto a mejor. El objetivo de peso muestra "Repite tus medidas" como estado.
+- *(Segunda corrección)* **Mujer con "repetir medidas":** misma regla; el FFMI de mujer (base 14,5 / rango 5) tampoco se calcula.
+- *(Segunda corrección)* **Cambio de cuenta:** la Estructura, la edad metabólica y el objetivo de peso se recalculan con el usuario actual; el panel del sitio lee el documento del usuario de la sesión. Nada de esto se guarda en un estado que sobreviva al cierre de sesión (SPEC-308).
+- *(Segunda corrección)* **Sin red:** el cálculo es local; la escritura de `imr.current` con `null` sale cuando vuelva la red, como hoy.
 
 ## Fuera de alcance
 - Migrar, recalcular o reescribir datos guardados (decisión 2).
@@ -176,16 +223,20 @@ La tarjeta de Perfil conserva su etiqueta neutra "Por mejorar" para Obesidad. El
 - La etiqueta "Por mejorar" de la tarjeta de Perfil.
 - **Pasar a 1 decimal los lugares que hoy muestran el % sin decimales** (Perfil "Grasa", Progreso, texto y tarjeta del objetivo, relleno del campo en el check-in): **SPEC-311**.
 - **Calcular los cambios ("−1,2 %") entre los valores redondeados que se ven:** **SPEC-311**. En esta SPEC los cambios se siguen calculando como hoy; solo excluyen los puntos de CA-2 y usan coma si ya muestran decimal.
-- ~~El IMR y la edad metabólica con un % > 60 o no finito~~: *(corrección tras auditoría)* la salvaguarda mínima sale de "Fuera de alcance" y entra en esta SPEC (R4, CA-11). Sigue fuera, en **SPEC-312**: el % > 100 fuera del motor IMR de la app (`leanMassPct` negativo en el espejo canónico, masa magra del historial, panel del sitio), los límites de cintura y cadera del check-in y, si Carlos no confirma la extensión, el motor IMR del sitio.
+- ~~El IMR y la edad metabólica con un % > 60 o no finito~~: *(corrección tras auditoría)* la salvaguarda mínima sale de "Fuera de alcance" y entra en esta SPEC (R4, CA-11). Sigue fuera, en **SPEC-312**: el % > 100 fuera del motor IMR de la app (`leanMassPct` negativo en el espejo canónico, masa magra del historial, celdas "% Grasa" y "Masa magra" del panel del sitio) y los límites de cintura y cadera del check-in. ~~Si Carlos no confirma la extensión, el motor IMR del sitio~~ *(segunda corrección: confirmada, va en la Parte B)*.
+- *(Segunda corrección)* **El caso "sin medir" no cambia en esta SPEC:** sigue con el relleno 15 % H / 25 % M (`score_engine.dart:295-300`) para el FFMI y con la edad metabólica estructural. Ese relleno no tiene fuente (el comentario de `score_engine.dart:298` dice NHANES, pero NHANES con DXA da ≈ 28 % H / 40 % M; `IMR_BIBLIOGRAPHY.md:103` lo llama "Fallback seguro") y la edad estructural es "provisional" (`IMR_BIBLIOGRAPHY.md` §12.5): va a **SPEC-312**. También el relleno 15/25 del objetivo de peso sin medir (`goal_suggestion_engine.dart:135-140`, que puede decir "ya está en rango" a una mujer sin cadera con ICE alto).
+- *(Segunda corrección)* Mostrar o guardar `isPartialBiometrics` y que `calculateLongitudinalIMR` lo propague (`score_engine.dart:619-640`; sin efecto visible mientras `kEnableLongitudinalImr = false`): **SPEC-312**.
+- *(Segunda corrección)* Proponer una meta de peso por IMC e ICE cuando no hay % confiable (pregunta D2).
 - Las zonas propias de `body_composition_trend_chart.dart:482-497` ("Saludable ✓ / Por mejorar / Riesgo", con cortes que no son los ACE). Es otra incoherencia y va en otra SPEC.
-- Los valores de relleno del motor de objetivos cuando no hay % (15/25 y 20/28), que contradicen la decisión 4 de SPEC-306. Van en otra SPEC.
+- Los valores de relleno del motor de objetivos cuando no hay % (15/25 y 20/28), que contradicen la decisión 4 de SPEC-306. Van en otra SPEC *(segunda corrección: el 15/25 sin medir, en SPEC-312; con "repetir medidas" el objetivo de peso ya no lo usa)*.
 - La detección de sexo distinta entre pantallas (`toUpperCase() == 'M'` en la tarjeta y la pantalla; 'masculino'/'male'/'m' en objetivos y plan).
 - El quiz del sitio (`IMRQuiz.tsx`) y lo que escribe; el export interno `api/admin/leads.ts:79` (`toFixed(1)`, mismo efecto de 24,95 → "24.9", pero solo lo ve el equipo).
 - Avisar a las personas cuya categoría cambie.
 
 ## Restricciones
 - **Legibilidad 55+ (SPEC-309):** el texto del bloque "Revisemos tus medidas" va con el mismo estilo de `_MissingMeasures`: título de 20 pt en blanco, cuerpo de 16 pt en `AppColors.textSecondary` y botón de alto mínimo, no fijo. La línea corta "Repite tus medidas" usa el estilo de la etiqueta de categoría de cada lugar, nunca con opacidad < 0,7. Respeta Dynamic Type.
-- **Coherencia con el sitio:** misma regla (R1), mismo texto del mensaje y mismos casos compartidos. Si cambia la regla en un repo, cambia en el otro (CLAUDE.md, regla 3). *(Corrección tras auditoría)* R4 cambia el cálculo del IMR y de la edad metabólica, que el sitio también hace: su extensión al sitio está **pendiente de confirmar por Carlos** (ver "Decisiones de aprobación").
+- **Coherencia con el sitio:** misma regla (R1), mismo texto del mensaje y mismos casos compartidos. Si cambia la regla en un repo, cambia en el otro (CLAUDE.md, regla 3). *(Segunda corrección)* R4 cambia el cálculo del IMR y de la edad metabólica, que el sitio también hace: Carlos confirmó la extensión al sitio (Parte B) y los dos repos prueban las mismas personas con la sección `structureCases`. El cambio de tipo de `imr.current.metabolicAge` y `imr.current.ffmi` (pueden ser `null`) toca el contrato compartido app–sitio (ver pregunta D4, ADR).
+- **Legibilidad 55+ en el panel del sitio** *(segunda corrección)*: la línea "Repite tus medidas" de la celda "Edad metab." va a 14 px como mínimo y con un color de texto principal o secundario, nunca `text-text-muted` ni opacidad < 0,7. El "—" usa el mismo estilo que el número de la celda. No se parte "Repite tus" / "medidas" en una palabra por línea con el ancho mínimo del panel (si no cabe, se permite que ocupe dos líneas completas).
 - **Datos de salud (Ley 1581):** ni el % de grasa ni las medidas van a registros, Crashlytics ni Analytics. Un valor fuera de rango es un caso esperado: no se reporta como error ni como fallo.
 - **Texto:** español neutro, sin voseo, cercano y no clínico.
 
@@ -196,7 +247,11 @@ App, pantalla de composición corporal:
 - Cuerpo (mujer): *Con estas medidas el cálculo no da un resultado confiable, así que no te mostramos una cifra. Suele pasar cuando la cinta quedó floja o apretada, o cuando un número se escribió mal. Mide otra vez tu cintura, tu cuello y tu cadera y regístralos de nuevo.*
 - Botón: **Registrar mis medidas**
 
-App, línea corta (tarjeta de Perfil, silueta, objetivo de grasa): **Repite tus medidas**
+App, línea corta (tarjeta de Perfil, silueta, objetivo de grasa; *segunda corrección:* estado del objetivo de peso sin ICE alto): **Repite tus medidas**
+
+*(Segunda corrección)* App, texto del objetivo de peso con "repetir medidas": *Con tus medidas actuales no podemos estimar tu masa magra, así que todavía no te proponemos un peso meta. Mide otra vez y registra tus medidas para ver tu meta.*
+
+*(Segunda corrección)* Sitio, panel de la persona, celda "Edad metab.": **—** y debajo **Repite tus medidas**.
 
 Sitio, en lugar del resultado de grasa:
 - Título: **Revisemos tus medidas**
@@ -212,6 +267,20 @@ El formato actual exige, en cada caso, sexo, edad, peso, estatura, cintura, cuel
    - En los tres, el resto de valores esperados se calculan con las fórmulas actuales y se confirman en los dos repos. Si la edad metabólica queda a menos de 0,05 de un ,5, se cambia el peso en 1 kg y se documenta.
    - `hombre_mayor_60`: hombre, 45 años, 95 kg, 150 cm, cintura 190, cuello 30. Grasa ≈ 72, `fatCategory: null`, `remeasure: true`. Edad metabólica, ICE y TMB se calculan como en los demás casos; la edad metabólica usa el valor crudo (fuera de alcance; si SPEC-312 cambia esa regla, actualiza este caso en los dos repos).
    - *(Corrección tras auditoría)* El `metabolicAge` de este caso (80) prueba la **fórmula** (`MetabolicFormulas.metabolicAge` / `metabolicAge` del sitio), que no cambia. CA-11 cambia el **motor** (qué fórmula se elige), y se prueba en las pruebas del motor de la app, no en este archivo. Por eso el caso no se toca en el commit 4 y el archivo sigue idéntico en los dos repos sin un commit del sitio. Ver pregunta abierta C2.
+   - *(Segunda corrección)* Este caso **sigue igual** (`metabolicAge: 80` es el resultado de la fórmula con 72 %). Que el **motor** no la llame con "repetir medidas" se prueba en la sección nueva `structureCases` (punto 3). Se añade al `note` del caso: "metabolicAge prueba la fórmula; el motor da null con remeasure (ver structureCases)".
+3. *(Segunda corrección)* **Casos del motor** (sección nueva `structureCases`, idéntica en los dos repos; la leen `score_engine_test.dart` en la app y `engine.test.ts` o `sharedFixtures.test.ts` en el sitio). Cada caso lleva `gender`, `age`, `weightKg`, `heightCm`, `waistCm`, `neckCm`, `bodyFatPct` (el % guardado o explícito) y lo esperado: `remeasure`, `structureE` (2 decimales), `ffmi` (2 decimales o `null`) y `metabolicAge` (entero o `null`). Las dos suites comparan `structureE` y `ffmi` redondeados a 2 decimales (el sitio ya redondea `blocks.E` con `toFixed(2)`). No se compara `imrScore`, porque los bloques Metabolismo y Conducta usan entradas distintas en cada repo; la igualdad del IMR completo "no mayor que con 60,0" se prueba dentro de cada repo (CA-11).
+
+   | name | persona | % | remeasure | structureE | ffmi | metabolicAge |
+   |---|---|---|---|---|---|---|
+   | p72_repetir_72 | P72 | 72,01 | true | 0,00 | null | null |
+   | p72_repetir_61 | P72 | 61 | true | 0,00 | null | null |
+   | p72_valido_60 | P72 | 60,0 | false | 0,00 | 16,89 | 80 |
+   | p50_repetir_61 | P50 | 61 | true | 0,43 | null | null |
+   | p50_repetir_150 | P50 | 150 | true | 0,43 | null | null |
+   | p50_valido_60 | P50 | 60,0 | false | 0,43 | 12,41 | 80 |
+   | p50_valido_30 | P50 | 30 | false | 0,71 | 21,71 | 60 |
+
+   P72: hombre, 45 a, 95 kg, 150 cm, cintura 190, cuello 30. P50: hombre, 45 a, 95 kg, 175 cm, cintura 87,5, cuello 40. Los valores esperados están calculados con las fórmulas actuales y la regla R4; la implementación los confirma en los dos repos antes de fijarlos (si alguno no coincide, se corrige el número aquí y en el JSON en el mismo commit, y se anota). NaN y ±∞ no caben en JSON: se prueban aparte en cada repo con P72 y P50. `engineVersion` no cambia (pregunta D5).
 2. **Casos directos desde el %** (sección nueva `fatCategoryCases`). Son necesarios porque unas medidas reales no dan exactamente 24,95, mientras que el quiz sí guarda 24,95. Cada caso lleva `gender`, `bodyFatPct` y lo esperado: `roundedPct`, `display` (el número con coma, sin "%") y `fatCategory`, o `remeasure: true`. Las dos suites leen esta sección.
 
    | name | sexo | % | redondeado | display | categoría |
@@ -243,13 +312,21 @@ App (`flutter test`):
 - *(Corrección tras auditoría)* Formateador: `formatBodyFatPct(24.95)` = "25,0 %" y `formatBodyFatNumber(24.95)` = "25,0"; aplicado dos veces da lo mismo (`formatBodyFatPct(25.0)` = "25,0 %"); 17,95 → "18,0 %"; con un no finito no lanza (pregunta C1). Pruebas de widget o de función de las superficies de CA-1 (corrección) con 24,95 guardado → "25,0 %".
 - *(Corrección tras auditoría)* CA-6 dedicada: `BiometricHistoryService.updateFromCheckInSheet` con 72,01 escribe 72,01 (repositorio falso).
 - *(Corrección tras auditoría)* CA-7 dedicada: leer y pintar un perfil con 24,95 y con 72,01 no escribe nada.
-- *(Corrección tras auditoría)* CA-11 en `score_engine` (`calculateIMR` y `calculateBaseline`): 72 %, 150 %, NaN, +∞ y −∞ → mismo resultado que sin %, `ffmi` ≥ 0, `isPartialBiometrics: true`, sin excepción. 60,0 y 60,04 → igual que hoy.
+- ~~*(Corrección tras auditoría)* CA-11 en `score_engine`: 72 %, 150 %, NaN, +∞ y −∞ → mismo resultado que sin %…~~ *(segunda corrección: esas pruebas de 6b1407d se reemplazan; ya no deben pasar, porque fijan el relleno 15/25)*.
+- *(Segunda corrección)* CA-11 en `test/core/engine/score_engine_test.dart`, para `calculateIMR`, `calculateBaseline` y `calculateLongitudinalIMR`, con P72 y P50 y los valores 60,05, 61, 72,01, 150, NaN, +∞ y −∞: `structureScore = 0,65 × s1` (P72 0,000; P50 0,4333), `ffmi == null`, `metabolicAge == null`, `isPartialBiometrics: true`, sin excepción; y para cada uno, con el mismo `MetabolicState`, `totalScore` ≤ el de 60,0 (en P72 y P50, igual). Con 60,0 y 60,04 → igual que hoy (P72: E 0,000, IMR de onboarding 0, FFMI 16,89, edad 80). Lee `structureCases`.
+- *(Segunda corrección)* `test/shared/data/mappers/user_profile_mapper_test.dart`: `imrToCanonicalMap` de un resultado con "repetir medidas" contiene las claves `metabolicAge` y `ffmi` con `null` y `blocks.E` = la Estructura solo-ICE; con un resultado válido, igual que hoy.
+- *(Segunda corrección)* Motor de objetivos (`goal_suggestion_engine_test.dart`): P72 con 72,01, 61, NaN y +∞ → objetivo de peso con `currentValue` 95, sin meta, `shouldActivate: false`, estado "Riesgo alto", texto de R4 (no contiene "ya está en rango" ni "mantener"). P50 con 61 → estado "Riesgo aumentado". Sin cintura y con 61 → estado "Repite tus medidas". Con 60,0 → como hoy. Prueba de widget de `goal_setup_screen.dart` con P72 y 72,01: no aparece "Tu composición ya está en rango" ni un peso meta; con una meta de peso activa guardada, se conserva.
 - *(Corrección tras auditoría)* Pruebas de las decisiones validadas (b)–(f) de la sección de corrección, si alguna aún no tiene la suya.
 
 Sitio (`npm test`, `npm run build`):
 - `sharedFixtures.test.ts`: redondea antes de `fatCategory`, prueba `cases` (incluido `remeasure`) y `fatCategoryCases`.
 - `bodyComposition.test.ts`: 178/40/99,2 → 25 y `obesidad`, con texto "25,0"; 150/190/30 → repetir medidas; resultado no finito → repetir medidas sin excepción.
-- *(Solo si Carlos confirma la extensión al sitio)* `engine.test.ts`: `computeImr` con 150/190/30 hombre (≈ 72 %) y con `bodyFatPct` 150 da el mismo IMR, FFMI y edad metabólica que la app sin % para las mismas medidas; con un % válido, igual que hoy.
+- ~~*(Solo si Carlos confirma la extensión al sitio)* `engine.test.ts`: … igual que la app sin %…~~ *(segunda corrección: confirmada y redefinida)*
+- *(Segunda corrección)* `engine.test.ts`: `computeImr` con P72 sin `bodyFatPct` (US Navy ≈ 72) y con `bodyFatPct` 61, 72,01, 150, `NaN` e `Infinity` → `blocks.E` 0,00, `ffmi: null`, `metabolicAge: null`, ningún campo `NaN`, sin excepción, `imrScore` ≤ el de `bodyFatPct` 60,0 con los mismos hábitos (igual en P72). P50 con 61 → `blocks.E` 0,43. Con 60,0, 60,04 y 30 → igual que hoy. Lee `structureCases`.
+- *(Segunda corrección)* Prueba del API `calculate-imr` con `bodyFat: 150` → 200, `ffmi: null`, `metabolicAge: null`.
+- *(Segunda corrección)* Prueba del quiz (función `quizToPayload` o equivalente) con P72 → `imrResult.metabolicAge` y `ffmi` `null`.
+- *(Segunda corrección)* Prueba de `BioDashboard` (o de la función que decide la celda): `bio.bodyFatPct` 72 con `imr.current.metabolicAge` 80 → "—" y "Repite tus medidas"; `bio.bodyFatPct` 25 con 52 → "52"; `bio.bodyFatPct` 25 con `metabolicAge` `null` → celda oculta, como hoy.
+- *(Segunda corrección)* `npm run check` (si existe) y `npm run build` en verde: el tipo `ImrResult` con `metabolicAge` y `ffmi` como `number | null` compila en todos sus usos (incluido `api/admin/leads.ts:97`).
 
 ## Protocolo de no regresión
 Lo que funciona hoy y cómo se protege. Las pruebas de caracterización van **antes** de cambiar el comportamiento, en su propio commit (ver "Orden de implementación"):
@@ -259,7 +336,9 @@ Lo que funciona hoy y cómo se protege. Las pruebas de caracterización van **an
 4. **Valores lejos de los cortes** (19,21 H Promedio, 31,89 M Promedio, 12,05 H Atletas): misma categoría y mismo color. En los lugares con decimal solo pasan de "19.2%" a "19,2 %"; los lugares sin decimal quedan iguales.
 5. **"Por mejorar" en la tarjeta de Perfil** para Obesidad: se fija con prueba antes del cambio.
 6. **ICE:** valor, categoría y colores sin cambios en tarjeta, pantalla y sitio (incluida la prueba "la categoría del ICE usa el valor exacto").
-7. **IMR y edad metabólica:** las pruebas actuales (`onboarding_baseline_imr_test.dart`, `daily_score_provider_test.dart` y los casos compartidos) siguen en verde sin tocar los valores esperados. *(Corrección tras auditoría)* Antes de CA-11 se fija con caracterización el IMR, el FFMI, la edad metabólica y `isPartialBiometrics` de un perfil con % válido lejos del 60 (p. ej. 19,21 H), de uno con 60,0 y de uno sin %; después de CA-11 los tres quedan iguales.
+7. **IMR y edad metabólica:** las pruebas actuales (`onboarding_baseline_imr_test.dart`, `daily_score_provider_test.dart` y los casos compartidos) siguen en verde sin tocar los valores esperados. *(Corrección tras auditoría)* Antes de CA-11 se fija con caracterización el IMR, el FFMI, la edad metabólica y `isPartialBiometrics` de un perfil con % válido lejos del 60 (p. ej. 19,21 H), de uno con 60,0 y de uno sin %; después de CA-11 los tres quedan iguales. *(Segunda corrección)* Esa caracterización (hecha en 6b1407d) debe seguir en verde tras la segunda corrección **sin tocar sus valores**; en particular, el perfil **sin %** sigue usando el relleno 15/25 y la edad estructural. Si no existe para 60,04 y para P50 con 30 %, se agrega antes del cambio.
+   - *(Segunda corrección)* **Objetivo de peso:** las sugerencias de los 8 casos compartidos, de un perfil sin % (hombre y mujer sin cadera) y de P72 con 60,0 quedan iguales (estado, meta, activar y texto).
+   - *(Segunda corrección)* **Sitio:** `engine.test.ts` actual y los 8 casos de `cases` siguen en verde sin cambiar valores; el quiz y el API con medidas válidas devuelven lo mismo que hoy, `ffmi` y `metabolicAge` incluidos. El panel con `bio.bodyFatPct` válido muestra la edad metabólica como hoy.
 8. **Gráficas con datos válidos:** una serie de % de grasa con solo valores válidos se dibuja igual antes y después (mismos puntos, mismo promedio, mismo cambio). Se fija con prueba de caracterización.
 9. **Goldens:** de los 5 que hay (`imr_trend_week_full`, `period_hero_typical_week`, `period_hero_empty`, `data_group_card_mixed`, `fasting_hero_idle`), ninguno pinta un % calculado desde el usuario. `data_group_card_test.dart` usa el texto fijo `'33.9%'`, que imita la fila "% Grasa est." de Biométricos. Se cambia a `'33,9 %'` y se regenera `goldens/data_group_card_mixed.png` en el mismo commit, revisando la imagen. Los otros 4 deben quedar idénticos byte a byte: si cambian, es una regresión.
 10. **Prueba de cambio de cuenta de SPEC-308:** sigue en verde.
@@ -290,16 +369,28 @@ App, corrección tras auditoría (commit 4):
 - Masa magra fuera del motor IMR (no cambian en esta SPEC; ya no se muestran con "repetir medidas" por CA-4 y CA-2): `profile/presentation/body_composition_screen.dart:223-226`, `profile/presentation/widgets/body_composition_card.dart:155-159`, `progress/domain/biometric_checkin.dart:131-133`, `goals/application/goal_suggestion_engine.dart:137-147` (decisión c), y el espejo canónico `user_profile_mapper.dart:119-121` (`leanMassPct`, SPEC-312).
 - Pruebas: `test/shared/data/mappers/user_profile_mapper_test.dart` (mapper y `saveProfile`), prueba del formateador, `test/features/progress/application/biometric_history_service_test.dart` (CA-6), prueba nueva de lectura sin escritura (CA-7), `test/core/engine/score_engine_test.dart` (CA-11).
 
+App, segunda corrección tras auditoría (commit 5):
+- `lib/src/core/engine/score_engine.dart`: `IMRv2Result.metabolicAge` pasa a `int?` y `ffmi` a `double?` (`:46-48`, `==`/`hashCode`, `empty()`); en `calculateIMR` (`:312-334`) y `calculateBaseline` (`:494-508`), con "repetir medidas" la Estructura es `0,65 × s1` y no se calculan masa magra ni FFMI; `_effectiveBodyFatPct` (`:295-300`) deja de usarse en ese caso (solo queda para "sin medir"); `_metabolicAgeFor` (`:655-668`) devuelve `null` con "repetir medidas"; `calculateLongitudinalIMR` (`:619-640`) copia los `null` del diario. Hace falta distinguir "sin medir" de "repetir medidas" donde hoy `_measuredBodyFat` (`:283-286`) los junta.
+- `lib/src/shared/data/mappers/user_profile_mapper.dart:185-186` (`imrToCanonicalMap`): escribe `metabolicAge: null` y `ffmi: null`.
+- `lib/src/features/goals/application/goal_suggestion_engine.dart:126-185` (`_weightSuggestion`): rama "repetir medidas" sin meta, sin masa magra y con el texto de R4.
+- `lib/src/features/goals/presentation/goal_setup_screen.dart:96-121` (y donde pinte la meta de peso; la implementación lo ubica): sin peso meta con "repetir medidas"; conserva una meta de peso activa.
+- Lectores de `IMRv2Result.metabolicAge`/`ffmi` que hay que revisar por el cambio a nulable (hoy solo el mapper en `lib/`; en `test/`, los que los comparen).
+- `test/fixtures/metabolic_cases.json` (sección `structureCases` y `note` de `hombre_mayor_60`), `test/core/engine/score_engine_test.dart`, `test/shared/data/mappers/user_profile_mapper_test.dart`, pruebas del motor de objetivos y de `goal_setup_screen`.
+- `docs/adr/` (solo si se acepta D4).
+
 Sitio (Web_Site/metamorfosis-web):
 - `src/lib/calculators/bodyComposition.ts` y `bodyComposition.test.ts`.
 - `src/pages/calculadora-grasa-corporal.astro:92-93, 235-246`.
 - `src/lib/imr/fixtures/metabolic_cases.json` y `src/lib/imr/sharedFixtures.test.ts`.
 
-Sitio, solo si Carlos confirma la extensión de CA-11 (commit 5):
-- `src/lib/imr/engine.ts:209-273` (`computeImr`: hoy siempre usa un % explícito o US Navy en `:223`, se lo pasa al motor SPEC-70.5 en `:232` y a `metabolicAge` en `:250-256`). Se agrega el camino "sin %" con la lectura de `bodyComposition.ts`.
-- `src/utils/imr-engine.ts:37` (`calculateSPEC705`: FFMI con `weight * (1 - bodyFat / 100)`, sí está en uso: lo importa `engine.ts:13`).
-- `src/components/IMRQuiz.tsx:110-136` y `src/pages/api/calculate-imr.ts:58-66` (llaman a `computeImr` con el %).
-- `src/lib/imr/engine.test.ts`.
+Sitio, CA-11 *(segunda corrección: confirmada por Carlos; commit 6, obligatorio)*:
+- `src/lib/imr/engine.ts:209-273` (`computeImr`): tras obtener el % en `:223` (explícito o US Navy), aplica `readBodyFat` de `src/lib/calculators/bodyComposition.ts:69`; con `repetir`, pide al motor la Estructura solo-ICE y no llama a `metabolicAge` (`:250-256`); devuelve `ffmi: null` y `metabolicAge: null` (`:269-270`).
+- `src/utils/imr-engine.ts:22-95` (`calculateSPEC705`, en uso: lo importa `engine.ts:13`): acepta "sin FFMI" (por ejemplo `bodyFat: null`); entonces `s2` aporta 0, `E = 0,65 × s1` (`:55`) y `ffmi` sale `null` (`:37`, `:92`). Con un % válido, idéntico a hoy.
+- `src/lib/types/user.ts:36-38`: `metabolicAge: number | null`, `ffmi: number | null` en `ImrResult` (y por herencia en `ImrHistoryEntry`).
+- `src/components/IMRQuiz.tsx:110-136` y `src/pages/api/calculate-imr.ts:58-66` (llaman a `computeImr`; no cambian su lógica, solo propagan los `null`). `src/pages/api/users/onboard.ts:144, 181` guarda el `imrResult` tal cual (verificar que no valide `metabolicAge` como número).
+- `src/components/BioDashboard.tsx:94-101, 395-416`: celda "Edad metab." con la lectura R1 de `bio.bodyFatPct`.
+- `src/pages/api/admin/leads.ts:97`: solo compila con el tipo nuevo (export interno; un `null` sale vacío).
+- `src/lib/imr/engine.test.ts`, `src/lib/imr/sharedFixtures.test.ts` y `src/lib/imr/fixtures/metabolic_cases.json` (idéntico al de la app), prueba del panel.
 
 ---
 
@@ -310,10 +401,19 @@ Sitio, solo si Carlos confirma la extensión de CA-11 (commit 5):
 2. App: `SPEC-310: redondeo único, repetir medidas sobre 60 % y coma decimal`. El cambio completo de la Parte A, con los casos compartidos nuevos y el golden regenerado.
 3. Web_Site: `SPEC-310: redondeo único, repetir medidas sobre 60 % y 1 decimal`. La Parte B, con el mismo `metabolic_cases.json` (byte a byte).
 
-Los commits 1–3 ya están hechos (565704b, f2fc93e y 7ba67a3). **Pendientes, tras la auditoría:**
+Los commits 1–3 ya están hechos (565704b, f2fc93e y 7ba67a3).
 
-4. App: `SPEC-310: corrección tras auditoría: guardado sin tope de 70, formato redondeado e IMR sin % al repetir medidas`. Primero la caracterización de la no regresión 7 (corrección), luego el cambio. Incluye las pruebas dedicadas de CA-6, CA-7 y CA-11. No toca `metabolic_cases.json` (ver C2).
-5. Web_Site: `SPEC-310: IMR y edad metabólica sin % al repetir medidas`. **Solo si Carlos confirma la extensión al sitio** (punto 4 de la corrección). Si no la confirma, no se hace y el tema pasa a SPEC-312.
+4. App: `SPEC-310: corrección tras auditoría: guardado sin tope de 70, formato redondeado e IMR sin % al repetir medidas`. **Hecho: 6b1407d.** Su parte de CA-11 (relleno 15/25) fue rechazada por ciencia-coherencia; se corrige hacia adelante en el commit 5, sin revertir 6b1407d (el resto del commit se mantiene).
+
+*(Segunda corrección)* **Pendientes:**
+
+5. App: `SPEC-310: segunda corrección: Estructura solo con ICE, sin edad metabólica ni peso meta al repetir medidas`. Primero, si faltan, las caracterizaciones de la no regresión 7 (segunda corrección); luego el cambio, con `structureCases` en `metabolic_cases.json` y las pruebas de CA-11 que reemplazan las de 6b1407d. `dart format`, `flutter analyze` y `flutter test` en verde.
+6. Web_Site: `SPEC-310: IMR y edad metabólica con repetir medidas, igual que la app`. **Obligatorio.** Mismo `metabolic_cases.json` byte a byte que el commit 5. `npm test` y `npm run build` en verde. **Puede publicarse antes de la 1.0.2** (no depende de que la app esté en la tienda; ver casos borde).
+7. Puerta: auditorías de SPEC-310 (commits 5 y 6) aprobadas. Sin esto no se sigue.
+8. Merge **(no rebase)** de `fix/apple-1-4-1-fuentes` en `spec-310-coherencia-grasa`. Trae el build 1.0.1+91 (664200e); si hay conflicto en `pubspec.yaml`, se resuelve dejando lo de `fix/apple-1-4-1-fuentes` y el número sube en el paso 9. Después del merge, `flutter test` en verde.
+9. App: `chore(release): versión 1.0.2+92`. Solo después de este commit se corre `release_ios.sh` desde la rama de la 1.0.2.
+
+Reglas de versión (decisión C de Carlos): el build **1.0.1+91** (664200e) no se sube mientras el 90 esté en revisión; solo se usa si Apple rechaza el 90. **No se corre `release_ios.sh` desde la rama de la 1.0.2 antes del paso 9.**
 
 **Diseño orientativo (no es requisito):**
 - `MetabolicFormulas.roundBodyFat(double) → double?`: `null` si no es finito; si no, `(x * 10).round() / 10`. Es el único punto de redondeo.
@@ -321,7 +421,9 @@ Los commits 1–3 ya están hechos (565704b, f2fc93e y 7ba67a3). **Pendientes, t
 - Formateador único `formatBodyFatPct(double)` → `"25,0 %"` (coma y espacio de no separación), sin depender del idioma del sistema. *(Corrección)* Recibe cualquier valor y redondea por dentro con `roundBodyFat`.
 - Sitio: exportar `roundBodyFat` desde `bodyComposition.ts`. `computeBodyComposition` devuelve un estado `ok | repetir`. La página muestra el mensaje con `role="status"` y formatea con 1 decimal fijo.
 - *(Corrección, CA-11)* En `score_engine`, un solo helper decide el % que entra al motor: `BodyFatReading.from(stored)`; con `BodyFatRemeasure` se comporta como `null` en `_effectiveBodyFatPct`, en `isPartial` y en `_metabolicAgeFor`. Así las tres decisiones no pueden divergir. Con `BodyFatValue` se sigue usando el valor guardado (no el redondeado), para no mover el IMR de nadie con un % válido (no regresión 7).
-- *(Corrección, sitio, solo si se confirma)* En `computeImr`, la misma lectura de `bodyComposition.ts`; con `repetir`, FFMI con el relleno 15/25 y edad metabólica estructural, portadas de la app con el mismo caso de prueba en los dos repos.
+- ~~*(Corrección, sitio, solo si se confirma)* … FFMI con el relleno 15/25 y edad metabólica estructural…~~ *(segunda corrección: reemplazado)*
+- *(Segunda corrección)* En `score_engine`, un helper que devuelva la lectura R1 completa (`BodyFatReading`) en lugar de `double?`, para que "sin medir" (relleno, como hoy) y "repetir medidas" (solo ICE, sin edad) no se confundan. Un helper puro para la Estructura (`structureBlock(s1, s2?)`) compartido por `calculateIMR` y `calculateBaseline` evitaría que las dos copias diverjan; si se hace, va en un commit de reestructuración aparte, antes del cambio (regla 7 de la base senior).
+- *(Segunda corrección)* En el sitio, `calculateSPEC705` con `bodyFat: number | null`; `computeImr` pasa `null` con `repetir`. La celda del panel, en una función pura pequeña (`metabolicAgeCell(bodyFatPct, metabolicAge)`) que se pueda probar sin montar el componente.
 
 ---
 
@@ -352,7 +454,9 @@ Dónde entra el % al IMR en la app: `score_engine.dart` `_effectiveBodyFatPct` (
 - Lo llaman `IMRQuiz.tsx:120-136` (con el % de US Navy redondeado a 2 decimales) y `api/calculate-imr.ts:58-66` (con el `bodyFat` que llegue, sin validar rango).
 - El sitio no tiene camino "sin %" ni aproximación estructural de la edad metabólica: aplicar la regla allí es agregarlos.
 
-Por eso la Parte B incluye la misma regla, **pendiente de confirmar por Carlos: extensión al sitio por regla 3**. Mientras tanto, con una medida no confiable la app y el sitio dan IMR y edad metabólica distintos (casos borde).
+Por eso la Parte B incluye la misma regla, ~~pendiente de confirmar por Carlos~~ *(confirmada el 28-nov; ver la segunda corrección)*.
+
+> *(Segunda corrección)* La regla de este punto ("como si no hubiera %", con el relleno 15/25) **quedó reemplazada**. Vale la versión de CA-11 y R4 de la sección "Segunda corrección tras auditoría (28-nov)".
 
 ### 5. Decisiones del implementador que los auditores validaron
 Se anotan para que no se discutan de nuevo. Letras de la auditoría.
@@ -363,11 +467,46 @@ Se anotan para que no se discutan de nuevo. Letras de la auditoría.
 - **(f)** La silueta con un % ≤ 0 no dibuja pin.
 
 ### 6. Orden de commits pendiente
-4. App: `SPEC-310: corrección tras auditoría: …`.
-5. Sitio: `SPEC-310: …`, solo si Carlos confirma la extensión del punto 4. Detalle en el plan técnico.
+4. App: `SPEC-310: corrección tras auditoría: …` (hecho: 6b1407d).
+5. ~~Sitio: solo si Carlos confirma~~ *(segunda corrección: el orden vigente es el del plan técnico, pasos 5 a 9)*.
 
 ### Preguntas abiertas de la corrección (cada una con respuesta por defecto)
 - **C1. Formateador con un no finito.** Con el redondeo por dentro, `roundBodyFat` devuelve null. → Por defecto: el formateador devuelve "—" y no lanza. Los llamadores siguen pasando antes por `BodyFatReading`, así que no debería verse.
-- **C2. `hombre_mayor_60` en `metabolic_cases.json`.** Su `metabolicAge: 80` prueba la fórmula, no el motor. → Por defecto: no se toca en el commit 4 (el archivo sigue idéntico en los dos repos sin commit del sitio). CA-11 se prueba en `score_engine_test.dart`. Si Carlos confirma la extensión al sitio, tampoco se cambia; el caso de motor va en las pruebas de cada repo con las mismas medidas y el mismo valor esperado.
-- **C3. Extensión al sitio** (pendiente de confirmar). → Por defecto, si Carlos no responde: no se hace el commit 5 en la 1.0.2 y la diferencia app–sitio pasa a SPEC-312.
-- **C4. Aviso a quien ve cambiar su IMR** (usuarios con más de 60 guardado). → Por defecto: no, igual que con la categoría (SPEC-312, P3).
+- **C2. `hombre_mayor_60` en `metabolic_cases.json`.** Su `metabolicAge: 80` prueba la fórmula, no el motor. → Por defecto: no se toca en el commit 4. *(Segunda corrección)* Sigue sin tocarse su valor; el caso a nivel motor va en la sección nueva `structureCases`, idéntica en los dos repos.
+- ~~**C3. Extensión al sitio**~~ *(segunda corrección: resuelta, Carlos la confirmó; commit 6 obligatorio)*.
+- **C4. Aviso a quien ve cambiar su IMR** (usuarios con más de 60 guardado). → Por defecto: no, igual que con la categoría (SPEC-312, P3). *(Segunda corrección)* Vale también para la edad metabólica que pasa a "—".
+
+---
+
+## Segunda corrección tras auditoría (28-nov)
+
+ciencia-coherencia rechazó la CA-11 de 6b1407d. Carlos aprobó esta segunda corrección el 28-nov; se aplica tal cual y no se reabre. Las secciones de arriba (decisiones de aprobación, reglas, alcance, CA, casos borde, fuera de alcance, restricciones, textos, casos compartidos, pruebas, no regresión, archivos afectados y plan) ya la incorporan, marcadas con *(segunda corrección)*.
+
+### 1. Hallazgos que la motivan
+- **Mejor resultado con peores medidas.** P72 (hombre 45 a, 95 kg, 150 cm, cintura 190): con 60,0 % → E 0,000, IMR de onboarding 0, FFMI 16,89, edad metabólica 80; con 60,05 % o más, NaN o ±∞ (relleno 15 %) → E 0,350, IMR de onboarding 18, FFMI 35,89 (sobre el límite natural ≈ 25, Kouri 1995), edad metabólica 58. El FFMI se guarda en `imr.current.ffmi` (`user_profile_mapper.dart:186`) y el panel del sitio muestra `imr.current` (`BioDashboard.tsx:409-412`).
+- **El relleno 15/25 no tiene fuente.** `score_engine.dart:298` dice NHANES; NHANES con DXA da ≈ 28 % H / 40 % M. `IMR_BIBLIOGRAPHY.md:103` lo llama "Fallback seguro". La edad estructural es "provisional" (`IMR_BIBLIOGRAPHY.md` §12.5).
+- **Seguridad (desde f2fc93e).** Con "repetir medidas", `goal_suggestion_engine.dart:139, 158, 180` usa el relleno 15 % y `goal_setup_screen.dart:115` muestra "Tu composición ya está en rango. El objetivo es mantener el peso…" a una persona con IMC 42 e ICE 1,27.
+- `isPartialBiometrics` no se muestra ni se guarda, y `calculateLongitudinalIMR` (`score_engine.dart:619-640`) no lo propaga (`kEnableLongitudinalImr = false`). Queda en SPEC-312.
+
+### 2. Decisión A de Carlos (app): nueva CA-11 / R4
+Con "repetir medidas": (1) Estructura solo con el ICE, sin relleno ni FFMI; (2) edad metabólica no calculada: "—" con "Repite tus medidas"; (3) el objetivo de peso no dice "ya está en rango". El caso "sin medir" no cambia (SPEC-312).
+
+**Cómo se pondera la Estructura solo-ICE** (lo pidió definir Carlos): `E = 0,65 × s1`, con la normalización y los umbrales que ya tiene el motor (`_kWhtrUpperThreshold` 0,60, `_kWhtrRange` 0,15, Browning 2010; `_kStructureWhtrWeight` 0,65, SPEC-70 §2.1–2.2). No hay valores nuevos. Alternativa descartada: renormalizar (`E = s1`), porque rompe el criterio de Carlos de "sin salto a mejor": en P50, con 61 % daría E 0,667 frente a 0,433 con 60,0 %. Con `0,65 × s1` el criterio se cumple para **cualquier** persona, porque la parte del FFMI con 60,0 % es siempre ≥ 0.
+
+**Qué se guarda:** `imr.current.metabolicAge: null` y `imr.current.ffmi: null` (D1). **Lo ya guardado:** no se migra; se reemplaza en la siguiente escritura de `imr.current`, y el panel del sitio no lo muestra mientras la lectura R1 de `bio.bodyFatPct` sea `repetir`.
+
+**Objetivo de peso:** de las dos salidas que dio Carlos ("se basa en IMC e ICE, o no propone meta hasta que haya medidas válidas"), por defecto se toma **no proponer meta**, con el estado del ICE (D2).
+
+### 3. Decisión B de Carlos (sitio)
+Misma regla en el motor IMR del sitio, con prueba del caso de 72 %. Se quita la marca "pendiente de confirmar". El commit del sitio (paso 6) es obligatorio y puede publicarse antes de la 1.0.2. Se agrega `structureCases` a `metabolic_cases.json`, idéntico en los dos repos.
+
+### 4. Decisión C de Carlos (versión y orden)
+Build 1.0.1+91 (664200e): existe, no se sube mientras el 90 esté en revisión; solo si Apple rechaza el 90. `release_ios.sh` no se corre desde la rama de la 1.0.2 hasta el final. Con las auditorías aprobadas: merge (no rebase) de `fix/apple-1-4-1-fuentes` en `spec-310-coherencia-grasa` y luego `chore(release): versión 1.0.2+92`. Queda en "Decisiones de aprobación" y en el plan (pasos 7 a 9).
+
+### Preguntas abiertas de la segunda corrección (cada una con respuesta por defecto)
+- **D1. `null` explícito o clave ausente** en `imr.current.metabolicAge` y `ffmi`. → Por defecto: **`null` explícito**. El mapa tiene siempre las mismas claves, `current?.metabolicAge ?? null` del panel lo lee igual, y se distingue de un documento viejo al que le falta la clave.
+- **D2. Meta de peso por IMC e ICE** con "repetir medidas". → Por defecto: **no en esta SPEC**; no se propone meta hasta que haya una medida válida. Proponer un peso por IMC (p. ej. IMC 25) es una regla clínica nueva que necesita fuente y la decisión de Carlos; si la quiere, va en SPEC-312.
+- **D3. Celdas "% Grasa" y "Masa magra" del panel del sitio** con "repetir medidas" (hoy muestran "72%" y "28%" junto a la nueva "—" de la edad). → Por defecto: **quedan en SPEC-312 (opción M-B)**, porque Carlos acotó la Parte B a la edad metabólica y el FFMI de `imr.current`. Si prefiere que el panel quede coherente ya en este commit, se aplican las mismas "—" y "Repite tus medidas" a esas dos celdas con la misma lectura R1.
+- **D4. ADR por el cambio de contrato** (`imr.current.metabolicAge` y `ffmi` pueden ser `null`). → Por defecto: **sí**, un ADR corto en `docs/adr/` de la app dentro del commit 5 (regla 12 de la base senior: contrato compartido app–sitio), con la alternativa descartada (clave ausente) y la consecuencia negativa (todo lector nuevo debe tratar `null`).
+- **D5. `engineVersion` / `ENGINE_VERSION`** (`spec-118-v1`, `engine.ts:276`, que etiqueta `imr.history`). → Por defecto: **no cambia**, porque con medidas válidas el motor da lo mismo; las entradas con "repetir medidas" se reconocen por `metabolicAge: null`.
+- **D6. Objetivo de peso sin cintura** con "repetir medidas". → Por defecto: estado "Repite tus medidas" (no hay ICE para mostrar riesgo).
