@@ -18,6 +18,11 @@ Flutter · Dart · Riverpod · Firebase (Auth, Firestore, Functions) · HealthKi
 `lib/src/core` · `lib/src/shared` · `lib/src/router` · pruebas en `test/` ·
 SPECs en `specs/`.
 
+Arquitectura obligatoria: `../documentacion/arquitectura/CONSTITUTION.md`
+(fuera de este repo). Si choca con algo de este archivo, manda la constitución.
+
+Agentes del equipo: `.claude/agents/` (fuente versionada en `docs/agentes/`).
+
 ## Base de conocimiento de programación
 
 - Antes de escribir, revisar o refactorizar código, escribir una SPEC o tomar
