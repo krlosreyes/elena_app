@@ -119,11 +119,22 @@ class MetabolicFormulas {
     return WhtrCategory.bajo;
   }
 
+  /// % de grasa a 1 decimal. Equivale a `Math.round(x * 10) / 10` del
+  /// sitio: en positivos, JS redondea .5 hacia arriba y `double.round()`
+  /// de Dart hacia afuera de cero; coinciden.
+  static double roundBodyFat(double pct) => (pct * 10).round() / 10;
+
   /// Categoría de grasa corporal según el American Council on Exercise
   /// (mismos cortes que el sitio).
   ///   Hombres: <6 esencial, <14 atletas, <18 fitness, <25 promedio, ≥25 obesidad.
   ///   Mujeres: <14 esencial, <21 atletas, <25 fitness, <32 promedio, ≥32 obesidad.
+  ///
+  /// El % se redondea a 1 decimal ANTES de clasificar, igual que el sitio
+  /// (`computeBodyComposition` en bodyComposition.ts: Math.round(x*10)/10).
+  /// Así 24,99 % (se muestra "25,0 %") cae en Obesidad y no en Promedio.
+  /// El redondeo vive aquí para que ninguna pantalla lo repita ni lo olvide.
   static FatCategory fatCategory(double bodyFatPct, bool isMale) {
+    bodyFatPct = roundBodyFat(bodyFatPct);
     final List<double> cuts = isMale ? [6, 14, 18, 25] : [14, 21, 25, 32];
     if (bodyFatPct >= cuts[3]) return FatCategory.obesidad;
     if (bodyFatPct >= cuts[2]) return FatCategory.promedio;
