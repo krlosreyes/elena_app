@@ -117,6 +117,7 @@ void main() {
       ]),
     );
     expect((fixtures['fatCategoryCases'] as List).length, 10);
+    expect((fixtures['structureCases'] as List).length, 7);
   });
 
   group('SPEC-310 — roundBodyFat', () {

@@ -166,11 +166,11 @@ void main() {
         expect(todas.length, GoalType.values.length);
       });
 
-      test('${entrada.key}: peso y ejercicio se calculan como sin % de grasa',
-          () {
+      test('${entrada.key}: el ejercicio se calcula como sin % de grasa', () {
         final conMedidaMala = _all('M', entrada.value);
         final sinMedida = _all('M', null);
-        for (final t in [GoalType.weightTarget, GoalType.exerciseMinPerDay]) {
+        // (segunda corrección) el objetivo de peso ya no: ver CA-11 abajo.
+        for (final t in [GoalType.exerciseMinPerDay]) {
           expect(conMedidaMala[t]!.currentStatusLabel,
               sinMedida[t]!.currentStatusLabel);
           expect(
@@ -186,6 +186,90 @@ void main() {
       final s = _fat('M', 60.0);
       expect(s.remeasure, isFalse);
       expect(s.currentStatusLabel, 'Obesidad');
+    });
+  });
+
+  // SPEC-310 CA-11, punto 3 (segunda corrección): con "repetir medidas" el
+  // objetivo de peso no propone meta ni dice "ya está en rango".
+  group('CA-11 — objetivo de peso con repetir medidas', () {
+    UserModel persona(double height, double? waist, double? bf,
+            {String gender = 'M'}) =>
+        UserModel(
+          age: 45,
+          gender: gender,
+          weight: 95,
+          height: height,
+          waistCircumference: waist,
+          exerciseGoalMinutes: 20,
+          bodyFatPercentage: bf,
+          profile: CircadianProfile(
+            wakeUpTime: DateTime(2026, 1, 1, 6),
+            sleepTime: DateTime(2026, 1, 1, 22),
+          ),
+        );
+    GoalSuggestion peso(UserModel u) =>
+        GoalSuggestionEngine.suggest(u)[GoalType.weightTarget]!;
+
+    for (final entrada in <String, double>{
+      '72,01': 72.01,
+      '61': 61,
+      '150': 150,
+      'NaN': double.nan,
+      '+infinito': double.infinity,
+      '-infinito': double.negativeInfinity,
+    }.entries) {
+      test('P72 con ${entrada.key}: Riesgo alto, sin meta, sin activar', () {
+        final s = peso(persona(150, 190, entrada.value));
+        expect(s.currentValue, 95);
+        expect(s.suggestedTarget, 0);
+        expect(s.shouldActivate, isFalse);
+        expect(s.remeasure, isTrue);
+        expect(s.currentStatusLabel, 'Riesgo alto');
+        expect(s.rationale, isNot(contains('ya está en rango')));
+        expect(s.rationale, isNot(contains('mantener')));
+        expect(s.rationale, isNot(contains('kg')));
+        expect(
+          s.rationale,
+          'Con tus medidas actuales no podemos estimar tu masa magra, así '
+          'que todavía no te proponemos un peso meta. Mide otra vez y '
+          'registra tus medidas para ver tu meta.',
+        );
+      });
+    }
+
+    test('P50 con 61: Riesgo aumentado', () {
+      final s = peso(persona(175, 87.5, 61));
+      expect(s.currentStatusLabel, 'Riesgo aumentado');
+      expect(s.shouldActivate, isFalse);
+      expect(s.suggestedTarget, 0);
+    });
+
+    test('sin cintura y con 61: "Repite tus medidas"', () {
+      final s = peso(persona(175, null, 61));
+      expect(s.currentStatusLabel, 'Repite tus medidas');
+      expect(s.shouldActivate, isFalse);
+    });
+
+    test('con ICE bajo y 61: "Repite tus medidas", sin "ya está en rango"', () {
+      final s = peso(persona(175, 80, 61));
+      expect(s.currentStatusLabel, 'Repite tus medidas');
+      expect(s.rationale, isNot(contains('ya está en rango')));
+    });
+
+    test('con 60,0 y 60,04 el objetivo de peso es el de hoy', () {
+      for (final bf in [60.0, 60.04]) {
+        final s = peso(persona(150, 190, bf));
+        expect(s.remeasure, isFalse);
+        expect(s.currentStatusLabel, 'Riesgo alto');
+        expect(s.suggestedTarget, greaterThan(0));
+        expect(s.rationale, contains('masa magra'));
+      }
+    });
+
+    test('"sin medir" sigue con el relleno (caracterización: SPEC-312)', () {
+      final s = peso(persona(175, 80, null));
+      expect(s.remeasure, isFalse);
+      expect(s.suggestedTarget, greaterThan(0));
     });
   });
 }

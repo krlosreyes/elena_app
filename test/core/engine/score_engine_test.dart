@@ -7,6 +7,9 @@
 // - Zonas del IMR.
 // - Estructura responde a WHtR; bloque metabólico responde a horas de ayuno.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:elena_app/src/core/engine/metabolic_state.dart';
 import 'package:elena_app/src/core/engine/score_engine.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
@@ -555,39 +558,205 @@ void main() {
     });
   });
 
-  // SPEC-310 CA-11: con la lectura "repetir medidas" el IMR y la edad
-  // metabólica salen igual que sin %.
-  group('SPEC-310 CA-11: IMR con repetir medidas = sin %', () {
-    final sinPct = _user(age: 45, weight: 95, waist: 100, bodyFatPct: null);
-    final refDaily = engine.calculateIMR(sinPct, _state());
-    final refBase = ScoreEngine.calculateBaseline(sinPct);
+  // SPEC-310 CA-11 / R4 (segunda corrección): con la lectura "repetir
+  // medidas" la Estructura es solo el ICE (0,65 × s1), sin FFMI, sin edad
+  // metabólica y sin el relleno 15/25. Reemplaza las pruebas de 6b1407d.
+  group('SPEC-310 CA-11: repetir medidas, Estructura solo con ICE', () {
+    final fixtures = jsonDecode(
+      File('test/fixtures/metabolic_cases.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
 
-    for (final bf in <double>[
-      72,
+    // P72 y P50 de la SPEC (mismas que structureCases).
+    UserModel persona(double height, double waist, double? bf) => _user(
+        age: 45, weight: 95, height: height, waist: waist, bodyFatPct: bf);
+    UserModel p72(double? bf) => persona(150, 190, bf);
+    UserModel p50(double? bf) => persona(175, 87.5, bf);
+
+    final invalidos = <double>[
+      60.05,
+      61,
+      72.01,
       150,
-      60.1,
       double.nan,
       double.infinity,
       double.negativeInfinity,
+    ];
+
+    for (final (nombre, mk, e, imrOnb)
+        in <(String, UserModel Function(double?), double, int)>[
+      ('P72', p72, 0.0, 0),
+      ('P50', p50, 0.65 * (1 / 1.5), 22),
     ]) {
-      test('bodyFat $bf', () {
-        final u = _user(age: 45, weight: 95, waist: 100, bodyFatPct: bf);
-        final r = engine.calculateIMR(u, _state());
-        final b = ScoreEngine.calculateBaseline(u);
-        for (final (got, ref) in [(r, refDaily), (b, refBase)]) {
-          expect(got.ffmi, ref.ffmi);
-          expect(got.ffmi, greaterThanOrEqualTo(0));
-          expect(got.metabolicAge, ref.metabolicAge);
-          expect(got.totalScore, ref.totalScore);
-          expect(got.structureScore, ref.structureScore);
-          expect(got.isPartialBiometrics, isTrue);
-        }
-      });
+      for (final bf in invalidos) {
+        test('$nombre con $bf: E solo ICE, sin FFMI ni edad, parcial', () {
+          final u = mk(bf);
+          final daily = engine.calculateIMR(u, _state());
+          final base = ScoreEngine.calculateBaseline(u);
+          final long = engine.calculateLongitudinalIMR(u, _state(), const []);
+          for (final r in [daily, base, long]) {
+            expect(r.structureScore, closeTo(nombre == 'P72' ? 0.0 : e, 1e-4));
+            expect(r.ffmi, isNull);
+            expect(r.metabolicAge, isNull);
+          }
+          expect(daily.isPartialBiometrics, isTrue);
+          expect(base.isPartialBiometrics, isTrue);
+          expect(base.totalScore, imrOnb);
+          // Ningún campo numérico del resultado es NaN.
+          for (final r in [daily, base, long]) {
+            expect(r.structureScore.isNaN, isFalse);
+            expect(r.imc.isNaN, isFalse);
+            expect(r.tmb.isNaN, isFalse);
+          }
+        });
+
+        test(
+            '$nombre con $bf: nunca mayor que con 60,0 (diario, onboarding, '
+            'longitudinal)', () {
+          final ref = mk(60.0);
+          final u = mk(bf);
+          final state = _state();
+          final dRef = engine.calculateIMR(ref, state);
+          final bRef = ScoreEngine.calculateBaseline(ref);
+          final lRef = engine.calculateLongitudinalIMR(ref, state, const []);
+          final d = engine.calculateIMR(u, state);
+          final b = ScoreEngine.calculateBaseline(u);
+          final l = engine.calculateLongitudinalIMR(u, state, const []);
+          expect(d.totalScore, lessThanOrEqualTo(dRef.totalScore));
+          expect(b.totalScore, lessThanOrEqualTo(bRef.totalScore));
+          expect(l.totalScore, lessThanOrEqualTo(lRef.totalScore));
+          expect(
+              l.longitudinalScore!, lessThanOrEqualTo(lRef.longitudinalScore!));
+          expect(d.structureScore, lessThanOrEqualTo(dRef.structureScore));
+          // En P72 y P50 con 60,0 el FFMI está bajo la base: iguales.
+          expect(d.totalScore, dRef.totalScore);
+          expect(b.totalScore, bRef.totalScore);
+          expect(d.structureScore, closeTo(dRef.structureScore, 1e-12));
+        });
+      }
     }
 
-    test('la edad metabólica es la estructural, no la fórmula', () {
-      final u = _user(age: 45, weight: 95, waist: 100, bodyFatPct: 72);
-      expect(engine.calculateIMR(u, _state()).metabolicAge, 56);
+    test('sin salto a mejor para una persona con FFMI alto (mujer, 30 años)',
+        () {
+      // Con 60,0 la parte del FFMI es >= 0; con "repetir" es 0. Nunca mejor.
+      final conMedida = _user(
+          gender: 'F',
+          age: 30,
+          weight: 60,
+          height: 170,
+          waist: 70,
+          bodyFatPct: 60.0);
+      for (final bf in invalidos) {
+        final u = _user(
+            gender: 'F',
+            age: 30,
+            weight: 60,
+            height: 170,
+            waist: 70,
+            bodyFatPct: bf);
+        expect(
+            ScoreEngine.calculateBaseline(u).totalScore,
+            lessThanOrEqualTo(
+                ScoreEngine.calculateBaseline(conMedida).totalScore));
+        expect(ScoreEngine.calculateBaseline(u).ffmi, isNull);
+        expect(ScoreEngine.calculateBaseline(u).metabolicAge, isNull);
+      }
     });
+
+    test('60,0 y 60,04 no cambian nada (P72: E 0, IMR 0, FFMI 16,89, edad 80)',
+        () {
+      for (final bf in [60.0, 60.04]) {
+        final b = ScoreEngine.calculateBaseline(p72(bf));
+        expect(b.structureScore, 0.0);
+        expect(b.totalScore, 0);
+        expect(b.ffmi, closeTo(16.89, 0.02));
+        expect(b.metabolicAge, 80);
+        expect(b.isPartialBiometrics, isFalse);
+      }
+    });
+
+    // Caracterización (no regresión 7): valores medidos sobre 4b6f393, antes de
+    // la segunda corrección. Con % válido el motor no cambia.
+    test('P50 con 30 y con 60,04: iguales a los de antes de la corrección', () {
+      final a = ScoreEngine.calculateBaseline(p50(30));
+      expect(a.structureScore, closeTo(0.7083333333333333, 1e-12));
+      expect(a.totalScore, 35);
+      expect(a.ffmi, closeTo(21.714285714285715, 1e-9));
+      expect(a.metabolicAge, 60);
+      final b = ScoreEngine.calculateBaseline(p50(60.04));
+      expect(b.structureScore, closeTo(0.43333333333333324, 1e-12));
+      expect(b.totalScore, 22);
+      expect(b.ffmi, closeTo(12.395755102040814, 1e-9));
+      expect(b.metabolicAge, 80);
+    });
+
+    test('sin cintura y con repetir medidas: s1 = 0,5, E = 0,325', () {
+      final u =
+          _user(age: 45, weight: 95, height: 150, waist: null, bodyFatPct: 61);
+      final b = ScoreEngine.calculateBaseline(u);
+      expect(b.structureScore, closeTo(0.325, 1e-12));
+      expect(b.ffmi, isNull);
+      expect(b.metabolicAge, isNull);
+      final sinCinturaConSesenta = _user(
+          age: 45, weight: 95, height: 150, waist: null, bodyFatPct: 60.0);
+      expect(
+          b.structureScore,
+          lessThanOrEqualTo(ScoreEngine.calculateBaseline(sinCinturaConSesenta)
+              .structureScore));
+    });
+
+    test('mujer con repetir medidas: tampoco se calcula el FFMI', () {
+      final u = _user(
+          gender: 'F',
+          age: 45,
+          weight: 95,
+          height: 150,
+          waist: 120,
+          bodyFatPct: double.infinity);
+      expect(ScoreEngine.calculateBaseline(u).ffmi, isNull);
+      expect(engine.calculateIMR(u, _state()).metabolicAge, isNull);
+    });
+
+    test('"sin medir" sigue con el relleno 15/25 y la edad estructural', () {
+      final r = ScoreEngine.calculateBaseline(p72(null));
+      expect(r.ffmi, isNotNull);
+      expect(r.metabolicAge, isNotNull);
+      expect(r.isPartialBiometrics, isTrue);
+      // 0 o negativo también es "sin medir".
+      expect(ScoreEngine.calculateBaseline(p72(0)).ffmi, isNotNull);
+      expect(ScoreEngine.calculateBaseline(p72(-3)).metabolicAge, isNotNull);
+    });
+
+    // La parte del motor de structureCases (la misma que lee el sitio).
+    for (final c
+        in (fixtures['structureCases'] as List).cast<Map<String, dynamic>>()) {
+      test('structureCases: ${c['name']}', () {
+        final i = c['input'] as Map<String, dynamic>;
+        final e = c['expected'] as Map<String, dynamic>;
+        final u = UserModel(
+          id: 'fx',
+          age: i['age'] as int,
+          gender: i['gender'] == 'male' ? 'M' : 'F',
+          weight: (i['weightKg'] as num).toDouble(),
+          height: (i['heightCm'] as num).toDouble(),
+          bodyFatPercentage: (i['bodyFatPct'] as num).toDouble(),
+          waistCircumference: (i['waistCm'] as num).toDouble(),
+          profile: CircadianProfile(
+            wakeUpTime: DateTime(2026, 5, 6, 6),
+            sleepTime: DateTime(2026, 5, 6, 22),
+          ),
+        );
+        final r = ScoreEngine.calculateBaseline(u);
+        expect(r.isPartialBiometrics, e['remeasure']);
+        expect(double.parse(r.structureScore.toStringAsFixed(2)),
+            (e['structureE'] as num).toDouble());
+        if (e['ffmi'] == null) {
+          expect(r.ffmi, isNull);
+        } else {
+          expect(double.parse(r.ffmi!.toStringAsFixed(2)),
+              (e['ffmi'] as num).toDouble());
+        }
+        expect(r.metabolicAge, e['metabolicAge']);
+      });
+    }
   });
 }

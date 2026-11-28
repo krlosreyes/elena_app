@@ -105,6 +105,10 @@ class _GoalSetupScreenState extends ConsumerState<GoalSetupScreen> {
               statusLabel: suggestion.currentStatusLabel,
               isActive: existingGoals[type]?.isActive ?? false,
               remeasure: true,
+              // El peso actual es un dato real, no depende del % de grasa.
+              displayCurrent: type == GoalType.weightTarget
+                  ? suggestion.currentValue
+                  : null,
             );
           }
           return GoalDraft(
@@ -306,6 +310,11 @@ class GoalDraft {
   /// hasta tener una medida válida.
   final bool remeasure;
 
+  /// SPEC-310 (CA-11): valor actual que se muestra aunque `remeasure` sea true
+  /// (el peso actual del objetivo de peso). `current` sigue siendo el valor de
+  /// inicio que se guarda. Null: se muestra "—".
+  final double? displayCurrent;
+
   const GoalDraft({
     required this.type,
     required this.target,
@@ -315,6 +324,7 @@ class GoalDraft {
     required this.isActive,
     this.originalSuggestion,
     this.remeasure = false,
+    this.displayCurrent,
   });
 
   GoalDraft copyWith({double? target, bool? isActive}) => GoalDraft(
@@ -326,6 +336,7 @@ class GoalDraft {
         isActive: isActive ?? this.isActive,
         originalSuggestion: originalSuggestion,
         remeasure: remeasure,
+        displayCurrent: displayCurrent,
       );
 }
 
@@ -412,8 +423,9 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
     final Color c = draft.isActive ? meta.pillarColor : Colors.white24;
     // SPEC-310: sin medida confiable no hay % actual; la meta solo se ve si
     // ya había una activa.
-    final String currentText =
-        draft.remeasure ? '—' : _fmt(draft.type, draft.current);
+    final String currentText = draft.remeasure && draft.displayCurrent == null
+        ? '—'
+        : _fmt(draft.type, draft.displayCurrent ?? draft.current);
     final String targetText = draft.remeasure && !draft.isActive
         ? '—'
         : _fmt(draft.type, draft.target);

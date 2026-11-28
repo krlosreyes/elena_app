@@ -1,6 +1,6 @@
 {
   "engineVersion": "spec-118-v1",
-  "note": "Casos compartidos app/sitio (SPEC-306, SPEC-310). Si cambias una fórmula, actualiza este archivo en ambos repos. En mujeres sin cadera no se calcula grasa (bodyFatPct null). Los casos hombre_corte_* y mujer_corte_obesidad caen a menos de 0,05 de un corte ACE: la categoría se obtiene redondeando el % a 1 decimal antes de clasificar (24,9937 -> 25,0 obesidad). hombre_mayor_60 da más de 60 %: remeasure true y fatCategory null (no se muestra cifra ni categoría); su edad metabólica usa el valor crudo. fatCategoryCases prueba el redondeo, la categoría y el texto (display, con coma, sin el signo %) directamente desde un % guardado; NaN e infinito no caben en JSON y se prueban aparte en cada repo.",
+  "note": "Casos compartidos app/sitio (SPEC-306, SPEC-310). Si cambias una fórmula, actualiza este archivo en ambos repos. En mujeres sin cadera no se calcula grasa (bodyFatPct null). Los casos hombre_corte_* y mujer_corte_obesidad caen a menos de 0,05 de un corte ACE: la categoría se obtiene redondeando el % a 1 decimal antes de clasificar (24,9937 -> 25,0 obesidad). hombre_mayor_60 da más de 60 %: remeasure true y fatCategory null (no se muestra cifra ni categoría); su edad metabólica usa el valor crudo. structureCases prueba el motor IMR con \"repetir medidas\" (SPEC-310 R4): Estructura solo con ICE (0,65 x s1), ffmi y metabolicAge null; hombre_mayor_60 en cases prueba solo la formula de edad metabolica. fatCategoryCases prueba el redondeo, la categoría y el texto (display, con coma, sin el signo %) directamente desde un % guardado; NaN e infinito no caben en JSON y se prueban aparte en cada repo.",
   "cases": [
     {
       "name": "mujer_sin_cadera",
@@ -241,7 +241,8 @@
         "fatCategory": null,
         "remeasure": true,
         "bmrMifflin": 1667.5
-      }
+      },
+      "note": "metabolicAge prueba la fórmula; el motor da null con remeasure (ver structureCases)"
     }
   ],
   "fatCategoryCases": [
@@ -325,6 +326,134 @@
       "display": null,
       "fatCategory": null,
       "remeasure": true
+    }
+  ],
+  "structureCases": [
+    {
+      "name": "p72_repetir_72",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 150,
+        "waistCm": 190,
+        "neckCm": 30,
+        "bodyFatPct": 72.01
+      },
+      "expected": {
+        "remeasure": true,
+        "structureE": 0.0,
+        "ffmi": null,
+        "metabolicAge": null
+      }
+    },
+    {
+      "name": "p72_repetir_61",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 150,
+        "waistCm": 190,
+        "neckCm": 30,
+        "bodyFatPct": 61
+      },
+      "expected": {
+        "remeasure": true,
+        "structureE": 0.0,
+        "ffmi": null,
+        "metabolicAge": null
+      }
+    },
+    {
+      "name": "p72_valido_60",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 150,
+        "waistCm": 190,
+        "neckCm": 30,
+        "bodyFatPct": 60.0
+      },
+      "expected": {
+        "remeasure": false,
+        "structureE": 0.0,
+        "ffmi": 16.89,
+        "metabolicAge": 80
+      }
+    },
+    {
+      "name": "p50_repetir_61",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 175,
+        "waistCm": 87.5,
+        "neckCm": 40,
+        "bodyFatPct": 61
+      },
+      "expected": {
+        "remeasure": true,
+        "structureE": 0.43,
+        "ffmi": null,
+        "metabolicAge": null
+      }
+    },
+    {
+      "name": "p50_repetir_150",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 175,
+        "waistCm": 87.5,
+        "neckCm": 40,
+        "bodyFatPct": 150
+      },
+      "expected": {
+        "remeasure": true,
+        "structureE": 0.43,
+        "ffmi": null,
+        "metabolicAge": null
+      }
+    },
+    {
+      "name": "p50_valido_60",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 175,
+        "waistCm": 87.5,
+        "neckCm": 40,
+        "bodyFatPct": 60.0
+      },
+      "expected": {
+        "remeasure": false,
+        "structureE": 0.43,
+        "ffmi": 12.41,
+        "metabolicAge": 80
+      }
+    },
+    {
+      "name": "p50_valido_30",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 175,
+        "waistCm": 87.5,
+        "neckCm": 40,
+        "bodyFatPct": 30
+      },
+      "expected": {
+        "remeasure": false,
+        "structureE": 0.71,
+        "ffmi": 21.71,
+        "metabolicAge": 60
+      }
     }
   ]
 }

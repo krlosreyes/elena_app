@@ -132,11 +132,38 @@ class GoalSuggestionEngine {
     // calculan por dentro con el % guardado (tope 5–50), para no mover el
     // peso sugerido por un redondeo que nadie ve.
     final BodyFatReading reading = BodyFatReading.from(user.bodyFatPercentage);
+
+    // SPEC-310 (R4, CA-11): con "repetir medidas" no se estima la masa magra
+    // (ni con el relleno 15/25), no se propone peso meta, no se activa solo y
+    // el texto no dice "ya está en rango". El estado sale del ICE (cortes NICE
+    // de hoy) o, sin ICE alto, "Repite tus medidas".
+    if (reading is BodyFatRemeasure) {
+      final double whtr = (user.waistCircumference != null && user.height > 0)
+          ? user.waistCircumference! / user.height
+          : 0.0;
+      final String status = whtr >= 0.60
+          ? 'Riesgo alto'
+          : whtr >= 0.50
+              ? 'Riesgo aumentado'
+              : 'Repite tus medidas';
+      return GoalSuggestion(
+        type: GoalType.weightTarget,
+        currentValue: user.weight,
+        suggestedTarget: 0,
+        rationale: 'Con tus medidas actuales no podemos estimar tu masa '
+            'magra, así que todavía no te proponemos un peso meta. Mide otra '
+            'vez y registra tus medidas para ver tu meta.',
+        shouldActivate: false,
+        currentStatusLabel: status,
+        remeasure: true,
+      );
+    }
+
     final double fallback = isMale ? 15.0 : 25.0;
     final double stored = switch (reading) {
       BodyFatValue() => user.bodyFatPercentage!,
       BodyFatMissing() => user.bodyFatPercentage ?? fallback,
-      BodyFatRemeasure() => fallback,
+      BodyFatRemeasure() => fallback, // inalcanzable: se devolvió arriba
     };
     final double bf =
         (reading is BodyFatValue ? reading.rounded : stored).clamp(5.0, 50.0);

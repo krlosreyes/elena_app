@@ -1,5 +1,6 @@
 // SPEC-50.5: tests del UserProfileMapper.
 
+import 'package:elena_app/src/core/engine/score_engine.dart';
 import 'package:elena_app/src/core/errors/validation_error.dart';
 import 'package:elena_app/src/shared/data/mappers/user_profile_mapper.dart';
 import 'package:elena_app/src/shared/data/sources/user_profile_data_source.dart';
@@ -224,6 +225,61 @@ void main() {
       expect(
           round.nervousSystemScore, {'passive': 4, 'excited': 0, 'unknown': 1});
       expect(round.protocolWarningAccepted, '20:4-on-excited');
+    });
+  });
+
+  // SPEC-310 CA-11 (segunda corrección, D1): `imr.current` lleva siempre las
+  // claves `metabolicAge` y `ffmi`; con "repetir medidas" valen null.
+  group('SPEC-310: imrToCanonicalMap con repetir medidas', () {
+    UserModel persona(double? bf) => UserModel(
+          id: 'p72',
+          age: 45,
+          gender: 'M',
+          weight: 95,
+          height: 150,
+          bodyFatPercentage: bf,
+          waistCircumference: 190,
+          profile: profile(),
+        );
+
+    test('con 72,01: claves presentes con null y E solo del ICE', () {
+      final map =
+          imrToCanonicalMap(ScoreEngine.calculateBaseline(persona(72.01)));
+      expect(map.containsKey('metabolicAge'), isTrue);
+      expect(map.containsKey('ffmi'), isTrue);
+      expect(map['metabolicAge'], isNull);
+      expect(map['ffmi'], isNull);
+      expect((map['blocks'] as Map)['E'], 0.0);
+      for (final k in [
+        'imrScore',
+        'blocks',
+        'ica',
+        'imc',
+        'tmb',
+        'whtr',
+        'schemaVersion',
+        'scoreVariant',
+        'label',
+      ]) {
+        expect(map.containsKey(k), isTrue, reason: k);
+      }
+    });
+
+    test('con un resultado válido, igual que hoy (números)', () {
+      final map =
+          imrToCanonicalMap(ScoreEngine.calculateBaseline(persona(60.0)));
+      expect(map['metabolicAge'], 80);
+      expect(map['ffmi'], isA<double>());
+      expect((map['ffmi'] as double), closeTo(16.89, 0.01));
+    });
+
+    test('NaN y +infinito también dan null sin lanzar', () {
+      for (final bf in [double.nan, double.infinity]) {
+        final map =
+            imrToCanonicalMap(ScoreEngine.calculateBaseline(persona(bf)));
+        expect(map['metabolicAge'], isNull);
+        expect(map['ffmi'], isNull);
+      }
     });
   });
 

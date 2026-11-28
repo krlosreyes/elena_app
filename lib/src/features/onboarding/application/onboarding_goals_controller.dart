@@ -92,6 +92,10 @@ class OnboardingGoalsController {
                     ? null
                     : suggestions[type]!.suggestedTarget,
                 remeasure: suggestions[type]!.remeasure,
+                displayCurrent: suggestions[type]!.remeasure &&
+                        type == GoalType.weightTarget
+                    ? suggestions[type]!.currentValue
+                    : null,
               ),
     };
     initialized = true;

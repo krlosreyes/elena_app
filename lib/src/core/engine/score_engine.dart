@@ -28,6 +28,13 @@ import 'package:elena_app/src/features/streak/domain/streak_entry.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// SPEC-310: FFMI y su puntaje (0–1) dentro del bloque Estructura.
+class _FfmiPart {
+  const _FfmiPart(this.ffmi, this.score);
+  final double? ffmi;
+  final double score;
+}
+
 class IMRv2Result {
   final int totalScore;
   final double structureScore;
@@ -43,9 +50,12 @@ class IMRv2Result {
   // disponibles (no requieren data adicional).
   final double imc;
   final double tmb;
-  final int metabolicAge;
+  // SPEC-310 (R4, CA-11): null cuando la lectura del % de grasa es
+  // "repetir medidas" (no finito o > 60,0 redondeado): no se calcula ni el
+  // FFMI ni la edad metabólica, y nunca se usa el relleno poblacional.
+  final int? metabolicAge;
   final double ica;
-  final double ffmi;
+  final double? ffmi;
   final double whtr;
 
   // SPEC-141 (2026-06-05): campos opcionales del IMR longitudinal.
@@ -299,6 +309,28 @@ class ScoreEngine {
     return isMale ? 15.0 : 25.0;
   }
 
+  /// SPEC-310 (R4): true si la lectura R1 del % guardado es "repetir
+  /// medidas" (no finito, o redondeado > 60,0). Decide por sí sola el FFMI,
+  /// la edad metabólica y la marca de IMR parcial.
+  static bool _isRemeasure(UserModel user) =>
+      BodyFatReading.from(user.bodyFatPercentage) is BodyFatRemeasure;
+
+  /// Parte del FFMI del bloque Estructura. Con "repetir medidas" no se calcula
+  /// (FFMI nulo, aporta 0); si no, como hoy, con el relleno solo en "sin
+  /// medir".
+  static _FfmiPart _ffmiPart(
+      UserModel user, bool isMale, double hMeter, bool remeasure) {
+    if (remeasure) return const _FfmiPart(null, 0.0);
+    // SPEC-92: bodyFat nullable → fallback poblacional explícito.
+    final double bodyFatPct = _effectiveBodyFatPct(user, isMale);
+    final double leanMass = user.weight * (1 - (bodyFatPct / 100));
+    final double ffmi = leanMass / math.pow(hMeter, 2);
+    final double baseFFMI = _baseFFMIForAge(isMale, user.age);
+    final double rangeFFMI = isMale ? 6.0 : 5.0;
+    final double s2 = ((ffmi - baseFFMI) / rangeFFMI).clamp(0.0, 1.0);
+    return _FfmiPart(ffmi, s2);
+  }
+
   /// SPEC-52: nueva firma. Recibe el MetabolicState completo en lugar de
   /// 6 parámetros sueltos. Si `state.lastMealTime` es null, retorna
   /// `IMRv2Result.empty()` (la lógica circadiana requiere ese DateTime).
@@ -317,18 +349,18 @@ class ScoreEngine {
       s1 = ((_kWhtrUpperThreshold - whtr) / _kWhtrRange).clamp(0.0, 1.0);
     }
     final double hMeter = user.height / 100;
-    // SPEC-92: bodyFat nullable → fallback poblacional explícito.
-    final double bodyFatPct = _effectiveBodyFatPct(user, isMale);
-    final double leanMass = user.weight * (1 - (bodyFatPct / 100));
-    final double ffmi = leanMass / math.pow(hMeter, 2);
+    // SPEC-310 (R4): con "repetir medidas" no hay FFMI ni relleno; la
+    // Estructura es solo la parte del ICE (0,65 × s1).
+    final bool remeasure = _isRemeasure(user);
+    final _FfmiPart ffmiPart = _ffmiPart(user, isMale, hMeter, remeasure);
+    final double? ffmi = ffmiPart.ffmi;
+    final double s2 = ffmiPart.score;
     // SPEC-70.3: baseline FFMI age-stratified. La masa magra disminuye
     // ~1 punto por década después de los 50 (Kyle UG et al. 2003). Sin
     // este ajuste, un adulto mayor con FFMI 16.5 puntuaba "estructura
     // adecuada" cuando bibliográficamente está en sarcopenia franca, y
     // un joven con el mismo FFMI quedaba sobreestimado en su grupo.
-    final double baseFFMI = _baseFFMIForAge(isMale, user.age);
-    final double rangeFFMI = isMale ? 6.0 : 5.0;
-    final double s2 = ((ffmi - baseFFMI) / rangeFFMI).clamp(0.0, 1.0);
+    // (El cálculo vive en `_ffmiPart`.)
     // SPEC-70: ref §2.1, §2.2 — pesos 0.65 WHtR + 0.35 FFMI.
     final double structureBlock =
         (_kStructureWhtrWeight * s1) + (_kStructureFfmiWeight * s2);
@@ -442,7 +474,7 @@ class ScoreEngine {
         (6.25 * user.height) -
         (5 * user.age) +
         (isMale ? 5 : -161);
-    final int metabolicAge = _metabolicAgeFor(user, isMale, structureBlock);
+    final int? metabolicAge = _metabolicAgeFor(user, isMale, structureBlock);
 
     // SPEC-229: detecta datos poblacionales en bloque Estructura (50% del IMR).
     final bool isPartial =
@@ -497,13 +529,11 @@ class ScoreEngine {
       s1 = ((_kWhtrUpperThreshold - whtr) / _kWhtrRange).clamp(0.0, 1.0);
     }
     final double hMeter = user.height / 100;
-    // SPEC-92: bodyFat nullable → fallback poblacional explícito.
-    final double bodyFatPct = _effectiveBodyFatPct(user, isMale);
-    final double leanMass = user.weight * (1 - (bodyFatPct / 100));
-    final double ffmi = leanMass / math.pow(hMeter, 2);
-    final double baseFFMI = _baseFFMIForAge(isMale, user.age);
-    final double rangeFFMI = isMale ? 6.0 : 5.0;
-    final double s2 = ((ffmi - baseFFMI) / rangeFFMI).clamp(0.0, 1.0);
+    // SPEC-310 (R4): igual que `calculateIMR`.
+    final bool remeasure = _isRemeasure(user);
+    final _FfmiPart ffmiPart = _ffmiPart(user, isMale, hMeter, remeasure);
+    final double? ffmi = ffmiPart.ffmi;
+    final double s2 = ffmiPart.score;
     final double structureBlock =
         (_kStructureWhtrWeight * s1) + (_kStructureFfmiWeight * s2);
 
@@ -519,7 +549,7 @@ class ScoreEngine {
         (6.25 * user.height) -
         (5 * user.age) +
         (isMale ? 5 : -161);
-    final int metabolicAge = _metabolicAgeFor(user, isMale, structureBlock);
+    final int? metabolicAge = _metabolicAgeFor(user, isMale, structureBlock);
 
     // SPEC-229: baseline siempre es parcial (sin comportamiento Y posiblemente
     // sin biometrías reales). El 50% estructura ya usa defaults poblacionales.
@@ -652,8 +682,12 @@ class ScoreEngine {
   /// ([MetabolicFormulas.metabolicAge], motor spec-118-v1). Solo sin
   /// % de grasa se usa la aproximación estructural (y el IMR va marcado
   /// como parcial).
-  static int _metabolicAgeFor(
+  ///
+  /// SPEC-310 (R4): con "repetir medidas" devuelve null: ni la fórmula ni la
+  /// aproximación estructural. Con "sin medir" sigue como hoy (SPEC-312).
+  static int? _metabolicAgeFor(
       UserModel user, bool isMale, double structureBlock) {
+    if (_isRemeasure(user)) return null;
     final bf = _measuredBodyFat(user);
     if (bf != null && user.height > 0 && user.weight > 0) {
       return MetabolicFormulas.metabolicAge(

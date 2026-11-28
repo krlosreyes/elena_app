@@ -215,13 +215,21 @@ void main() {
     expect(grasa.isActive, isFalse);
     expect(grasa.statusLabel, 'Repite tus medidas');
     expect(grasa.originalSuggestion, isNull);
-    expect(controller.drafts[GoalType.weightTarget]!.remeasure, isFalse);
+    // (Segunda corrección, CA-11) el objetivo de peso tampoco propone meta:
+    // se ve el peso actual real, no se activa y no se guarda.
+    final peso = controller.drafts[GoalType.weightTarget]!;
+    expect(peso.remeasure, isTrue);
+    expect(peso.isActive, isFalse);
+    expect(peso.originalSuggestion, isNull);
+    expect(peso.displayCurrent, 90);
 
     await controller.persist();
 
     expect(fakeRepo.saveCalls, 1);
     expect(
         fakeRepo.lastSavedGoals!.containsKey(GoalType.bodyFatTarget), isFalse);
-    expect(fakeRepo.lastSavedGoals!.length, GoalType.values.length - 1);
+    expect(
+        fakeRepo.lastSavedGoals!.containsKey(GoalType.weightTarget), isFalse);
+    expect(fakeRepo.lastSavedGoals!.length, GoalType.values.length - 2);
   });
 }
