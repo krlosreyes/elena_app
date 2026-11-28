@@ -9,3 +9,5 @@
 - 2026-11-28 (6b1407d): un relleno pensado para "sin dato" (15 % H / 25 % M, score_engine.dart:295-300, sin fuente real: NHANES da ~28/40) no sirve para "dato no confiable": con medidas extremas el IMR sube y la edad metabólica baja. Mirar siempre el valor a los dos lados del umbral (60,04 frente a 60,05).
 - isPartialBiometrics no se muestra ni se guarda: una regla de "IMR parcial" no tiene efecto visible.
 - La edad metabólica y el FFMI de la app se ven en el panel del sitio (BioDashboard.tsx lee imr.current): cambiar el motor de la app cambia lo que muestra el sitio aunque el sitio no se toque.
+- 2026-11-28 (4a56e2e/0e725ee): COHERENTE. Con repetir medidas E = 0,65 × s1 (sin FFMI, sin repartir pesos) garantiza no mejorar; comprobarlo en casos donde el término que falta pesa (FFMI alto, ICE bajo), no solo P72/P50.
+- Cortes ICE 0,50/0,60 (>=) copiados a mano en tres sitios (metabolic_formulas.dart, goal_suggestion_engine.dart, bodyComposition.ts); NICE NG246 (corte 0,60) no está en ScientificSources. Revisar en cada "Riesgo alto" nuevo. El sitio no cita Browning 2010/SPEC-70 en imr-engine.ts:38,:59.

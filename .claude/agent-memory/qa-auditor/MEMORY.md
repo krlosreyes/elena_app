@@ -8,3 +8,6 @@
 - En macOS, `sed` con `\&` puede fallar sin error y dejar la mutación sin aplicar: usar python o comprobar con `git diff` antes de leer "todo pasa".
 - Los controladores de perfil están en features/auth/application/, no en features/profile. La rama de la 1.0.1 es fix/apple-1-4-1-fuentes.
 - Cumplir la SPEC no basta en cálculos de salud: 6b1407d cumplía CA-11 al pie de la letra y aun así daba mejor IMR con peores medidas (lo vio ciencia-coherencia). Mirar el resultado a los dos lados de cada umbral.
+- 2026-11-28 (4a56e2e/0e725ee, SPEC-310): para propiedades del tipo "nunca mejor con peores datos", una prueba aleatoria de miles de personas contra el valor de referencia es más fuerte que los casos de la SPEC.
+- Cuando un helper cambia de semántica, revisar sus comentarios de documentación: un doc desactualizado invita a reintroducir el error (_measuredBodyFat en score_engine.dart).
+- En zsh, `--include=*.ts` sin comillas falla por el glob: "sin resultados" no significa "sin lectores". Usar comillas o bash. No usar git stash: los stashes se comparten entre worktrees.
