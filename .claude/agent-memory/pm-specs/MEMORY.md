@@ -1,2 +1,2 @@
 - [Aprobación de SPEC](feedback_aprobacion_spec.md) — estado APROBADA + versión, "Decisiones de aprobación", plan = orden de commits, alcance movido a SPECs nuevas
-- [Correcciones a SPEC aprobada](feedback_correcciones_spec_aprobada.md) — sección "Corrección tras auditoría", marcas, CA renumerado, pendientes de confirmar
+- [Correcciones a SPEC aprobada](feedback_correcciones_spec_aprobada.md) — "Corrección tras auditoría", segunda corrección reemplaza (tachado), "o" = default + pregunta, sin salto a mejor
