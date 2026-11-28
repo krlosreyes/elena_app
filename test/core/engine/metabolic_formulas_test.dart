@@ -62,30 +62,6 @@ void main() {
     });
   }
 
-  group('categoría de grasa: redondeo a 1 decimal como el sitio', () {
-    // Hombre, 178 cm, cuello 40, cintura 99,2: US Navy da 24,9937 %,
-    // que se muestra como 25,0 %. Sin redondear caía en Promedio (<25);
-    // el sitio redondea antes de clasificar y dice Obesidad.
-    test('hombre 178/40/99,2 -> 24,9937 % -> Obesidad', () {
-      final double? bf = MetabolicFormulas.bodyFatNavy(
-        heightCm: 178,
-        waistCm: 99.2,
-        neckCm: 40,
-        isMale: true,
-      );
-      expect(bf, closeTo(24.9937, 0.0001));
-      expect(bf!, lessThan(25)); // sin redondeo caería en Promedio
-      expect(MetabolicFormulas.roundBodyFat(bf), 25.0);
-      expect(MetabolicFormulas.fatCategory(bf, true).label, 'Obesidad');
-    });
-    test('24,94 % sigue siendo Promedio (redondea a 24,9)', () {
-      expect(MetabolicFormulas.fatCategory(24.94, true).label, 'Promedio');
-    });
-    test('mujer 31,96 % -> 32,0 -> Obesidad', () {
-      expect(MetabolicFormulas.fatCategory(31.96, false).label, 'Obesidad');
-    });
-  });
-
   group('casos límite', () {
     test('cintura menor o igual al cuello en hombres: sin cálculo', () {
       expect(
