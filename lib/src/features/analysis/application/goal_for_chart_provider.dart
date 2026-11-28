@@ -13,6 +13,7 @@
 // El IMR es excepción: no tiene UserGoal (es operacional, hard-coded
 // en 75 según SPEC-141). Por convención devolvemos 75 directamente.
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/features/analysis/domain/chart_metric.dart';
@@ -93,7 +94,8 @@ String _formatLabel(ChartMetric m, double value) {
     case ChartMetric.weight:
       return '${value.toStringAsFixed(1)} kg';
     case ChartMetric.bodyFatPct:
-      return '${value.toStringAsFixed(1)} %';
+      // SPEC-310 (R2): coma decimal en el % de grasa.
+      return formatBodyFatPct(value);
     case ChartMetric.fastingHours:
       return '${value.toStringAsFixed(0)} h';
     case ChartMetric.nutritionAPct:

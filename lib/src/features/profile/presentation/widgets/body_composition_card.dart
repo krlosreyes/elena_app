@@ -5,6 +5,7 @@
 
 import 'dart:math' as math;
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/engine/metabolic_formulas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,11 +143,15 @@ class _CardContent extends StatelessWidget {
     // mostrar un placeholder "Sin medir" en vez de pintar el cálculo
     // con fallback, hacerlo en SPEC separada.
     // SPEC-306: sin medida no se muestra un número inventado.
-    final bool hasFat =
-        user.bodyFatPercentage != null && user.bodyFatPercentage! > 0;
+    // SPEC-310 (R1): una sola lectura del % guardado. Valor válido →
+    // redondeado a 1 decimal y sin tope; no confiable (no finito o > 60,0) →
+    // "—" con "Repite tus medidas"; sin medir → como hoy.
+    final BodyFatReading reading = BodyFatReading.from(user.bodyFatPercentage);
+    final bool remeasure = reading is BodyFatRemeasure;
+    final bool hasFat = reading is BodyFatValue;
     final bool hasWaist =
         user.waistCircumference != null && user.waistCircumference! > 0;
-    final double fat = hasFat ? user.bodyFatPercentage!.clamp(1.0, 60.0) : 0.0;
+    final double fat = reading is BodyFatValue ? reading.rounded : 0.0;
     final double lean = BodyCompositionCalc.leanMass(user.weight, fat);
     final double w = hasWaist
         ? BodyCompositionCalc.whtr(user.waistCircumference!, user.height)
@@ -202,15 +207,22 @@ class _CardContent extends StatelessWidget {
                 Expanded(
                   child: _MetricTile(
                     label: '% GRASA',
-                    value: hasFat ? '${fat.toStringAsFixed(1)}%' : '—',
+                    value: hasFat ? formatBodyFatPct(fat) : '—',
                     sub: hasFat
                         ? _neutralLabel(
                             BodyCompositionCalc.fatZoneLabel(fat, isMale))
-                        : (MetabolicFormulas.needsHip(
-                                isMale: isMale, hipCm: user.hipCircumference)
-                            ? 'Falta cadera'
-                            : 'Sin medir'),
-                    color: hasFat ? fatColor : Colors.white54,
+                        : remeasure
+                            ? 'Repite tus medidas'
+                            : (MetabolicFormulas.needsHip(
+                                    isMale: isMale,
+                                    hipCm: user.hipCircumference)
+                                ? 'Falta cadera'
+                                : 'Sin medir'),
+                    // Repetir medidas: blanco pleno para que la línea corta
+                    // nunca quede con opacidad menor a 0,7 (SPEC-309).
+                    color: hasFat
+                        ? fatColor
+                        : (remeasure ? Colors.white : Colors.white54),
                     icon: Icons.whatshot_rounded,
                   ),
                 ),
@@ -222,7 +234,7 @@ class _CardContent extends StatelessWidget {
                     value: hasFat ? '${lean.toStringAsFixed(1)} kg' : '—',
                     sub: hasFat
                         ? BodyCompositionCalc.ffmiLabel(f, isMale)
-                        : 'Sin medir',
+                        : (remeasure ? '—' : 'Sin medir'),
                     color: Colors.cyanAccent,
                     icon: Icons.fitness_center_rounded,
                   ),
@@ -395,12 +407,18 @@ class _MetricTile extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 14),
         const SizedBox(height: 6),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: color,
+        // SPEC-310: "25,0 %" no se parte en dos líneas con texto grande.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
           ),
         ),
         const SizedBox(height: 2),

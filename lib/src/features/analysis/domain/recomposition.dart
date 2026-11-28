@@ -18,6 +18,7 @@
 //
 // Dart puro: sin Flutter ni Riverpod.
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/features/progress/domain/biometric_checkin.dart';
 
 /// Una medición usable para comparar.
@@ -40,7 +41,10 @@ class BodyPoint {
   factory BodyPoint.fromCheckIn(BiometricCheckIn c) => BodyPoint(
         at: c.recordedAt ?? c.createdAt,
         weightKg: c.weight,
-        bodyFatPct: c.bodyFatPercentage,
+        // SPEC-310 (CA-2): un % no finito o > 60,0 no entra en la comparación.
+        bodyFatPct: isBodyFatPlottable(c.bodyFatPercentage)
+            ? c.bodyFatPercentage
+            : null,
         waistCm: c.waistCircumference,
       );
 }

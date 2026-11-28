@@ -62,6 +62,10 @@ final goalsProgressProvider =
     snapshots.add(GoalProgressComputer.compute(
       goal: goal,
       currentValue: current,
+      unavailable: GoalProgressComputer.isCurrentUnavailable(
+        type: goal.type,
+        user: user,
+      ),
     ));
   }
 

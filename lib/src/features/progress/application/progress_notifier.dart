@@ -4,6 +4,7 @@
 // Sigue el mismo patrón de inicialización de HydrationNotifier:
 // escucha currentUserStreamProvider con fireImmediately: true.
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:elena_app/src/core/services/app_logger.dart';
@@ -70,8 +71,9 @@ class ProgressState {
   /// %Grasa del check-in más reciente con ese dato.
   double? get latestBodyFat {
     try {
+      // SPEC-310 (CA-2): se ignoran los puntos no finitos o mayores de 60,0.
       return biometricHistory
-          .lastWhere((c) => c.bodyFatPercentage != null)
+          .lastWhere((c) => isBodyFatPlottable(c.bodyFatPercentage))
           .bodyFatPercentage;
     } catch (_) {
       return null;
@@ -84,7 +86,7 @@ class ProgressState {
 
   /// Puntos de la gráfica de %grasa corporal (solo check-ins con ese dato).
   List<double> get bodyFatChartPoints => biometricHistory
-      .where((c) => c.bodyFatPercentage != null)
+      .where((c) => isBodyFatPlottable(c.bodyFatPercentage))
       .map((c) => c.bodyFatPercentage!)
       .toList();
 

@@ -23,7 +23,7 @@ import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-UserModel _buildUser({String id = 'u1'}) => UserModel(
+UserModel _buildUser({String id = 'u1', double bodyFat = 28}) => UserModel(
       id: id,
       age: 35,
       gender: 'M',
@@ -31,7 +31,7 @@ UserModel _buildUser({String id = 'u1'}) => UserModel(
       height: 175,
       waistCircumference: 100,
       neckCircumference: 40,
-      bodyFatPercentage: 28,
+      bodyFatPercentage: bodyFat,
       profile: CircadianProfile(
         wakeUpTime: DateTime(2026, 1, 1, 7, 0),
         sleepTime: DateTime(2026, 1, 1, 23, 0),
@@ -198,5 +198,30 @@ void main() {
     expect(fakeRepo.lastSavedGoals!.length, GoalType.values.length);
     expect(fakeRepo.lastSavedGoals![type]!.isActive, isFalse);
     expect(fakeRepo.lastSavedGoals![type]!.targetValue, draft.target);
+  });
+
+  test(
+      'SPEC-310: con un % de grasa no confiable el draft de grasa pide '
+      'repetir medidas y no se guarda', () async {
+    container.read(goalsProvider);
+    userStream.emit(_buildUser(bodyFat: double.nan));
+    await Future<void>.delayed(Duration.zero);
+
+    final controller = container.read(onboardingGoalsControllerProvider);
+    controller.ensureInitialized(_buildUser(bodyFat: double.nan));
+
+    final grasa = controller.drafts[GoalType.bodyFatTarget]!;
+    expect(grasa.remeasure, isTrue);
+    expect(grasa.isActive, isFalse);
+    expect(grasa.statusLabel, 'Repite tus medidas');
+    expect(grasa.originalSuggestion, isNull);
+    expect(controller.drafts[GoalType.weightTarget]!.remeasure, isFalse);
+
+    await controller.persist();
+
+    expect(fakeRepo.saveCalls, 1);
+    expect(
+        fakeRepo.lastSavedGoals!.containsKey(GoalType.bodyFatTarget), isFalse);
+    expect(fakeRepo.lastSavedGoals!.length, GoalType.values.length - 1);
   });
 }

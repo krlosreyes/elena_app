@@ -3,6 +3,7 @@
 // Verifica que el cálculo es razonable en escenarios típicos y que
 // los fallbacks protegen contra inputs basura.
 
+import 'package:elena_app/src/features/profile/domain/biometry_recalc.dart';
 import 'package:elena_app/src/features/profile/domain/body_fat_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -135,6 +136,53 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('SPEC-310 — sin tope de 60 %', () {
+    test('150 cm / cintura 190 / cuello 30 hombre da ≈ 72 (no 60)', () {
+      final bf = BodyFatCalculator.calculateBodyFatPercentage(
+        waistCm: 190,
+        neckCm: 30,
+        heightCm: 150,
+        isMale: true,
+      );
+      expect(bf, closeTo(72.0, 0.1));
+      expect(bf, greaterThan(60));
+    });
+
+    test('lo que se calcula no se redondea (R3)', () {
+      final bf = BodyFatCalculator.calculateBodyFatPercentage(
+        waistCm: 99.2,
+        neckCm: 40,
+        heightCm: 178,
+        isMale: true,
+      );
+      expect(bf, closeTo(24.9937, 0.0001));
+      expect(bf, isNot(25.0));
+    });
+
+    test('BiometryRecalc conserva el valor alto sin tope ni redondeo', () {
+      final r = BiometryRecalc.recompute(
+        weightKg: 95,
+        heightCm: 150,
+        waistCm: 190,
+        neckCm: 30,
+        gender: 'M',
+      );
+      expect(r.bodyFatPercentage, isNotNull);
+      expect(r.bodyFatPercentage!, closeTo(72.01, 0.01));
+      expect(r.bodyFatPercentage!, isNot(72.0));
+    });
+
+    test('un resultado no finito se trata como sin dato (0)', () {
+      final bf = BodyFatCalculator.calculateBodyFatPercentage(
+        waistCm: double.nan,
+        neckCm: 40,
+        heightCm: 178,
+        isMale: true,
+      );
+      expect(bf, 0.0);
     });
   });
 }

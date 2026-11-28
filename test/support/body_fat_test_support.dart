@@ -40,6 +40,9 @@ Widget montarConUsuario(
   List<Override> extra = const [],
 }) =>
     ProviderScope(
+      // Clave única: así un segundo pumpWidget en la misma prueba reinicia
+      // los providers en vez de reutilizar el usuario anterior.
+      key: UniqueKey(),
       overrides: [
         currentUserStreamProvider.overrideWith((ref) => Stream.value(usuario)),
         featureGateProvider.overrideWithValue(

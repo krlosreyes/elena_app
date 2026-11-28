@@ -280,7 +280,8 @@ class _AnalysisPillarDetailScreenState
             const Color(0xFF60A5FA), 'down', mode);
       case ChartMetric.bodyFatPct:
         return _genericTrend(bodyFatSeriesProvider, 'Grasa corporal', '%',
-            _accentBodyFat, 'down', mode);
+            _accentBodyFat, 'down', mode,
+            isBodyFatPct: true);
       case ChartMetric.fastingHours:
         return _genericTrend(fastingHabitSeriesProvider, 'Ayuno', 'h',
             AppColors.metabolicGreen, 'up', mode);
@@ -302,8 +303,9 @@ class _AnalysisPillarDetailScreenState
     String unit,
     Color accent,
     String betterIf,
-    AggregationMode mode,
-  ) {
+    AggregationMode mode, {
+    bool isBodyFatPct = false,
+  }) {
     final s = ref.watch(provider);
     if (s.value == null) return const SizedBox.shrink();
     final trend = TrendComparisonComputer.compute(
@@ -334,6 +336,7 @@ class _AnalysisPillarDetailScreenState
           accent: accent,
           trend: trend,
           mode: mode,
+          isBodyFatPct: isBodyFatPct,
         ),
       ],
     );

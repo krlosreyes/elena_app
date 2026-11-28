@@ -5,6 +5,8 @@
 // (PillarOverviewTile) no cambió, solo se movió de archivo.
 
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/core/theme/app_icons.dart';
@@ -118,7 +120,8 @@ class ResultadosDetailScreen extends ConsumerWidget {
       metric: ChartMetric.bodyFatPct,
       icon: AppIcons.composicion,
       label: 'Composición corporal',
-      value: v == null ? '' : v.toStringAsFixed(1),
+      // SPEC-310 (R2): coma decimal.
+      value: v == null ? '' : formatBodyFatNumber(v),
       unit: '% grasa',
       accent: _accentBodyFat,
       sparklineValues: s.points.map((p) => p.value).toList(),

@@ -13,6 +13,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
+
 import 'package:elena_app/src/features/analysis/domain/aggregation_mode.dart';
 import 'package:elena_app/src/features/analysis/domain/trend_comparison.dart';
 
@@ -24,7 +26,11 @@ class TrendComparisonCard extends StatelessWidget {
     required this.accent,
     required this.trend,
     required this.mode,
+    this.isBodyFatPct = false,
   });
+
+  /// SPEC-310: true si la serie es el % de grasa (se escribe "25,0 %").
+  final bool isBodyFatPct;
 
   /// Nombre del pilar / métrica en sentence case ("Peso", "IMR").
   final String label;
@@ -71,6 +77,7 @@ class TrendComparisonCard extends StatelessWidget {
                 trend: trend,
                 accent: accent,
                 unit: unit,
+                isBodyFatPct: isBodyFatPct,
               ),
             ),
           ),
@@ -156,11 +163,13 @@ class _TrendPainter extends CustomPainter {
     required this.trend,
     required this.accent,
     required this.unit,
+    this.isBodyFatPct = false,
   });
 
   final TrendComparison trend;
   final Color accent;
   final String unit;
+  final bool isBodyFatPct;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -240,6 +249,8 @@ class _TrendPainter extends CustomPainter {
   }
 
   String _formatValue(double v) {
+    // SPEC-310 (R2): "25,0 %" con coma y 1 decimal.
+    if (isBodyFatPct) return formatBodyFatPct(v);
     String s;
     if (v.abs() >= 100) {
       s = v.toStringAsFixed(0);

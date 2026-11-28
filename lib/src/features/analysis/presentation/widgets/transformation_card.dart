@@ -9,6 +9,7 @@
 // versión ConsumerWidget que watch el provider y arma estos inputs
 // vive abajo en el mismo archivo (`TransformationCardLive`).
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -175,7 +176,11 @@ class _IndicatorRow extends StatelessWidget {
         SizedBox(
           width: 48,
           child: showDelta && deltaVal != null
-              ? _DeltaPill(deltaValue: deltaVal, unit: delta.unit)
+              ? _DeltaPill(
+                  deltaValue: deltaVal,
+                  unit: delta.unit,
+                  isBodyFatPct: delta.isBodyFatPct,
+                )
               : const SizedBox.shrink(),
         ),
       ],
@@ -183,6 +188,8 @@ class _IndicatorRow extends StatelessWidget {
   }
 
   String _formatValue(num value, String unit) {
+    // SPEC-310 (R2): el % de grasa va con coma y 1 decimal ("25,0 %").
+    if (delta.isBodyFatPct) return formatBodyFatPct(value.toDouble());
     if (value is int) return '$value';
     // double — un decimal para peso/cintura/etc., entero si es entero.
     final d = value.toDouble();
@@ -192,9 +199,14 @@ class _IndicatorRow extends StatelessWidget {
 }
 
 class _DeltaPill extends StatelessWidget {
-  const _DeltaPill({required this.deltaValue, required this.unit});
+  const _DeltaPill({
+    required this.deltaValue,
+    required this.unit,
+    this.isBodyFatPct = false,
+  });
   final num deltaValue;
   final String unit;
+  final bool isBodyFatPct;
 
   @override
   Widget build(BuildContext context) {
@@ -209,11 +221,13 @@ class _DeltaPill extends StatelessWidget {
         isStable ? Colors.white.withValues(alpha: 0.40) : AppColors.accent;
     final arrow = isStable ? '↔' : (isUp ? '↑' : '↓');
     final absVal = deltaValue.abs();
-    final formatted = absVal is int
-        ? '$absVal'
-        : (absVal == absVal.roundToDouble()
-            ? absVal.toStringAsFixed(0)
-            : absVal.toStringAsFixed(1));
+    final formatted = isBodyFatPct
+        ? formatBodyFatNumber(absVal.toDouble())
+        : absVal is int
+            ? '$absVal'
+            : (absVal == absVal.roundToDouble()
+                ? absVal.toStringAsFixed(0)
+                : absVal.toStringAsFixed(1));
     return Text(
       '$arrow$formatted',
       textAlign: TextAlign.right,

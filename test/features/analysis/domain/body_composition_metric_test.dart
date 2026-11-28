@@ -48,10 +48,12 @@ void main() {
   });
 
   group('SPEC-152 — formatValue', () {
-    test('todos los formatos retornan 1 decimal', () {
+    test(
+        'todos los formatos retornan 1 decimal (el % de grasa con coma, SPEC-310)',
+        () {
       expect(BodyCompositionMetric.weight.formatValue(84.27), '84.3');
       expect(BodyCompositionMetric.waistCm.formatValue(92.0), '92.0');
-      expect(BodyCompositionMetric.bodyFatPct.formatValue(22.55), '22.6');
+      expect(BodyCompositionMetric.bodyFatPct.formatValue(22.55), '22,6');
     });
   });
 

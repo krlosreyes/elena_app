@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/theme/app_icons.dart';
 import 'package:elena_app/src/features/progress/domain/biometric_checkin.dart';
 import 'package:elena_app/src/features/analysis/presentation/widgets/trend_chart.dart';
@@ -13,6 +15,13 @@ import 'package:elena_app/src/features/analysis/presentation/widgets/trend_chart
 /// clases ya vivían como widgets `Stateless` independientes dentro del
 /// mismo archivo — no dependían de un State compartido — así que la
 /// extracción es una mudanza mecánica sin cambios de comportamiento.
+/// SPEC-310 (R1): el % de grasa guardado, redondeado y en el formato entero
+/// de hoy (SPEC-311 lo pasa a 1 decimal); "—" si la medida no es confiable.
+String _fatText(double stored) {
+  final double? rounded = BodyFatReading.from(stored).roundedOrNull;
+  return rounded == null ? '—' : '${rounded.toStringAsFixed(0)}%';
+}
+
 class BiometricEvolutionSection extends StatelessWidget {
   const BiometricEvolutionSection({
     super.key,
@@ -101,7 +110,9 @@ class _LastCheckInCard extends StatelessWidget {
             _MetricChip(
               icon: AppIcons.grasa,
               label: '%Grasa',
-              value: '${latest.bodyFatPercentage!.toStringAsFixed(0)}%',
+              // SPEC-310 (R1): redondeado; "—" sin medida válida (el
+              // formato entero se mantiene hasta SPEC-311).
+              value: _fatText(latest.bodyFatPercentage!),
               color: const Color(0xFFF39C12),
             ),
           if (latest.waistCircumference != null)
@@ -205,7 +216,7 @@ class _CheckInHistory extends StatelessWidget {
                     if (c.bodyFatPercentage != null) ...[
                       const SizedBox(width: 12),
                       Text(
-                        '${c.bodyFatPercentage!.toStringAsFixed(0)}% grasa',
+                        '${_fatText(c.bodyFatPercentage!)} grasa',
                         style: TextStyle(
                           fontSize: 11,
                           color: Colors.white.withValues(alpha: 0.7),

@@ -87,7 +87,11 @@ class OnboardingGoalsController {
                 rationale: suggestions[type]!.rationale,
                 statusLabel: suggestions[type]!.currentStatusLabel,
                 isActive: suggestions[type]!.shouldActivate,
-                originalSuggestion: suggestions[type]!.suggestedTarget,
+                // SPEC-310: sin medida de grasa confiable no hay meta sugerida.
+                originalSuggestion: suggestions[type]!.remeasure
+                    ? null
+                    : suggestions[type]!.suggestedTarget,
+                remeasure: suggestions[type]!.remeasure,
               ),
     };
     initialized = true;
@@ -128,6 +132,9 @@ class OnboardingGoalsController {
     if (drafts.isEmpty) return;
     final goals = <GoalType, UserGoal>{};
     for (final draft in drafts.values) {
+      // SPEC-310: un objetivo de grasa sin medida confiable no se guarda
+      // (no hay valor de inicio ni meta que persistir).
+      if (draft.remeasure) continue;
       goals[draft.type] = UserGoal(
         type: draft.type,
         targetValue: draft.target,

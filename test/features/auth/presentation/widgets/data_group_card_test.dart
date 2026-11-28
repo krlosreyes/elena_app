@@ -86,7 +86,7 @@ void main() {
           rows: [
             ProfileDataRow.info(
               label: '% Grasa',
-              value: '33.9%',
+              value: '33,9\u00A0%',
               tag: 'confianza ALTA',
               tagColor: const Color(0xFF10B981),
               onInfoTap: () => taps++,
@@ -96,7 +96,7 @@ void main() {
       ));
 
       expect(find.text('% Grasa'), findsOneWidget);
-      expect(find.text('33.9%'), findsOneWidget);
+      expect(find.text('33,9\u00A0%'), findsOneWidget);
       expect(find.text('confianza ALTA'), findsOneWidget);
       expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
 
@@ -145,7 +145,7 @@ void main() {
                 label: 'Peso', value: '82 kg', onTap: () {}),
             ProfileDataRow.info(
               label: '% Grasa',
-              value: '33.9%',
+              value: '33,9\u00A0%',
               tag: 'confianza ALTA',
               tagColor: const Color(0xFF10B981),
               onInfoTap: () {},

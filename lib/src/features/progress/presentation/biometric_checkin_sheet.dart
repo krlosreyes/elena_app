@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/services/app_logger.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:elena_app/src/core/engine/longitudinal_imr_provider.dart';
@@ -16,6 +17,7 @@ import 'package:elena_app/src/core/theme/app_icons.dart';
 import 'package:elena_app/src/core/engine/weekly_imr_snapshot_service.dart';
 import 'package:elena_app/src/features/progress/application/biometric_history_service.dart';
 import 'package:elena_app/src/features/progress/domain/biometric_checkin.dart';
+import 'package:elena_app/src/features/progress/domain/manual_body_fat_validator.dart';
 import 'package:elena_app/src/features/profile/domain/body_fat_calculator.dart';
 import 'package:elena_app/src/core/providers/shared_preferences_provider.dart';
 import 'package:elena_app/src/features/profile/application/biometric_lock_provider.dart';
@@ -70,9 +72,11 @@ class _BiometricCheckInSheetState extends ConsumerState<BiometricCheckInSheet> {
       // SPEC-92: bodyFat nullable. Si no hay valor, dejar el campo
       // vacío para que el usuario tipee (o lo deje sin tocar si el
       // check-in es de peso/cintura solamente).
-      _bfCtrl.text = user.bodyFatPercentage != null
-          ? user.bodyFatPercentage!.toStringAsFixed(0)
-          : '';
+      // SPEC-310 (R1): se rellena con el % redondeado solo si es válido; con
+      // una medida no confiable (no finita o > 60) el campo queda vacío.
+      final double? prefill =
+          BodyFatReading.from(user.bodyFatPercentage).roundedOrNull;
+      _bfCtrl.text = prefill != null ? prefill.toStringAsFixed(0) : '';
       if (user.waistCircumference != null) {
         _waistCtrl.text = user.waistCircumference!.toStringAsFixed(0);
       }
@@ -352,14 +356,8 @@ class _BiometricCheckInSheetState extends ConsumerState<BiometricCheckInSheet> {
                       _NumericField(
                         controller: _bfCtrl,
                         hint: 'Ej: 22  (opcional)',
-                        validator: (v) {
-                          if (v == null || v.isEmpty) return null;
-                          final n = double.tryParse(v.replaceAll(',', '.'));
-                          if (n == null || n < 3 || n > 60) {
-                            return 'Valor fuera de rango';
-                          }
-                          return null;
-                        },
+                        // SPEC-310 (CA-10): rechaza también NaN e infinito.
+                        validator: validateManualBodyFat,
                       ),
                       const SizedBox(height: 18),
 

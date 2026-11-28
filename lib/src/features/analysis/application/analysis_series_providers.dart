@@ -16,6 +16,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/services/app_logger.dart';
 import 'package:elena_app/src/features/analysis/application/analysis_range_provider.dart';
 import 'package:elena_app/src/features/analysis/application/temporal_aggregator.dart';
@@ -313,7 +314,9 @@ final bodyFatSeriesProvider =
   final repo = ref.watch(biometricRepositoryProvider);
   await for (final history in repo.watchHistory(account.uid)) {
     final filtered = history.where((c) {
-      if (c.bodyFatPercentage == null) return false;
+      // SPEC-310 (CA-2): no se dibujan ni se promedian los puntos no
+      // finitos o mayores de 60,0.
+      if (!isBodyFatPlottable(c.bodyFatPercentage)) return false;
       final ts = DateTime.parse(c.date);
       return ts.isAfter(rangeStart) || ts == rangeStart;
     }).toList();

@@ -7,6 +7,7 @@
 // Diseñado para ser testeable end-to-end sin Firestore — el caller
 // provee las listas ya cargadas.
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/features/analysis/domain/transformation_snapshot.dart';
 import 'package:elena_app/src/features/nutrition/application/upf_share_computer.dart';
 import 'package:elena_app/src/features/nutrition/domain/nutrition_log.dart';
@@ -67,7 +68,11 @@ class TransformationComputer {
         now,
         label: '% Grasa',
         unit: '%',
-        extract: (c) => c.bodyFatPercentage,
+        isBodyFatPct: true,
+        // SPEC-310: los puntos no finitos o mayores de 60,0 no cuentan.
+        extract: (c) => isBodyFatPlottable(c.bodyFatPercentage)
+            ? c.bodyFatPercentage
+            : null,
         // %grasa estricto: null si no hay medición en los últimos 7 días.
         requireRecentCurrent: true,
       ),
@@ -142,6 +147,7 @@ class TransformationComputer {
     required String label,
     required String unit,
     required double? Function(BiometricCheckIn) extract,
+    bool isBodyFatPct = false,
     // SPEC-148 §146: "current" debe estar dentro de [now-7d, now]. El peso
     // usa modo permisivo (§200: arrastra el último con "hace X días") porque
     // se mide a diario; para %grasa exigimos medición reciente — mostrar un
@@ -149,7 +155,11 @@ class TransformationComputer {
     bool requireRecentCurrent = false,
   }) {
     if (history.isEmpty) {
-      return TransformationDelta.empty(label: label, unit: unit);
+      return TransformationDelta.empty(
+        label: label,
+        unit: unit,
+        isBodyFatPct: isBodyFatPct,
+      );
     }
 
     // "Current" — última medición con valor no-null para el campo. Si
@@ -187,6 +197,7 @@ class TransformationComputer {
       current: currentValue,
       label: label,
       unit: unit,
+      isBodyFatPct: isBodyFatPct,
       pastAgeDays: past?.recordedAt == null
           ? null
           : now.difference(past!.recordedAt!).inDays,

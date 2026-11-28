@@ -8,6 +8,7 @@
 //   · Sueño: 7–9 h (NIH / Huberman Lab)
 //   · Ejercicio: protocolo diferenciado por zona grasa + sistema nervioso (SPEC-244)
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/engine/metabolic_formulas.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 import 'package:elena_app/src/features/goals/domain/user_goal.dart';
@@ -59,6 +60,11 @@ class GoalSuggestion {
   /// Etiqueta del estado actual ("Riesgo alto", "Fitness", "Óptimo", etc.)
   final String currentStatusLabel;
 
+  /// SPEC-310: true cuando el % de grasa guardado no es confiable (no finito
+  /// o mayor de 60,0 redondeado). Entonces `currentValue` y `suggestedTarget`
+  /// no significan nada: la pantalla no muestra % ni propone meta.
+  final bool remeasure;
+
   const GoalSuggestion({
     required this.type,
     required this.currentValue,
@@ -66,6 +72,7 @@ class GoalSuggestion {
     required this.rationale,
     required this.shouldActivate,
     required this.currentStatusLabel,
+    this.remeasure = false,
   });
 }
 
@@ -119,9 +126,21 @@ class GoalSuggestionEngine {
   static GoalSuggestion _weightSuggestion(UserModel user, bool isMale) {
     // SPEC-92: bodyFat nullable → si no hay dato, usar fallback
     // poblacional (15 hombre / 25 mujer) para no romper la sugerencia.
-    final double rawBf = user.bodyFatPercentage ?? (isMale ? 15.0 : 25.0);
-    final double bf = rawBf.clamp(5.0, 50.0);
-    final double leanMass = user.weight * (1 - bf / 100);
+    //
+    // SPEC-310: la zona, la meta y la activación salen del % redondeado a 1
+    // decimal (el que ve la persona). La masa magra y el peso meta se
+    // calculan por dentro con el % guardado (tope 5–50), para no mover el
+    // peso sugerido por un redondeo que nadie ve.
+    final BodyFatReading reading = BodyFatReading.from(user.bodyFatPercentage);
+    final double fallback = isMale ? 15.0 : 25.0;
+    final double stored = switch (reading) {
+      BodyFatValue() => user.bodyFatPercentage!,
+      BodyFatMissing() => user.bodyFatPercentage ?? fallback,
+      BodyFatRemeasure() => fallback,
+    };
+    final double bf =
+        (reading is BodyFatValue ? reading.rounded : stored).clamp(5.0, 50.0);
+    final double leanMass = user.weight * (1 - stored.clamp(5.0, 50.0) / 100);
 
     // Target bf = próxima zona mejor (igual lógica que bodyFat)
     final double targetBf = _nextFatZoneTarget(bf, isMale);
@@ -131,7 +150,12 @@ class GoalSuggestionEngine {
         ? user.waistCircumference! / user.height
         : 0.0;
 
-    final bool outOfRange = bf > (isMale ? 18.0 : 25.0);
+    // SPEC-310: con un % medido se compara con `>=`, igual que el objetivo
+    // de grasa (18 H / 25 M exactos ya están en zona Promedio). Sin % medido
+    // (relleno poblacional) se calcula como hoy, con `>`: los objetivos de
+    // peso "se calculan como hoy cuando no hay % de grasa" (CA-4).
+    final double cut = isMale ? 18.0 : 25.0;
+    final bool outOfRange = reading is BodyFatValue ? bf >= cut : bf > cut;
 
     String statusLabel;
     // SPEC-306: cortes NICE NG246 (0,50 aumentado; 0,60 alto), igual al sitio.
@@ -169,9 +193,28 @@ class GoalSuggestionEngine {
   // Sugerimos el techo de la zona inmediatamente mejor.
 
   static GoalSuggestion _bodyFatSuggestion(UserModel user, bool isMale) {
+    final BodyFatReading reading = BodyFatReading.from(user.bodyFatPercentage);
+    // SPEC-310 (R1): con una medida no confiable no se muestra %, ni zona, ni
+    // meta, y el objetivo no se activa solo.
+    if (reading is BodyFatRemeasure) {
+      return const GoalSuggestion(
+        type: GoalType.bodyFatTarget,
+        currentValue: 0,
+        suggestedTarget: 0,
+        rationale: 'Con tus medidas actuales el cálculo no da un resultado '
+            'confiable, así que no te proponemos una meta de grasa. Mide '
+            'otra vez y registra tus medidas para ver tu meta.',
+        shouldActivate: false,
+        currentStatusLabel: 'Repite tus medidas',
+        remeasure: true,
+      );
+    }
     // SPEC-92: bodyFat nullable → fallback poblacional para sugerencia.
-    final double rawBf = user.bodyFatPercentage ?? (isMale ? 15.0 : 25.0);
-    final double bf = rawBf.clamp(5.0, 50.0);
+    // SPEC-310: con valor válido la zona, la meta y la activación salen del
+    // % redondeado a 1 decimal, sin tope (el 5–50 de antes se quitó aquí).
+    final double bf = reading is BodyFatValue
+        ? reading.rounded
+        : (user.bodyFatPercentage ?? (isMale ? 15.0 : 25.0)).clamp(5.0, 50.0);
     final double target = _nextFatZoneTarget(bf, isMale);
 
     final String currentZone = _fatZoneLabel(bf, isMale);
@@ -192,6 +235,20 @@ class GoalSuggestionEngine {
       shouldActivate: outOfRange,
       currentStatusLabel: currentZone,
     );
+  }
+
+  /// SPEC-310: % de grasa que usan los objetivos de peso y ejercicio.
+  ///  - válido → el redondeado a 1 decimal;
+  ///  - medida no confiable (no finito o > 60,0) → el relleno [fallback],
+  ///    igual que cuando no hay % de grasa;
+  ///  - sin medir → lo de hoy: el valor guardado si existe, si no [fallback].
+  static double _effectiveBodyFat(UserModel user, double fallback) {
+    final BodyFatReading reading = BodyFatReading.from(user.bodyFatPercentage);
+    return switch (reading) {
+      BodyFatValue(:final rounded) => rounded,
+      BodyFatRemeasure() => fallback,
+      BodyFatMissing() => user.bodyFatPercentage ?? fallback,
+    };
   }
 
   /// SPEC-203.1 (auditoría onboarding): solo se sugiere BAJAR de zona cuando
@@ -325,7 +382,9 @@ class GoalSuggestionEngine {
             .toDouble();
 
     // ── Composición corporal ────────────────────────────────────────────────
-    final double rawBf = user.bodyFatPercentage ?? (isMale ? 20.0 : 28.0);
+    // SPEC-310: con valor válido, el % redondeado a 1 decimal (tope 5–50 solo
+    // interno); sin dato o con medida no confiable, el relleno de siempre.
+    final double rawBf = _effectiveBodyFat(user, isMale ? 20.0 : 28.0);
     final double bf = rawBf.clamp(5.0, 50.0);
 
     final double whtr = (user.waistCircumference != null && user.height > 0)

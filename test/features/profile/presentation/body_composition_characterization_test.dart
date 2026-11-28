@@ -1,6 +1,7 @@
 // SPEC-310 (no regresión 3, 4 y 5): lo que la pantalla de composición
 // corporal y la tarjeta de Perfil muestran HOY. Se escribe antes de cambiar
-// nada; SPEC-310 solo debe cambiar el formato "19.2%" a "19,2 %".
+// nada; SPEC-310 solo cambia el formato "19.2%" a "19,2 %" (coma y espacio
+// de no separación): la categoría y el color siguen igual.
 //
 //  - Sin medidas / mujer sin cadera: "Aún no tenemos tus medidas",
 //    "Sin medir", "Falta cadera".
@@ -50,9 +51,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('19.2%'), findsOneWidget);
+      expect(find.text('19,2\u00A0%'), findsOneWidget);
       expect(find.text('Zona Promedio'), findsOneWidget);
-      expect(_colorDe(tester, '19.2%'), Colors.orangeAccent);
+      expect(_colorDe(tester, '19,2\u00A0%'), Colors.orangeAccent);
     });
 
     testWidgets('31,89 mujer: Promedio, ámbar', (tester) async {
@@ -62,9 +63,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('31.9%'), findsOneWidget);
+      expect(find.text('31,9\u00A0%'), findsOneWidget);
       expect(find.text('Zona Promedio'), findsOneWidget);
-      expect(_colorDe(tester, '31.9%'), Colors.orangeAccent);
+      expect(_colorDe(tester, '31,9\u00A0%'), Colors.orangeAccent);
     });
 
     testWidgets('12,05 hombre: Atletas, verde', (tester) async {
@@ -74,9 +75,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('12.1%'), findsOneWidget);
+      expect(find.text('12,1\u00A0%'), findsOneWidget);
       expect(find.text('Zona Atletas'), findsOneWidget);
-      expect(_colorDe(tester, '12.1%'), const Color(0xFF2D9B60));
+      expect(_colorDe(tester, '12,1\u00A0%'), const Color(0xFF2D9B60));
     });
 
     testWidgets('25,16 hombre: Obesidad, rojo', (tester) async {
@@ -86,9 +87,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('25.2%'), findsOneWidget);
+      expect(find.text('25,2\u00A0%'), findsOneWidget);
       expect(find.text('Zona Obesidad'), findsOneWidget);
-      expect(_colorDe(tester, '25.2%'), Colors.redAccent);
+      expect(_colorDe(tester, '25,2\u00A0%'), Colors.redAccent);
     });
   });
 
@@ -121,9 +122,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('25.2%'), findsOneWidget);
+      expect(find.text('25,2\u00A0%'), findsOneWidget);
       expect(find.text('Por mejorar'), findsWidgets);
-      expect(_colorDe(tester, '25.2%'), Colors.redAccent);
+      expect(_colorDe(tester, '25,2\u00A0%'), Colors.redAccent);
       expect(find.text('Obesidad'), findsNothing);
     });
 
@@ -134,9 +135,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('19.2%'), findsOneWidget);
+      expect(find.text('19,2\u00A0%'), findsOneWidget);
       expect(find.text('Promedio'), findsOneWidget);
-      expect(_colorDe(tester, '19.2%'), Colors.orangeAccent);
+      expect(_colorDe(tester, '19,2\u00A0%'), Colors.orangeAccent);
     });
 
     testWidgets('31,89 mujer: Promedio, ámbar', (tester) async {
@@ -146,9 +147,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('31.9%'), findsOneWidget);
+      expect(find.text('31,9\u00A0%'), findsOneWidget);
       expect(find.text('Promedio'), findsOneWidget);
-      expect(_colorDe(tester, '31.9%'), Colors.orangeAccent);
+      expect(_colorDe(tester, '31,9\u00A0%'), Colors.orangeAccent);
     });
 
     testWidgets('12,05 hombre: Atletas, verde', (tester) async {
@@ -158,9 +159,9 @@ void main() {
       ));
       await tester.pump();
 
-      expect(find.text('12.1%'), findsOneWidget);
+      expect(find.text('12,1\u00A0%'), findsOneWidget);
       expect(find.text('Atletas'), findsOneWidget);
-      expect(_colorDe(tester, '12.1%'), const Color(0xFF2D9B60));
+      expect(_colorDe(tester, '12,1\u00A0%'), const Color(0xFF2D9B60));
     });
   });
 }

@@ -9,11 +9,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/theme/app_icons.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/goals/presentation/goal_icons.dart';
 import 'package:elena_app/src/features/goals/application/goals_progress_provider.dart';
 import 'package:elena_app/src/features/goals/domain/goal_progress_snapshot.dart';
+import 'package:elena_app/src/features/goals/domain/user_goal.dart';
 import 'package:elena_app/src/features/goals/presentation/goal_setup_screen.dart';
 
 class GoalsProgressDashboard extends ConsumerWidget {
@@ -170,7 +172,8 @@ class GoalsProgressDashboard extends ConsumerWidget {
               ),
             ),
             Text(
-              '$pct%',
+              // SPEC-310: sin medida confiable el progreso no se muestra.
+              s.unavailable ? '—' : '$pct%',
               style: TextStyle(
                 color: accent,
                 fontSize: 13,
@@ -187,7 +190,8 @@ class GoalsProgressDashboard extends ConsumerWidget {
         // Línea 3: start → target con unidad.
         Text(
           '${_formatValue(s.goal.startValue, goal.type)} → '
-          '${_formatValue(s.goal.targetValue, goal.type)} '
+          '${_formatValue(s.goal.targetValue, goal.type)}'
+          '${goal.type == GoalType.bodyFatTarget ? '\u00A0' : ' '}'
           '${goal.unit}',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.7),
@@ -224,7 +228,8 @@ class GoalsProgressDashboard extends ConsumerWidget {
       case 'sleepHoursPerNight':
         return ((v * 2).round() / 2).toStringAsFixed(1);
       case 'bodyFatTarget':
-        return v.toStringAsFixed(1);
+        // SPEC-310 (R2): coma decimal en el % de grasa.
+        return formatBodyFatNumber(v);
       default:
         return v.round().toString();
     }

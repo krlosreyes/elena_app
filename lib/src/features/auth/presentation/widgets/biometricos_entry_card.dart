@@ -3,6 +3,8 @@
 // BiometricosDetailScreen.
 
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,9 +28,11 @@ class BiometricosEntryCard extends ConsumerWidget {
     } else {
       final weight = '${user.weight.toInt()} kg';
       final bodyFat = user.bodyFatPercentage;
-      subtitle = bodyFat == null
-          ? weight
-          : '$weight · ${bodyFat.toStringAsFixed(1)}% grasa';
+      // SPEC-310 (R1 y R2): "25,0 % grasa"; sin cifra si la medida no es
+      // confiable o no existe.
+      final double? shown = BodyFatReading.from(bodyFat).roundedOrNull;
+      subtitle =
+          shown == null ? weight : '$weight · ${formatBodyFatPct(shown)} grasa';
     }
 
     return ProfileRow(

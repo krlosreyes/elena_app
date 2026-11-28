@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/progress/domain/biometric_checkin.dart';
 
@@ -65,13 +66,18 @@ enum BodyCompositionMetric {
       case BodyCompositionMetric.waistCm:
         return ci.waistCircumference;
       case BodyCompositionMetric.bodyFatPct:
-        return ci.bodyFatPercentage;
+        // SPEC-310 (CA-2): un % no finito o mayor de 60,0 no es un punto.
+        return isBodyFatPlottable(ci.bodyFatPercentage)
+            ? ci.bodyFatPercentage
+            : null;
       case BodyCompositionMetric.whtr:
         if (heightCm == null || heightCm <= 0) return null;
         if (ci.waistCircumference == null) return null;
         return ci.waistCircumference! / heightCm;
       case BodyCompositionMetric.leanMassKg:
-        return ci.leanMass;
+        // La masa magra se deriva del % de grasa: si ese punto no es
+        // confiable, tampoco lo es la masa magra (SPEC-310).
+        return isBodyFatPlottable(ci.bodyFatPercentage) ? ci.leanMass : null;
     }
   }
 
@@ -114,6 +120,10 @@ enum BodyCompositionMetric {
     if (this == BodyCompositionMetric.whtr) {
       return value.toStringAsFixed(2);
     }
+    // SPEC-310 (R2): el % de grasa lleva coma decimal.
+    if (this == BodyCompositionMetric.bodyFatPct) {
+      return formatBodyFatNumber(value);
+    }
     return value.toStringAsFixed(1);
   }
 
@@ -141,7 +151,9 @@ enum BodyCompositionMetric {
     final abs = signedDelta.abs();
     final formatted = this == BodyCompositionMetric.whtr
         ? abs.toStringAsFixed(2)
-        : abs.toStringAsFixed(1);
+        : this == BodyCompositionMetric.bodyFatPct
+            ? formatBodyFatNumber(abs)
+            : abs.toStringAsFixed(1);
     final sign = signedDelta < 0 ? 'menos' : 'más';
     if (unit.isEmpty) {
       return '$formatted $sign';

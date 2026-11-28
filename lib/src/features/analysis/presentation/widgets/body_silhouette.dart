@@ -9,6 +9,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/features/analysis/domain/body_zone.dart';
 import 'package:elena_app/src/features/science/presentation/widgets/sources_footer.dart';
 
@@ -24,8 +25,13 @@ class BodySilhouette extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // SPEC-310 (R1): una sola lectura. Con valor válido, zona, número y pin
+    // salen del % redondeado a 1 decimal; con medida no confiable no hay
+    // zona ni pin y se pide repetir medidas.
+    final reading = BodyFatReading.from(bodyFatPct);
+    final double? shown = reading.roundedOrNull;
     final zone = bodyZoneFor(bodyFatPct, isMale);
-    final hasData = zone != null && bodyFatPct != null;
+    final hasData = zone != null && shown != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +63,7 @@ class BodySilhouette extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                '${bodyFatPct!.toStringAsFixed(1)} % grasa',
+                '${formatBodyFatPct(shown)} grasa',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 13,
@@ -68,7 +74,9 @@ class BodySilhouette extends StatelessWidget {
           )
         else
           Text(
-            'Registra tu % de grasa',
+            reading.needsRemeasure
+                ? 'Repite tus medidas'
+                : 'Registra tu % de grasa',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.7),
               fontSize: 16,
@@ -76,7 +84,7 @@ class BodySilhouette extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 24),
-        _ZoneGauge(bodyFatPct: bodyFatPct, isMale: isMale),
+        _ZoneGauge(bodyFatPct: shown, isMale: isMale),
         const SizedBox(height: 10),
         CitationLink(
           'Rangos ACE ${isMale ? '(hombre)' : '(mujer)'} — '
@@ -135,7 +143,7 @@ class _ZoneGauge extends StatelessWidget {
       builder: (context, c) {
         final w = c.maxWidth;
         final pinLabel =
-            bodyFatPct == null ? null : '${bodyFatPct!.toStringAsFixed(1)}%';
+            bodyFatPct == null ? null : formatBodyFatPct(bodyFatPct!);
         final pinCenterX = _indicatorFraction * w;
 
         return Column(

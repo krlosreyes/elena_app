@@ -1,3 +1,4 @@
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
@@ -57,7 +58,10 @@ class GoalProgressSection extends ConsumerWidget {
         case GoalType.weightTarget:
           return weight ?? 0;
         case GoalType.bodyFatTarget:
-          return bodyFatPercentage ?? 0;
+          // SPEC-310 (R1): el % redondeado si es válido; sin medir, como hoy.
+          return BodyFatReading.from(bodyFatPercentage).roundedOrNull ??
+              bodyFatPercentage ??
+              0;
         case GoalType.fastingDaysPerWeek:
           return (weeklyAdherence * 7).clamp(0.0, 7.0);
         case GoalType.exerciseMinPerDay:
@@ -80,8 +84,16 @@ class GoalProgressSection extends ConsumerWidget {
 
     return Column(
       children: goals.map((goal) {
-        final double current = current0(goal.type);
-        final double prog = goal.progress(current);
+        // SPEC-310: con una medida de grasa no confiable el progreso no se
+        // muestra ("—") hasta que haya una medida válida.
+        final bool unavailable = goal.type == GoalType.bodyFatTarget &&
+            BodyFatReading.from(bodyFatPercentage).needsRemeasure;
+        final double current = unavailable ? 0 : current0(goal.type);
+        final double prog = unavailable ? 0 : goal.progress(current);
+        final bool isFat = goal.type == GoalType.bodyFatTarget;
+        // SPEC-310 (R2): el % de grasa lleva coma decimal.
+        String fmt(double v) =>
+            isFat ? formatBodyFatNumber(v) : v.toStringAsFixed(1);
         final Color c = goal.pillarColor;
 
         return Padding(
@@ -112,7 +124,7 @@ class GoalProgressSection extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      '${(prog * 100).toStringAsFixed(0)}%',
+                      unavailable ? '—' : '${(prog * 100).toStringAsFixed(0)}%',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
@@ -152,13 +164,13 @@ class GoalProgressSection extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Inicio: ${goal.startValue.toStringAsFixed(1)} ${goal.unit}',
+                      'Inicio: ${fmt(goal.startValue)} ${goal.unit}',
                       style: TextStyle(
                           fontSize: 9,
                           color: Colors.white.withValues(alpha: 0.7)),
                     ),
                     Text(
-                      'Meta: ${goal.targetValue.toStringAsFixed(1)} ${goal.unit}',
+                      'Meta: ${fmt(goal.targetValue)} ${goal.unit}',
                       style: TextStyle(
                           fontSize: 9,
                           color: c.withValues(alpha: 0.7),

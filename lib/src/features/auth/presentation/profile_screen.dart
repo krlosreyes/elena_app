@@ -42,6 +42,8 @@ import 'package:elena_app/src/features/profile/domain/biometric_lock_service.dar
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:elena_app/src/core/widgets/page_hero.dart';
@@ -414,7 +416,8 @@ class _BodyBlock extends ConsumerWidget {
     }
 
     final waist = user.waistCircumference;
-    final fat = user.bodyFatPercentage;
+    final double? shownFat =
+        BodyFatReading.from(user.bodyFatPercentage).roundedOrNull;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -457,8 +460,11 @@ class _BodyBlock extends ConsumerWidget {
             Expanded(
               child: _BodyTile(
                 label: 'Grasa',
-                value: fat == null ? '—' : '${fat.toStringAsFixed(0)} %',
-                delta: fat == null ? null : 'estimada',
+                // SPEC-310 (R1): el % redondeado (formato entero hasta
+                // SPEC-311); "—" si no hay medida válida.
+                value:
+                    shownFat == null ? '—' : '${shownFat.toStringAsFixed(0)} %',
+                delta: shownFat == null ? null : 'estimada',
                 neutral: true,
                 onTap: () => context.push('/profile/biometricos'),
               ),

@@ -1,6 +1,6 @@
 {
   "engineVersion": "spec-118-v1",
-  "note": "Casos compartidos app/sitio (SPEC-306). Si cambias una fórmula, actualiza este archivo en ambos repos. En mujeres sin cadera no se calcula grasa (bodyFatPct null).",
+  "note": "Casos compartidos app/sitio (SPEC-306, SPEC-310). Si cambias una fórmula, actualiza este archivo en ambos repos. En mujeres sin cadera no se calcula grasa (bodyFatPct null). Los casos hombre_corte_* y mujer_corte_obesidad caen a menos de 0,05 de un corte ACE: la categoría se obtiene redondeando el % a 1 decimal antes de clasificar (24,9937 -> 25,0 obesidad). hombre_mayor_60 da más de 60 %: remeasure true y fatCategory null (no se muestra cifra ni categoría); su edad metabólica usa el valor crudo. fatCategoryCases prueba el redondeo, la categoría y el texto (display, con coma, sin el signo %) directamente desde un % guardado; NaN e infinito no caben en JSON y se prueban aparte en cada repo.",
   "cases": [
     {
       "name": "mujer_sin_cadera",
@@ -161,6 +161,170 @@
         "fatCategory": "obesidad",
         "bmrMifflin": 1552.5
       }
+    },
+    {
+      "name": "hombre_corte_obesidad",
+      "input": {
+        "gender": "male",
+        "age": 50,
+        "weightKg": 90,
+        "heightCm": 178,
+        "waistCm": 99.2,
+        "neckCm": 40,
+        "hipCm": null
+      },
+      "expected": {
+        "bodyFatPct": 24.99,
+        "metabolicAge": 57,
+        "whtr": 0.557,
+        "whtrCategory": "aumentado",
+        "fatCategory": "obesidad",
+        "bmrMifflin": 1767.5
+      }
+    },
+    {
+      "name": "hombre_corte_promedio",
+      "input": {
+        "gender": "male",
+        "age": 40,
+        "weightKg": 80,
+        "heightCm": 178,
+        "waistCm": 89,
+        "neckCm": 40,
+        "hipCm": null
+      },
+      "expected": {
+        "bodyFatPct": 17.96,
+        "metabolicAge": 40,
+        "whtr": 0.5,
+        "whtrCategory": "aumentado",
+        "fatCategory": "promedio",
+        "bmrMifflin": 1717.5
+      }
+    },
+    {
+      "name": "mujer_corte_obesidad",
+      "input": {
+        "gender": "female",
+        "age": 55,
+        "weightKg": 75,
+        "heightCm": 162,
+        "waistCm": 84,
+        "neckCm": 34,
+        "hipCm": 95.5
+      },
+      "expected": {
+        "bodyFatPct": 31.98,
+        "metabolicAge": 62,
+        "whtr": 0.519,
+        "whtrCategory": "aumentado",
+        "fatCategory": "obesidad",
+        "bmrMifflin": 1326.5
+      }
+    },
+    {
+      "name": "hombre_mayor_60",
+      "input": {
+        "gender": "male",
+        "age": 45,
+        "weightKg": 95,
+        "heightCm": 150,
+        "waistCm": 190,
+        "neckCm": 30,
+        "hipCm": null
+      },
+      "expected": {
+        "bodyFatPct": 72.01,
+        "metabolicAge": 80,
+        "whtr": 1.267,
+        "whtrCategory": "alto",
+        "fatCategory": null,
+        "remeasure": true,
+        "bmrMifflin": 1667.5
+      }
+    }
+  ],
+  "fatCategoryCases": [
+    {
+      "name": "hombre_17_95",
+      "gender": "male",
+      "bodyFatPct": 17.95,
+      "roundedPct": 18.0,
+      "display": "18,0",
+      "fatCategory": "promedio"
+    },
+    {
+      "name": "hombre_17_94",
+      "gender": "male",
+      "bodyFatPct": 17.94,
+      "roundedPct": 17.9,
+      "display": "17,9",
+      "fatCategory": "fitness"
+    },
+    {
+      "name": "hombre_24_95",
+      "gender": "male",
+      "bodyFatPct": 24.95,
+      "roundedPct": 25.0,
+      "display": "25,0",
+      "fatCategory": "obesidad"
+    },
+    {
+      "name": "hombre_24_94",
+      "gender": "male",
+      "bodyFatPct": 24.94,
+      "roundedPct": 24.9,
+      "display": "24,9",
+      "fatCategory": "promedio"
+    },
+    {
+      "name": "mujer_31_95",
+      "gender": "female",
+      "bodyFatPct": 31.95,
+      "roundedPct": 32.0,
+      "display": "32,0",
+      "fatCategory": "obesidad"
+    },
+    {
+      "name": "mujer_31_94",
+      "gender": "female",
+      "bodyFatPct": 31.94,
+      "roundedPct": 31.9,
+      "display": "31,9",
+      "fatCategory": "promedio"
+    },
+    {
+      "name": "mujer_24_95",
+      "gender": "female",
+      "bodyFatPct": 24.95,
+      "roundedPct": 25.0,
+      "display": "25,0",
+      "fatCategory": "promedio"
+    },
+    {
+      "name": "hombre_60_0",
+      "gender": "male",
+      "bodyFatPct": 60.0,
+      "roundedPct": 60.0,
+      "display": "60,0",
+      "fatCategory": "obesidad"
+    },
+    {
+      "name": "hombre_60_04",
+      "gender": "male",
+      "bodyFatPct": 60.04,
+      "roundedPct": 60.0,
+      "display": "60,0",
+      "fatCategory": "obesidad"
+    },
+    {
+      "name": "hombre_60_1",
+      "gender": "male",
+      "bodyFatPct": 60.1,
+      "roundedPct": null,
+      "display": null,
+      "fatCategory": null,
+      "remeasure": true
     }
   ]
 }

@@ -18,11 +18,17 @@ class GoalProgressSnapshot {
   /// Mensaje derivado del progreso (5 ramas según §2.4 de SPEC-154).
   final String motivationalMessage;
 
+  /// SPEC-310: true cuando no hay valor actual confiable (p. ej. el % de
+  /// grasa guardado pide repetir medidas). El progreso se muestra como "—"
+  /// hasta que haya una medida válida; la meta no cambia.
+  final bool unavailable;
+
   const GoalProgressSnapshot({
     required this.goal,
     required this.currentValue,
     required this.progress,
     required this.motivationalMessage,
+    this.unavailable = false,
   });
 
   /// True si el goal está terminado (progress >= 1.0).

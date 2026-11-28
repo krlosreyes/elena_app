@@ -14,6 +14,7 @@ import 'package:elena_app/src/shared/domain/models/user_model.dart';
 import 'package:elena_app/src/features/profile/presentation/widgets/body_composition_card.dart';
 import 'package:elena_app/src/features/science/domain/scientific_source.dart';
 import 'package:elena_app/src/features/science/presentation/widgets/sources_footer.dart';
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/engine/metabolic_formulas.dart';
 import 'package:elena_app/src/features/progress/presentation/biometric_checkin_sheet.dart';
 
@@ -200,9 +201,15 @@ class _BodyCompositionContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isMale = user.gender.toUpperCase() == 'M';
+    // SPEC-310 (R1): una sola lectura del % guardado. Con un valor no
+    // finito o mayor de 60,0 (ya redondeado) no se muestra cifra ni
+    // categoría: se pide repetir las medidas.
+    final BodyFatReading reading = BodyFatReading.from(user.bodyFatPercentage);
+    if (reading is BodyFatRemeasure) {
+      return _RemeasureNotice(isMale: isMale);
+    }
     // SPEC-306: sin medidas reales no se muestran cifras inventadas.
-    if (user.bodyFatPercentage == null ||
-        user.bodyFatPercentage! <= 0 ||
+    if (reading is! BodyFatValue ||
         user.waistCircumference == null ||
         user.waistCircumference! <= 0) {
       return _MissingMeasures(
@@ -210,7 +217,9 @@ class _BodyCompositionContent extends StatelessWidget {
             isMale: isMale, hipCm: user.hipCircumference),
       );
     }
-    final double fat = user.bodyFatPercentage!.clamp(1.0, 60.0);
+    // SPEC-310: el número, la categoría y la masa magra salen del valor
+    // redondeado a 1 decimal, sin tope de 60.
+    final double fat = reading.rounded;
     final double lean = BodyCompositionCalc.leanMass(user.weight, fat);
     final double wCm = user.waistCircumference!;
     final double w = BodyCompositionCalc.whtr(wCm, user.height);
@@ -306,25 +315,64 @@ class _MissingMeasures extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _MeasuresNotice(
+      title: 'Aún no tenemos tus medidas',
+      body: needsHip
+          ? 'Para calcular tu % de grasa necesitamos tu cintura, tu '
+              'cuello y tu cadera (la parte más ancha). Es la misma '
+              'fórmula de la calculadora de metamorfosisvital.com.co.'
+          : 'Para calcular tu % de grasa necesitamos tu cintura y tu '
+              'cuello. Es la misma fórmula de la calculadora de '
+              'metamorfosisvital.com.co.',
+    );
+  }
+}
+
+// ─── Repetir medidas (SPEC-310) ────────────────────────────────────────────────
+
+/// Se muestra en lugar del contenido cuando el % guardado no es confiable
+/// (no finito o mayor de 60,0). No muestra % de grasa, categoría, masa
+/// magra, FFMI ni impacto en el IMR.
+class _RemeasureNotice extends StatelessWidget {
+  const _RemeasureNotice({required this.isMale});
+  final bool isMale;
+
+  @override
+  Widget build(BuildContext context) {
+    return _MeasuresNotice(
+      title: 'Revisemos tus medidas',
+      body: 'Con estas medidas el cálculo no da un resultado confiable, así '
+          'que no te mostramos una cifra. Suele pasar cuando la cinta quedó '
+          'floja o apretada, o cuando un número se escribió mal. Mide otra '
+          'vez tu cintura${isMale ? ' y tu cuello' : ', tu cuello y tu cadera'} '
+          'y regístralos de nuevo.',
+    );
+  }
+}
+
+/// Bloque de aviso con botón "Registrar mis medidas". Título de 20 pt en
+/// blanco, cuerpo de 16 pt y botón de alto mínimo (no fijo): legible para
+/// 55+ y respeta Dynamic Type.
+class _MeasuresNotice extends StatelessWidget {
+  const _MeasuresNotice({required this.title, required this.body});
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Aún no tenemos tus medidas',
-            style: TextStyle(
+          Text(
+            title,
+            style: const TextStyle(
                 color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           Text(
-            needsHip
-                ? 'Para calcular tu % de grasa necesitamos tu cintura, tu '
-                    'cuello y tu cadera (la parte más ancha). Es la misma '
-                    'fórmula de la calculadora de metamorfosisvital.com.co.'
-                : 'Para calcular tu % de grasa necesitamos tu cintura y tu '
-                    'cuello. Es la misma fórmula de la calculadora de '
-                    'metamorfosisvital.com.co.',
+            body,
             style: const TextStyle(
                 color: AppColors.textSecondary, fontSize: 16, height: 1.45),
           ),
@@ -374,13 +422,19 @@ class _FatScoreHero extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            '${fat.toStringAsFixed(1)}%',
-            style: TextStyle(
-              fontSize: 64,
-              fontWeight: FontWeight.w900,
-              color: c,
-              height: 1.0,
+          // SPEC-310 (R2): "25,0 %" con espacio de no separación; si el
+          // texto del sistema es muy grande se encoge en vez de partirse.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatBodyFatPct(fat),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 64,
+                fontWeight: FontWeight.w900,
+                color: c,
+                height: 1.0,
+              ),
             ),
           ),
           const SizedBox(height: 4),

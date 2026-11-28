@@ -1,5 +1,5 @@
 // SPEC-310 (no regresión 4): silueta y gráfica de tendencia con valores
-// válidos lejos de los cortes. SPEC-310 solo debe cambiar "19.2" a "19,2".
+// válidos lejos de los cortes. SPEC-310 solo cambia "19.2" a "19,2" (coma decimal).
 
 import 'package:elena_app/src/features/analysis/application/biometric_trend_provider.dart';
 import 'package:elena_app/src/features/analysis/domain/body_zone.dart';
@@ -41,8 +41,8 @@ void main() {
       await tester.pumpWidget(_silueta(19.21));
 
       expect(find.text('Promedio'), findsOneWidget);
-      expect(find.text('19.2 % grasa'), findsOneWidget);
-      expect(find.text('19.2%'), findsOneWidget);
+      expect(find.text('19,2\u00A0% grasa'), findsOneWidget);
+      expect(find.text('19,2\u00A0%'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('Promedio')).style!.color,
         BodyZone.promedio.color,
@@ -53,7 +53,7 @@ void main() {
       await tester.pumpWidget(_silueta(12.05));
 
       expect(find.text('Atletas'), findsOneWidget);
-      expect(find.text('12.1 % grasa'), findsOneWidget);
+      expect(find.text('12,1\u00A0% grasa'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('Atletas')).style!.color,
         BodyZone.atletico.color,
@@ -90,8 +90,8 @@ void main() {
       await tester.tap(find.text('% Grasa'));
       await tester.pump();
 
-      expect(find.text('21.0'), findsOneWidget);
-      expect(find.textContaining('3.0 % menos'), findsOneWidget);
+      expect(find.text('21,0'), findsOneWidget);
+      expect(find.textContaining('3,0 % menos'), findsOneWidget);
     });
   });
 }

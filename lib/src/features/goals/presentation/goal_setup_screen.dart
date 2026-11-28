@@ -93,6 +93,20 @@ class _GoalSetupScreenState extends ConsumerState<GoalSetupScreen> {
               isActive: existingGoals[type]?.isActive ?? false,
             );
           }
+          // SPEC-310: con una medida de grasa no confiable no hay % actual ni
+          // meta sugerida. Si ya había una meta, se conserva tal cual (con su
+          // valor de inicio, para que guardar no lo pise).
+          if (suggestion.remeasure) {
+            return GoalDraft(
+              type: type,
+              target: existingGoals[type]?.targetValue ?? 0,
+              current: existingGoals[type]?.startValue ?? 0,
+              rationale: suggestion.rationale,
+              statusLabel: suggestion.currentStatusLabel,
+              isActive: existingGoals[type]?.isActive ?? false,
+              remeasure: true,
+            );
+          }
           return GoalDraft(
             type: type,
             target:
@@ -287,6 +301,11 @@ class GoalDraft {
   final bool isActive;
   final double? originalSuggestion;
 
+  /// SPEC-310: el % de grasa guardado no es confiable. No hay valor actual
+  /// ni meta sugerida que mostrar ("—") y el objetivo no se puede activar
+  /// hasta tener una medida válida.
+  final bool remeasure;
+
   const GoalDraft({
     required this.type,
     required this.target,
@@ -295,6 +314,7 @@ class GoalDraft {
     required this.statusLabel,
     required this.isActive,
     this.originalSuggestion,
+    this.remeasure = false,
   });
 
   GoalDraft copyWith({double? target, bool? isActive}) => GoalDraft(
@@ -305,6 +325,7 @@ class GoalDraft {
         statusLabel: statusLabel,
         isActive: isActive ?? this.isActive,
         originalSuggestion: originalSuggestion,
+        remeasure: remeasure,
       );
 }
 
@@ -389,6 +410,13 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
     );
 
     final Color c = draft.isActive ? meta.pillarColor : Colors.white24;
+    // SPEC-310: sin medida confiable no hay % actual; la meta solo se ve si
+    // ya había una activa.
+    final String currentText =
+        draft.remeasure ? '—' : _fmt(draft.type, draft.current);
+    final String targetText = draft.remeasure && !draft.isActive
+        ? '—'
+        : _fmt(draft.type, draft.target);
     final bool isSuggestionValue = widget.draft.originalSuggestion != null &&
         (draft.target - widget.draft.originalSuggestion!).abs() < 0.01;
 
@@ -469,7 +497,7 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                       Row(
                         children: [
                           Text(
-                            'Actual: ${_fmt(draft.type, draft.current)}',
+                            'Actual: $currentText',
                             style: TextStyle(
                               fontSize: 10,
                               color: Colors.white.withValues(alpha: 0.7),
@@ -492,7 +520,7 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                             ),
                           ),
                           Text(
-                            _fmt(draft.type, draft.target),
+                            targetText,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
@@ -517,9 +545,14 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
 
                 // Toggle on/off
                 GestureDetector(
-                  onTap: () => widget.onChanged(
-                    draft.copyWith(isActive: !draft.isActive),
-                  ),
+                  onTap: () {
+                    // SPEC-310: no se activa un objetivo de grasa sin una
+                    // medida confiable (sí se puede desactivar uno activo).
+                    if (draft.remeasure && !draft.isActive) return;
+                    widget.onChanged(
+                      draft.copyWith(isActive: !draft.isActive),
+                    );
+                  },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     width: 44,
@@ -597,7 +630,7 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                           ),
                         ),
                         // Botón de reset a sugerencia de Elena
-                        if (!isSuggestionValue)
+                        if (!isSuggestionValue && !draft.remeasure)
                           GestureDetector(
                             onTap: () => widget.onChanged(
                               draft.copyWith(

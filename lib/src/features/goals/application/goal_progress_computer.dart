@@ -8,6 +8,7 @@
 //
 // Pure Dart — sin Flutter ni Riverpod.
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/features/analysis/data/daily_summary_doc.dart';
 import 'package:elena_app/src/features/goals/domain/goal_progress_snapshot.dart';
 import 'package:elena_app/src/features/goals/domain/user_goal.dart';
@@ -80,7 +81,10 @@ class GoalProgressComputer {
 
     return {
       GoalType.weightTarget: user.weight,
-      GoalType.bodyFatTarget: user.bodyFatPercentage ?? 0,
+      // SPEC-310 (R1): con valor válido, el % redondeado a 1 decimal. Sin
+      // medir se queda como hoy (0); con medida no confiable el progreso se
+      // marca como no disponible (ver [isCurrentUnavailable]).
+      GoalType.bodyFatTarget: _currentBodyFat(user),
       GoalType.fastingDaysPerWeek: fastingCompletedDays.toDouble(),
       GoalType.exerciseMinPerDay: exerciseAvg,
       GoalType.sleepHoursPerNight: sleepAvg,
@@ -88,13 +92,40 @@ class GoalProgressComputer {
     };
   }
 
+  static double _currentBodyFat(UserModel user) {
+    return switch (BodyFatReading.from(user.bodyFatPercentage)) {
+      BodyFatValue(:final rounded) => rounded,
+      BodyFatRemeasure() => 0,
+      BodyFatMissing() => user.bodyFatPercentage ?? 0,
+    };
+  }
+
+  /// SPEC-310: true si el valor actual de este objetivo no es confiable y el
+  /// progreso debe mostrarse como "—" (hoy solo el % de grasa).
+  static bool isCurrentUnavailable({
+    required GoalType type,
+    required UserModel user,
+  }) =>
+      type == GoalType.bodyFatTarget &&
+      BodyFatReading.from(user.bodyFatPercentage).needsRemeasure;
+
   // ─── Snapshot ──────────────────────────────────────────────────────
 
   /// Construye el snapshot completo de un goal.
   static GoalProgressSnapshot compute({
     required UserGoal goal,
     required double currentValue,
+    bool unavailable = false,
   }) {
+    if (unavailable) {
+      return GoalProgressSnapshot(
+        goal: goal,
+        currentValue: currentValue,
+        progress: 0,
+        motivationalMessage: 'Repite tus medidas para ver tu progreso.',
+        unavailable: true,
+      );
+    }
     final progress = goal.progress(currentValue);
     final message = _motivationalMessage(
       goal: goal,
@@ -142,7 +173,7 @@ class GoalProgressComputer {
       case GoalType.weightTarget:
         return 'Casi llegas. Faltan ${_round1(gap)} kg.';
       case GoalType.bodyFatTarget:
-        return 'Casi llegas. Faltan ${_round1(gap)}%.';
+        return 'Casi llegas. Faltan ${formatBodyFatPct(gap)}.';
       case GoalType.fastingDaysPerWeek:
         return 'Casi llegas. Suma ${gap.round()} día más.';
       case GoalType.exerciseMinPerDay:

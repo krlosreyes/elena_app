@@ -119,16 +119,34 @@ class MetabolicFormulas {
     return WhtrCategory.bajo;
   }
 
+  /// SPEC-310: único punto de redondeo del % de grasa. Redondea a 1 decimal
+  /// (mitades hacia arriba) o devuelve null si el valor no es finito (NaN,
+  /// +∞, −∞), porque `(double.nan * 10).round()` lanza `UnsupportedError`.
+  ///
+  /// Es lo que se muestra y con lo que se clasifica: 24,95 → 25,0. Solo se
+  /// redondea al mostrar o usar el valor; nunca se guarda redondeado.
+  static double? roundBodyFat(double bodyFatPct) {
+    if (!bodyFatPct.isFinite) return null;
+    return (bodyFatPct * 10).round() / 10;
+  }
+
   /// Categoría de grasa corporal según el American Council on Exercise
   /// (mismos cortes que el sitio).
   ///   Hombres: <6 esencial, <14 atletas, <18 fitness, <25 promedio, ≥25 obesidad.
   ///   Mujeres: <14 esencial, <21 atletas, <25 fitness, <32 promedio, ≥32 obesidad.
+  ///
+  /// SPEC-310: acepta el valor guardado y lo redondea a 1 decimal antes de
+  /// clasificar ([roundBodyFat]), para que la categoría coincida con el
+  /// número que ve la persona. Con un valor no finito no hay categoría
+  /// válida: quien llama debe pasar antes por `BodyFatReading` (R1); aquí se
+  /// devuelve `esencial` solo para no lanzar.
   static FatCategory fatCategory(double bodyFatPct, bool isMale) {
+    final double rounded = roundBodyFat(bodyFatPct) ?? 0.0;
     final List<double> cuts = isMale ? [6, 14, 18, 25] : [14, 21, 25, 32];
-    if (bodyFatPct >= cuts[3]) return FatCategory.obesidad;
-    if (bodyFatPct >= cuts[2]) return FatCategory.promedio;
-    if (bodyFatPct >= cuts[1]) return FatCategory.fitness;
-    if (bodyFatPct >= cuts[0]) return FatCategory.atletas;
+    if (rounded >= cuts[3]) return FatCategory.obesidad;
+    if (rounded >= cuts[2]) return FatCategory.promedio;
+    if (rounded >= cuts[1]) return FatCategory.fitness;
+    if (rounded >= cuts[0]) return FatCategory.atletas;
     return FatCategory.esencial;
   }
 }

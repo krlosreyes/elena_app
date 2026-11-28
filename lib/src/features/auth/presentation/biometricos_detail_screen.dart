@@ -10,6 +10,8 @@
 // solo cambia dónde vive.
 
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/core/theme/app_theme.dart';
@@ -303,7 +305,13 @@ class _Body extends ConsumerWidget {
 
   String _formatBodyFat(double? value) {
     if (value == null) return 'Sin medir';
-    return '${value.toStringAsFixed(1)}%';
+    // SPEC-310 (R1 y R2): lectura única, "25,0 %" con coma; sin cifra si la
+    // medida no es confiable.
+    return switch (BodyFatReading.from(value)) {
+      BodyFatValue(:final rounded) => formatBodyFatPct(rounded),
+      BodyFatRemeasure() => '—',
+      BodyFatMissing() => 'Sin medir',
+    };
   }
 
   Color _confidenceColor(String level) {

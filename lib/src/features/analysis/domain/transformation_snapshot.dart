@@ -35,6 +35,10 @@ class TransformationDelta<T extends num> {
   /// card quiere indicar "valor del lunes".
   final int? currentAgeDays;
 
+  /// SPEC-310: true si el indicador es el % de grasa. La tarjeta lo escribe
+  /// con coma decimal y 1 decimal ("25,0 %").
+  final bool isBodyFatPct;
+
   const TransformationDelta({
     required this.past,
     required this.current,
@@ -42,6 +46,7 @@ class TransformationDelta<T extends num> {
     required this.unit,
     this.pastAgeDays,
     this.currentAgeDays,
+    this.isBodyFatPct = false,
   });
 
   /// Diferencia signed entre current y past. Null si cualquiera lo es.
@@ -69,12 +74,14 @@ class TransformationDelta<T extends num> {
   factory TransformationDelta.empty({
     required String label,
     required String unit,
+    bool isBodyFatPct = false,
   }) {
     return TransformationDelta<T>(
       past: null,
       current: null,
       label: label,
       unit: unit,
+      isBodyFatPct: isBodyFatPct,
     );
   }
 }
@@ -138,7 +145,11 @@ class TransformationSnapshot {
         weightKg: TransformationDelta.empty(label: 'Peso', unit: 'kg'),
         imr: TransformationDelta.empty(label: 'IMR', unit: ''),
         waistCm: TransformationDelta.empty(label: 'Cintura', unit: 'cm'),
-        bodyFatPct: TransformationDelta.empty(label: '% Grasa', unit: '%'),
+        bodyFatPct: TransformationDelta.empty(
+          label: '% Grasa',
+          unit: '%',
+          isBodyFatPct: true,
+        ),
         sleepHoursAvg: TransformationDelta.empty(
           label: 'Sueño',
           unit: 'h prom',

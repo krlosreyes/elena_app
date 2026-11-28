@@ -273,4 +273,74 @@ void main() {
       expect(snap.motivationalMessage, contains('día'));
     });
   });
+
+  group('SPEC-310 — % de grasa en el progreso', () {
+    test('valor válido: se usa el % redondeado a 1 decimal', () {
+      final values = GoalProgressComputer.buildCurrentValues(
+        user: _user(bodyFat: 24.95),
+        weekDocs: const [],
+      );
+      expect(values[GoalType.bodyFatTarget], 25.0);
+    });
+
+    test('60,1, NaN e infinito: progreso no disponible', () {
+      for (final bf in [60.1, double.nan, double.infinity]) {
+        expect(
+          GoalProgressComputer.isCurrentUnavailable(
+            type: GoalType.bodyFatTarget,
+            user: _user(bodyFat: bf),
+          ),
+          isTrue,
+          reason: '$bf',
+        );
+      }
+    });
+
+    test('con valor válido, sin medir o en otros objetivos: disponible', () {
+      expect(
+        GoalProgressComputer.isCurrentUnavailable(
+          type: GoalType.bodyFatTarget,
+          user: _user(bodyFat: 60.0),
+        ),
+        isFalse,
+      );
+      expect(
+        GoalProgressComputer.isCurrentUnavailable(
+          type: GoalType.bodyFatTarget,
+          user: _user(bodyFat: null),
+        ),
+        isFalse,
+      );
+      expect(
+        GoalProgressComputer.isCurrentUnavailable(
+          type: GoalType.weightTarget,
+          user: _user(bodyFat: double.nan),
+        ),
+        isFalse,
+      );
+    });
+
+    test('snapshot no disponible: progreso 0 y mensaje de repetir medidas', () {
+      final goal = _goal(type: GoalType.bodyFatTarget, start: 25, target: 18);
+      final snap = GoalProgressComputer.compute(
+        goal: goal,
+        currentValue: 0,
+        unavailable: true,
+      );
+      expect(snap.unavailable, isTrue);
+      expect(snap.progress, 0);
+      expect(snap.motivationalMessage, contains('Repite tus medidas'));
+      // La meta no cambia.
+      expect(snap.goal.targetValue, 18);
+    });
+
+    test('"casi llegas" del % de grasa usa coma decimal', () {
+      final goal = _goal(type: GoalType.bodyFatTarget, start: 25, target: 18);
+      final snap = GoalProgressComputer.compute(
+        goal: goal,
+        currentValue: 18.8,
+      );
+      expect(snap.motivationalMessage, contains('Faltan 0,8\u00A0%'));
+    });
+  });
 }
