@@ -6,3 +6,6 @@
 - 2026-11-28 (f2fc93e/7ba67a3, SPEC-310): app y sitio coinciden en Navy, ACE, roundBodyFat, regla repetir (> 60,0 redondeado o no finito) y los 22 casos compartidos; barrido de 601 valores .x5 idéntico. ICE 0,500 exacto → "aumentado" en ambos.
 - Para el % de grasa el formateador debe redondear por dentro (idempotente); si no, gráficas y tarjetas reciben el valor guardado.
 - El ICE tiene el mismo patrón pendiente: se muestra con 2 decimales y se clasifica con el valor exacto (0,4972 → "0,50" + Saludable), en los dos repos.
+- 2026-11-28 (6b1407d): un relleno pensado para "sin dato" (15 % H / 25 % M, score_engine.dart:295-300, sin fuente real: NHANES da ~28/40) no sirve para "dato no confiable": con medidas extremas el IMR sube y la edad metabólica baja. Mirar siempre el valor a los dos lados del umbral (60,04 frente a 60,05).
+- isPartialBiometrics no se muestra ni se guarda: una regla de "IMR parcial" no tiene efecto visible.
+- La edad metabólica y el FFMI de la app se ven en el panel del sitio (BioDashboard.tsx lee imr.current): cambiar el motor de la app cambia lo que muestra el sitio aunque el sitio no se toque.
