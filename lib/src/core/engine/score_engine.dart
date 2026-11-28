@@ -17,6 +17,7 @@
 
 import 'dart:math' as math;
 
+import 'package:elena_app/src/core/engine/body_fat_reading.dart';
 import 'package:elena_app/src/core/engine/metabolic_formulas.dart';
 import 'package:elena_app/src/core/engine/metabolic_state.dart';
 import 'package:elena_app/src/core/rules/circadian_rules.dart';
@@ -273,6 +274,17 @@ class ScoreEngine {
   static const double _kLongitudinalAdherenceWeight = 0.15;
   static const double _kLongitudinalCoherenceWeight = 0.10;
 
+  /// SPEC-310 (R4, CA-11): el % de grasa que entra al motor. Devuelve el
+  /// valor guardado (sin redondear, para no mover el IMR de quien tiene un %
+  /// válido) solo si la lectura R1 es válida. Con "sin medir" o "repetir
+  /// medidas" (no finito, o redondeado > 60,0) devuelve null y el motor
+  /// calcula como si no hubiera %: relleno poblacional, IMR parcial y edad
+  /// metabólica estructural. Es la única decisión: las tres usan este helper.
+  static double? _measuredBodyFat(UserModel user) {
+    final stored = user.bodyFatPercentage;
+    return BodyFatReading.from(stored) is BodyFatValue ? stored : null;
+  }
+
   /// SPEC-92: fallback poblacional cuando `bodyFatPercentage` es null.
   /// Antes el UserModel tenía `@Default(20.0)` que disfrazaba la
   /// ausencia de datos como "20% confirmado". Ahora el campo puede ser
@@ -281,8 +293,8 @@ class ScoreEngine {
   /// se activa este fallback (no se pierde la señal — UserModel sigue
   /// teniendo `confidenceLevel` que el onboarding pinta correctamente).
   static double _effectiveBodyFatPct(UserModel user, bool isMale) {
-    final stored = user.bodyFatPercentage;
-    if (stored != null && stored > 0) return stored;
+    final stored = _measuredBodyFat(user);
+    if (stored != null) return stored;
     // Fallback poblacional aproximado (NHANES, adultos sedentarios).
     return isMale ? 15.0 : 25.0;
   }
@@ -435,7 +447,7 @@ class ScoreEngine {
     // SPEC-229: detecta datos poblacionales en bloque Estructura (50% del IMR).
     final bool isPartial =
         (user.waistCircumference == null || user.waistCircumference! <= 0) ||
-            (user.bodyFatPercentage == null || user.bodyFatPercentage! <= 0);
+            _measuredBodyFat(user) == null;
 
     return IMRv2Result(
       totalScore: score,
@@ -513,7 +525,7 @@ class ScoreEngine {
     // sin biometrías reales). El 50% estructura ya usa defaults poblacionales.
     final bool baselineIsPartial =
         (user.waistCircumference == null || user.waistCircumference! <= 0) ||
-            (user.bodyFatPercentage == null || user.bodyFatPercentage! <= 0);
+            _measuredBodyFat(user) == null;
 
     return IMRv2Result(
       totalScore: score,
@@ -642,8 +654,8 @@ class ScoreEngine {
   /// como parcial).
   static int _metabolicAgeFor(
       UserModel user, bool isMale, double structureBlock) {
-    final bf = user.bodyFatPercentage;
-    if (bf != null && bf > 0 && user.height > 0 && user.weight > 0) {
+    final bf = _measuredBodyFat(user);
+    if (bf != null && user.height > 0 && user.weight > 0) {
       return MetabolicFormulas.metabolicAge(
         age: user.age,
         weightKg: user.weight,

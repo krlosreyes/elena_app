@@ -75,11 +75,26 @@ bool isBodyFatPlottable(double? stored) {
   return BodyFatReading.from(stored) is! BodyFatRemeasure;
 }
 
+/// Texto que se muestra cuando el valor no se puede redondear (no finito).
+/// Los llamadores pasan antes por [BodyFatReading], así que no debería verse.
+const String kBodyFatNoValue = '—';
+
 /// Número con coma decimal y 1 decimal, sin signo: "25,0". El formato no
-/// depende del idioma del sistema.
-String formatBodyFatNumber(double value) =>
-    value.toStringAsFixed(1).replaceAll('.', ',');
+/// depende del idioma del sistema. Redondea por dentro con
+/// [MetabolicFormulas.roundBodyFat] (R2), así que da el mismo número aunque
+/// reciba el valor guardado sin redondear (24,95 → "25,0") y aplicarlo dos
+/// veces no cambia el resultado. Con un valor no finito devuelve "—" sin
+/// lanzar.
+String formatBodyFatNumber(double value) {
+  final double? rounded = MetabolicFormulas.roundBodyFat(value);
+  if (rounded == null) return kBodyFatNoValue;
+  return rounded.toStringAsFixed(1).replaceAll('.', ',');
+}
 
 /// % de grasa para mostrar: "25,0 %" con espacio de no separación, para que
-/// el número y el signo nunca queden en líneas distintas (R2).
-String formatBodyFatPct(double value) => '${formatBodyFatNumber(value)} %';
+/// el número y el signo nunca queden en líneas distintas (R2). Con un valor
+/// no finito devuelve "—".
+String formatBodyFatPct(double value) {
+  final String number = formatBodyFatNumber(value);
+  return number == kBodyFatNoValue ? number : '$number\u00A0%';
+}

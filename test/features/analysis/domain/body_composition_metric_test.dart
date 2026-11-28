@@ -217,4 +217,19 @@ void main() {
       );
     });
   });
+
+  // SPEC-310 (corrección tras auditoría, CA-1): con 24,95 guardado, la
+  // etiqueta y las diferencias de la métrica dicen "25,0", no "24,9".
+  group('SPEC-310: % de grasa redondea al formatear', () {
+    test('formatValue(24.95) = "25,0"', () {
+      expect(BodyCompositionMetric.bodyFatPct.formatValue(24.95), '25,0');
+    });
+
+    test('deltaCopyFor usa el valor redondeado', () {
+      expect(
+        BodyCompositionMetric.bodyFatPct.deltaCopyFor(-24.95),
+        startsWith('25,0'),
+      );
+    });
+  });
 }

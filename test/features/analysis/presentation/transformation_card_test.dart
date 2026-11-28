@@ -192,4 +192,40 @@ void main() {
       expect(find.text('80'), findsOneWidget);
     });
   });
+
+  // SPEC-310 (corrección tras auditoría, CA-1): con 24,95 guardado la tarjeta
+  // de transformación muestra "25,0 %", como Perfil.
+  group('SPEC-310: % de grasa redondeado en la tarjeta', () {
+    testWidgets('24,95 guardado → "25,0 %", nunca "24,9 %"', (tester) async {
+      final snap = TransformationSnapshot(
+        weightKg: TransformationDelta.empty(label: 'Peso', unit: 'kg'),
+        imr: TransformationDelta.empty(label: 'IMR', unit: ''),
+        waistCm: TransformationDelta.empty(label: 'Cintura', unit: 'cm'),
+        bodyFatPct: const TransformationDelta<double>(
+          past: 24.95,
+          current: 24.95,
+          label: '% Grasa',
+          unit: '%',
+          isBodyFatPct: true,
+        ),
+        sleepHoursAvg:
+            TransformationDelta.empty(label: 'Sueño', unit: 'h prom'),
+        fastingDaysOf7: TransformationDelta.empty(label: 'Ayuno', unit: 'd/7'),
+        upfSharePct:
+            TransformationDelta.empty(label: 'Ultraprocesado', unit: '%'),
+      );
+      await tester.pumpWidget(_wrap(
+        TransformationCard(
+          snapshot: snap,
+          narrative: const TransformationNarrative(
+            id: 'test-id',
+            headline: 'Tu cambio se ve.',
+            citation: 'Mattson 2017',
+          ),
+        ),
+      ));
+      expect(find.text('25,0\u00A0%'), findsWidgets);
+      expect(find.text('24,9\u00A0%'), findsNothing);
+    });
+  });
 }

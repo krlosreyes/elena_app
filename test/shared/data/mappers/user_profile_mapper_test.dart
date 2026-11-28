@@ -2,6 +2,8 @@
 
 import 'package:elena_app/src/core/errors/validation_error.dart';
 import 'package:elena_app/src/shared/data/mappers/user_profile_mapper.dart';
+import 'package:elena_app/src/shared/data/sources/user_profile_data_source.dart';
+import 'package:elena_app/src/shared/data/user_profile_repository_impl.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,15 +102,26 @@ void main() {
       );
     });
 
-    test('rechaza bodyFatPercentage fuera de [0, 70] con OutOfRange', () {
+    test('rechaza bodyFatPercentage negativo con OutOfRange', () {
       expect(
         () => mapper.toMap(user(bodyFatPercentage: -5)),
         throwsA(isA<OutOfRange>()),
       );
       expect(
-        () => mapper.toMap(user(bodyFatPercentage: 80)),
+        () => mapper.toMap(user(bodyFatPercentage: -0.1)),
         throwsA(isA<OutOfRange>()),
       );
+    });
+
+    // SPEC-310 (R3, CA-6): sin tope superior. Antes un % > 70 hacía fallar
+    // el guardado del perfil (onboarding, datos básicos).
+    test('SPEC-310: acepta un % alto (72 y 75,65) y lo guarda tal cual', () {
+      for (final bf in <double>[72, 75.65, 80, 150]) {
+        final map = mapper.toMap(user(bodyFatPercentage: bf));
+        expect(map['bodyFatPercentage'], bf);
+        final bio = map['bio'] as Map<String, dynamic>;
+        expect(bio['bodyFatPct'], bf);
+      }
     });
 
     test('Acepta valores en frontera', () {
@@ -120,6 +133,10 @@ void main() {
       );
       expect(
         () => mapper.toMap(user(bodyFatPercentage: 70)),
+        returnsNormally,
+      );
+      expect(
+        () => mapper.toMap(user(bodyFatPercentage: 72)),
         returnsNormally,
       );
     });
@@ -209,4 +226,46 @@ void main() {
       expect(round.protocolWarningAccepted, '20:4-on-excited');
     });
   });
+
+  // SPEC-310 (R3, CA-6): el guardado del perfil no falla con un % alto.
+  group('SPEC-310: saveProfile con % alto', () {
+    for (final bf in <double>[72, 75.65]) {
+      test('guarda $bf tal cual', () async {
+        final source = _CapturingSource();
+        final repo = UserProfileRepositoryImpl(source: source);
+        await repo.saveProfile(user(bodyFatPercentage: bf));
+        expect(source.saved, hasLength(1));
+        expect(source.saved.single['bodyFatPercentage'], bf);
+        final bio = source.saved.single['bio'] as Map<String, dynamic>;
+        expect(bio['bodyFatPct'], bf);
+      });
+    }
+
+    test('con un % negativo sigue lanzando OutOfRange y no escribe', () async {
+      final source = _CapturingSource();
+      final repo = UserProfileRepositoryImpl(source: source);
+      await expectLater(
+        repo.saveProfile(user(bodyFatPercentage: -0.1)),
+        throwsA(isA<OutOfRange>()),
+      );
+      expect(source.saved, isEmpty);
+    });
+  });
+}
+
+/// Origen falso: captura lo que se guarda. Cualquier otro método falla.
+class _CapturingSource implements UserProfileDataSource {
+  final List<Map<String, dynamic>> saved = <Map<String, dynamic>>[];
+
+  @override
+  Future<void> saveProfile({
+    required String userId,
+    required Map<String, dynamic> data,
+  }) async {
+    saved.add(data);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }

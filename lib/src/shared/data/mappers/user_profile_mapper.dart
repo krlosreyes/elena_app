@@ -63,13 +63,17 @@ class UserProfileMapper {
     // SPEC-92: bodyFatPercentage es nullable. Solo validamos el rango
     // si hay un valor — null significa "sin medidas suficientes" y el
     // ScoreEngine cae a fallback poblacional con confidence BAJA.
+    // SPEC-310 (R3): sin tope superior. Las medidas extremas dan un % > 70
+    // (p. ej. 72 % del check-in, 75,65 % del onboarding); la app lo guarda
+    // tal cual y las pantallas piden repetir las medidas. Solo se rechazan
+    // los negativos.
     final bf = user.bodyFatPercentage;
-    if (bf != null && (bf < 0 || bf > 70)) {
+    if (bf != null && bf < 0) {
       throw OutOfRange(
         field: 'UserModel.bodyFatPercentage',
         value: bf,
         min: 0,
-        max: 70,
+        max: double.infinity,
       );
     }
   }

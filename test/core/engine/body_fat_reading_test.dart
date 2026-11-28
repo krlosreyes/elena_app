@@ -1,6 +1,7 @@
 // SPEC-310: lectura única del % de grasa (R1) y formato (R2).
 
 import 'package:elena_app/src/core/engine/body_fat_reading.dart';
+import 'package:elena_app/src/core/engine/metabolic_formulas.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
@@ -83,6 +84,40 @@ void main() {
       expect(formatBodyFatPct(24.9), '24,9 %');
       Intl.defaultLocale = 'es_CO';
       expect(formatBodyFatPct(24.9), '24,9 %');
+    });
+  });
+
+  // SPEC-310 (corrección tras auditoría, R2, CA-1, C1): el formateador
+  // redondea por dentro.
+  group('formateador redondea por dentro', () {
+    test('24,95 guardado → "25,0 %" y "25,0"', () {
+      expect(formatBodyFatPct(24.95), '25,0\u00A0%');
+      expect(formatBodyFatNumber(24.95), '25,0');
+    });
+
+    test('17,95 → "18,0 %"; 31,95 → "32,0 %"; 24,94 → "24,9 %"', () {
+      expect(formatBodyFatPct(17.95), '18,0\u00A0%');
+      expect(formatBodyFatPct(31.95), '32,0\u00A0%');
+      expect(formatBodyFatPct(24.94), '24,9\u00A0%');
+    });
+
+    test('aplicado dos veces da lo mismo', () {
+      expect(formatBodyFatPct(25.0), '25,0\u00A0%');
+      final once = MetabolicFormulas.roundBodyFat(24.95)!;
+      expect(formatBodyFatPct(once), formatBodyFatPct(24.95));
+      expect(formatBodyFatNumber(once), formatBodyFatNumber(24.95));
+    });
+
+    test('C1: un no finito devuelve "—" y no lanza', () {
+      for (final v in <double>[
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        expect(() => formatBodyFatPct(v), returnsNormally);
+        expect(formatBodyFatPct(v), '—');
+        expect(formatBodyFatNumber(v), '—');
+      }
     });
   });
 }

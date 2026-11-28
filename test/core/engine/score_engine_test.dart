@@ -488,4 +488,106 @@ void main() {
       expect((at1759.totalScore - at1801.totalScore).abs(), lessThan(2));
     });
   });
+
+  // SPEC-310 (corrección tras auditoría, no regresión 7): caracterización del
+  // IMR, el FFMI, la edad metabólica e `isPartialBiometrics` con un % válido
+  // lejos del 60 (19,21), con 60,0 / 60,04 y sin %. Estos valores se fijaron
+  // sobre el código anterior a CA-11 y no deben cambiar después.
+  group('SPEC-310: caracterización del IMR con % válido y sin %', () {
+    ({IMRv2Result daily, IMRv2Result base}) run(double? bf) {
+      final u = _user(age: 45, weight: 95, waist: 100, bodyFatPct: bf);
+      return (
+        daily: engine.calculateIMR(u, _state()),
+        base: ScoreEngine.calculateBaseline(u),
+      );
+    }
+
+    void check(
+      double? bf, {
+      required int daily,
+      required int base,
+      required double ffmi,
+      required int age,
+      required bool partial,
+    }) {
+      final r = run(bf);
+      expect(r.daily.totalScore, daily);
+      expect(r.base.totalScore, base);
+      expect(r.daily.ffmi, closeTo(ffmi, 1e-9));
+      expect(r.base.ffmi, closeTo(ffmi, 1e-9));
+      expect(r.daily.metabolicAge, age);
+      expect(r.base.metabolicAge, age);
+      expect(r.daily.isPartialBiometrics, partial);
+      expect(r.base.isPartialBiometrics, partial);
+    }
+
+    test('19,21 (válido, lejos del 60)', () {
+      check(19.21,
+          daily: 53,
+          base: 24,
+          ffmi: 25.061387755102043,
+          age: 50,
+          partial: false);
+    });
+
+    test('60,0 y 60,04 usan el valor guardado', () {
+      check(60.0,
+          daily: 35,
+          base: 6,
+          ffmi: 12.408163265306122,
+          age: 80,
+          partial: false);
+      check(60.04,
+          daily: 35,
+          base: 6,
+          ffmi: 12.395755102040814,
+          age: 80,
+          partial: false);
+    });
+
+    test('sin %: relleno poblacional, parcial y edad estructural', () {
+      check(null,
+          daily: 53,
+          base: 24,
+          ffmi: 26.367346938775512,
+          age: 56,
+          partial: true);
+    });
+  });
+
+  // SPEC-310 CA-11: con la lectura "repetir medidas" el IMR y la edad
+  // metabólica salen igual que sin %.
+  group('SPEC-310 CA-11: IMR con repetir medidas = sin %', () {
+    final sinPct = _user(age: 45, weight: 95, waist: 100, bodyFatPct: null);
+    final refDaily = engine.calculateIMR(sinPct, _state());
+    final refBase = ScoreEngine.calculateBaseline(sinPct);
+
+    for (final bf in <double>[
+      72,
+      150,
+      60.1,
+      double.nan,
+      double.infinity,
+      double.negativeInfinity,
+    ]) {
+      test('bodyFat $bf', () {
+        final u = _user(age: 45, weight: 95, waist: 100, bodyFatPct: bf);
+        final r = engine.calculateIMR(u, _state());
+        final b = ScoreEngine.calculateBaseline(u);
+        for (final (got, ref) in [(r, refDaily), (b, refBase)]) {
+          expect(got.ffmi, ref.ffmi);
+          expect(got.ffmi, greaterThanOrEqualTo(0));
+          expect(got.metabolicAge, ref.metabolicAge);
+          expect(got.totalScore, ref.totalScore);
+          expect(got.structureScore, ref.structureScore);
+          expect(got.isPartialBiometrics, isTrue);
+        }
+      });
+    }
+
+    test('la edad metabólica es la estructural, no la fórmula', () {
+      final u = _user(age: 45, weight: 95, waist: 100, bodyFatPct: 72);
+      expect(engine.calculateIMR(u, _state()).metabolicAge, 56);
+    });
+  });
 }

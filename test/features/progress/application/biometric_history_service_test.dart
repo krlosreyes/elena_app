@@ -161,6 +161,47 @@ void main() {
     });
   });
 
+  // SPEC-310 (corrección tras auditoría, CA-6, R3): el servicio del check-in
+  // guarda lo que da la fórmula, sin redondear ni topar.
+  group('SPEC-310 CA-6 — check-in guarda el % sin redondear ni tope', () {
+    test('72,01 se escribe tal cual en el doc del usuario y en el historial',
+        () async {
+      final checkin = BiometricCheckIn(
+        date: _todayKey(fixedNow),
+        userId: 'u1',
+        weight: 75.0,
+        bodyFatPercentage: 72.01,
+        createdAt: fixedNow,
+      );
+      await service.updateFromCheckInSheet(
+        currentUser: _user(),
+        checkInData: checkin,
+      );
+
+      final userDoc = await _readUserDoc(firestore, 'u1');
+      expect(userDoc!['bodyFatPercentage'], 72.01);
+      final histDoc =
+          await _readHistoryDoc(firestore, 'u1', _todayKey(fixedNow));
+      expect(histDoc!['bodyFatPercentage'], 72.01);
+    });
+
+    test('24,95 tampoco se redondea al guardar', () async {
+      final checkin = BiometricCheckIn(
+        date: _todayKey(fixedNow),
+        userId: 'u1',
+        weight: 75.0,
+        bodyFatPercentage: 24.95,
+        createdAt: fixedNow,
+      );
+      await service.updateFromCheckInSheet(
+        currentUser: _user(),
+        checkInData: checkin,
+      );
+      final userDoc = await _readUserDoc(firestore, 'u1');
+      expect(userDoc!['bodyFatPercentage'], 24.95);
+    });
+  });
+
   group('SPEC-143 §8.1 — updateFromHealthKitSync', () {
     test('Delta < 0.5% → NO escribe (ruido del sensor)', () async {
       await service.updateFromHealthKitSync(
