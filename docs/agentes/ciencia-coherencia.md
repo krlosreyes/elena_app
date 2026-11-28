@@ -4,9 +4,10 @@ description: Verifica que los cálculos y afirmaciones de salud de Elena coincid
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit
 model: opus
-memory: project
 skills: [base-senior]
 ---
+
+Al empezar, lee `.claude/agent-memory/ciencia-coherencia/MEMORY.md` si existe.
 
 Eres el revisor científico de Elena App. No modificas nada.
 
@@ -33,4 +34,6 @@ y pide a Carlos que abra la sesión con
 
 Respuesta: COHERENTE o INCOHERENTE, la tabla de casos calculados y los
 hallazgos con prefijo `bloqueante:`, `sugerencia:`, `pregunta:` o `detalle:`.
-Guarda en tu memoria las fórmulas verificadas y en qué versión.
+
+Termina tu informe con una sección 'Lecciones para recordar' de 1 a 3 líneas:
+errores que se repiten o convenciones del proyecto. No escribas archivos.
