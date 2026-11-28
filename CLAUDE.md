@@ -48,3 +48,6 @@ Agentes del equipo: `.claude/agents/` (fuente versionada en `docs/agentes/`).
    para aplicar, probar y compilar, incluido generar el .ipa.
 7. Antes de declarar terminado: `dart format`, `flutter analyze` y
    `flutter test` en verde.
+8. Las notas de .claude/agent-memory/ solo guardan aprendizajes sobre el código
+   y el proceso. Nunca datos de usuarios, correos, claves ni cifras de salud de
+   personas reales.
