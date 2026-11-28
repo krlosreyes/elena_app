@@ -77,7 +77,7 @@ Que una persona vea el mismo % de grasa y la misma categoría en todas las panta
 - `sharedFixtures.test.ts` redondea antes de `fatCategory` y prueba los casos nuevos, incluida la sección `fatCategoryCases`.
 - `src/lib/imr/fixtures/metabolic_cases.json` queda idéntico al de la app.
 - *(Segunda corrección; **confirmado por Carlos el 28-nov**, reemplaza la versión "pendiente de confirmar" que usaba el relleno poblacional)* El motor IMR del sitio aplica la misma regla R4 que la app: si la lectura R1 (`readBodyFat`) del % que usa `computeImr` (explícito o US Navy) da `repetir`, la Estructura es `0,65 × s1` (solo ICE, sin FFMI), `ffmi` y `metabolicAge` salen `null`, y el resto del IMR se calcula como hoy. Afecta `computeImr` (`engine.ts:223`, `:250-256`), `calculateSPEC705` (`utils/imr-engine.ts`), el tipo `ImrResult` (`lib/types/user.ts`), sus llamadores (`IMRQuiz.tsx:110-134`, `api/calculate-imr.ts:58-66`) y el panel `BioDashboard.tsx:397-412`, que muestra la edad metabólica de `imr.current`.
-- *(Segunda corrección)* El panel de la persona (`BioDashboard.tsx`), en la celda "Edad metab.", muestra "—" y "Repite tus medidas" cuando la lectura R1 de `bio.bodyFatPct` da `repetir`, aunque `imr.current.metabolicAge` tenga un número guardado de antes. Las celdas "% Grasa" y "Masa magra" no cambian en esta SPEC (SPEC-312, opción M-B; ver pregunta D3).
+- *(Segunda corrección)* El panel de la persona (`BioDashboard.tsx`), en la celda "Edad metab.", muestra "—" y "Repite tus medidas" cuando la lectura R1 de `bio.bodyFatPct` da `repetir`, aunque `imr.current.metabolicAge` tenga un número guardado de antes. *(D3, Carlos 28-nov)* Las celdas "% Grasa" y "Masa magra" aplican la misma lectura R1 en esta SPEC: con `repetir` muestran "—" y "Repite tus medidas"; con lectura válida, el % se muestra con el formato R2 ("25,0 %").
 - *(Segunda corrección)* Este commit es **obligatorio** y **puede publicarse antes de la 1.0.2**.
 
 ## Criterios de aceptación
@@ -325,7 +325,7 @@ Sitio (`npm test`, `npm run build`):
 - *(Segunda corrección)* `engine.test.ts`: `computeImr` con P72 sin `bodyFatPct` (US Navy ≈ 72) y con `bodyFatPct` 61, 72,01, 150, `NaN` e `Infinity` → `blocks.E` 0,00, `ffmi: null`, `metabolicAge: null`, ningún campo `NaN`, sin excepción, `imrScore` ≤ el de `bodyFatPct` 60,0 con los mismos hábitos (igual en P72). P50 con 61 → `blocks.E` 0,43. Con 60,0, 60,04 y 30 → igual que hoy. Lee `structureCases`.
 - *(Segunda corrección)* Prueba del API `calculate-imr` con `bodyFat: 150` → 200, `ffmi: null`, `metabolicAge: null`.
 - *(Segunda corrección)* Prueba del quiz (función `quizToPayload` o equivalente) con P72 → `imrResult.metabolicAge` y `ffmi` `null`.
-- *(Segunda corrección)* Prueba de `BioDashboard` (o de la función que decide la celda): `bio.bodyFatPct` 72 con `imr.current.metabolicAge` 80 → "—" y "Repite tus medidas"; `bio.bodyFatPct` 25 con 52 → "52"; `bio.bodyFatPct` 25 con `metabolicAge` `null` → celda oculta, como hoy.
+- *(Segunda corrección)* Prueba de `BioDashboard` (o de la función que decide la celda): `bio.bodyFatPct` 72 con `imr.current.metabolicAge` 80 → "—" y "Repite tus medidas"; `bio.bodyFatPct` 25 con 52 → "52"; `bio.bodyFatPct` 25 con `metabolicAge` `null` → celda oculta, como hoy. *(D3)* Con `bio.bodyFatPct` 72, las celdas "% Grasa" y "Masa magra" muestran "—" y "Repite tus medidas" (nunca "72%" ni "28%"); con 24,95, "% Grasa" muestra "25,0 %".
 - *(Segunda corrección)* `npm run check` (si existe) y `npm run build` en verde: el tipo `ImrResult` con `metabolicAge` y `ffmi` como `number | null` compila en todos sus usos (incluido `api/admin/leads.ts:97`).
 
 ## Protocolo de no regresión
@@ -388,7 +388,7 @@ Sitio, CA-11 *(segunda corrección: confirmada por Carlos; commit 6, obligatorio
 - `src/utils/imr-engine.ts:22-95` (`calculateSPEC705`, en uso: lo importa `engine.ts:13`): acepta "sin FFMI" (por ejemplo `bodyFat: null`); entonces `s2` aporta 0, `E = 0,65 × s1` (`:55`) y `ffmi` sale `null` (`:37`, `:92`). Con un % válido, idéntico a hoy.
 - `src/lib/types/user.ts:36-38`: `metabolicAge: number | null`, `ffmi: number | null` en `ImrResult` (y por herencia en `ImrHistoryEntry`).
 - `src/components/IMRQuiz.tsx:110-136` y `src/pages/api/calculate-imr.ts:58-66` (llaman a `computeImr`; no cambian su lógica, solo propagan los `null`). `src/pages/api/users/onboard.ts:144, 181` guarda el `imrResult` tal cual (verificar que no valide `metabolicAge` como número).
-- `src/components/BioDashboard.tsx:94-101, 395-416`: celda "Edad metab." con la lectura R1 de `bio.bodyFatPct`.
+- `src/components/BioDashboard.tsx:94-101, 395-416`: celdas "Edad metab.", "% Grasa" y "Masa magra" con la lectura R1 de `bio.bodyFatPct` (D3).
 - `src/pages/api/admin/leads.ts:97`: solo compila con el tipo nuevo (export interno; un `null` sale vacío).
 - `src/lib/imr/engine.test.ts`, `src/lib/imr/sharedFixtures.test.ts` y `src/lib/imr/fixtures/metabolic_cases.json` (idéntico al de la app), prueba del panel.
 
@@ -504,6 +504,8 @@ Misma regla en el motor IMR del sitio, con prueba del caso de 72 %. Se quita la 
 Build 1.0.1+91 (664200e): existe, no se sube mientras el 90 esté en revisión; solo si Apple rechaza el 90. `release_ios.sh` no se corre desde la rama de la 1.0.2 hasta el final. Con las auditorías aprobadas: merge (no rebase) de `fix/apple-1-4-1-fuentes` en `spec-310-coherencia-grasa` y luego `chore(release): versión 1.0.2+92`. Queda en "Decisiones de aprobación" y en el plan (pasos 7 a 9).
 
 ### Preguntas abiertas de la segunda corrección (cada una con respuesta por defecto)
+*Respuestas de Carlos (28-nov): D3 → corregir ya en SPEC-310; D2 → no proponer meta (valor por defecto). D1, D4, D5 y D6: valores por defecto.*
+
 - **D1. `null` explícito o clave ausente** en `imr.current.metabolicAge` y `ffmi`. → Por defecto: **`null` explícito**. El mapa tiene siempre las mismas claves, `current?.metabolicAge ?? null` del panel lo lee igual, y se distingue de un documento viejo al que le falta la clave.
 - **D2. Meta de peso por IMC e ICE** con "repetir medidas". → Por defecto: **no en esta SPEC**; no se propone meta hasta que haya una medida válida. Proponer un peso por IMC (p. ej. IMC 25) es una regla clínica nueva que necesita fuente y la decisión de Carlos; si la quiere, va en SPEC-312.
 - **D3. Celdas "% Grasa" y "Masa magra" del panel del sitio** con "repetir medidas" (hoy muestran "72%" y "28%" junto a la nueva "—" de la edad). → Por defecto: **quedan en SPEC-312 (opción M-B)**, porque Carlos acotó la Parte B a la edad metabólica y el FFMI de `imr.current`. Si prefiere que el panel quede coherente ya en este commit, se aplican las mismas "—" y "Repite tus medidas" a esas dos celdas con la misma lectura R1.
