@@ -1,0 +1,144 @@
+# Puerta de calidad para builds de App Store
+
+Ningún build se compila para App Store sin pasar esta lista completa (regla de `CLAUDE.md`).
+Se copia la sección "Registro del build" al final de este archivo, se llena y se hace commit
+junto con el bump del build. Si un punto no se puede cumplir, el build no sale: Carlos decide
+si se corrige antes o si se aprueba una excepción escrita en el registro.
+
+## 0. Datos del build
+
+- Versión y build que se va a compilar (`pubspec.yaml` + 1, lo sube `release_ios.sh`).
+- Último build **enviado** a App Store Connect (revisión o tienda) y su commit.
+- Rango auditado: `git log --oneline <commit del último build enviado>..HEAD`.
+- SPECs incluidas en el rango (todas aprobadas por Carlos).
+
+## 1. Verde automático (en la rama que se compila, árbol limpio)
+
+```bash
+git status --short                                   # vacío
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-fatal-infos                     # sin errores ni avisos nuevos
+flutter test                                         # todo en verde
+```
+
+## 2. Todas las pantallas abren sin error
+
+- La prueba de SPEC-316 recorre todas las rutas del router con perfil vacío y con perfil
+  completo, y falla si alguna lanza excepción. Debe pasar en verde.
+- Si se agregó o quitó una ruta en el rango, la prueba y la lista de la sección 5 se
+  actualizan en el mismo cambio.
+- Mientras SPEC-316 no esté implementada, este punto no se puede cumplir: requiere una
+  excepción escrita de Carlos en el registro.
+
+## 3. Auditoría del diff completo
+
+- `qa-auditor` sobre **todo** el diff desde el último build enviado (sección 0), no solo
+  sobre el último commit. Veredicto APROBADO, sin bloqueantes.
+- `ciencia-coherencia` si el rango toca un cálculo o un texto de salud (regla 3 de
+  `CLAUDE.md` y definición del agente). Veredicto COHERENTE.
+- Las lecciones de cada auditoría quedan en `.claude/agent-memory/<agente>/MEMORY.md`.
+
+## 4. Compilar
+
+```bash
+./scripts/validar.sh --reglas      # verde sobre el commit actual
+./scripts/release_ios.sh           # sube el build en 1, compila el .ipa y hace commit del bump
+```
+
+Subir el .ipa a App Store Connect y esperar a que TestFlight lo procese.
+
+## 5. Recorrido manual de Carlos en TestFlight
+
+En un iPhone real, con el build de TestFlight, con una cuenta de prueba (nunca datos reales
+de usuarios). Abrir cada pantalla, comprobar que se ve completa, que se puede volver y que
+no aparece una pantalla gris o de error. Hacer el recorrido dos veces: con una cuenta recién
+creada (sin historial) y con una cuenta con datos. Probar además una vez con el tamaño de
+texto más grande del sistema.
+
+Lista generada desde `lib/src/router/app_router.dart`. Las rutas que solo redirigen
+(`/open`, `/open/imr`, `/open/welcome`, `/estadisticas`, `/analysis/reloj`) no son pantallas.
+`/retos` y `/retos/:code` están ocultas (`kRetosEnabled = false`) y deben redirigir a Análisis.
+
+### Antes de iniciar sesión
+- [ ] `/splash` — inicio de la app
+- [ ] `/login` — Iniciar sesión
+- [ ] `/register` — Crear cuenta (desde Login)
+- [ ] `/forgot-password` — Olvidé mi contraseña (desde Login)
+- [ ] `/set-password` — Crear contraseña (enlace del correo)
+- [ ] `/onboarding` — registro completo, hasta el final, con cuenta nueva
+
+### Hoy
+- [ ] `/dashboard` — Hoy (sin ayuno, con ayuno en curso y con ventana de comida)
+- [ ] `/reloj` — Reloj circadiano (tarjeta del reloj en Hoy)
+- [ ] `/nutrition/minuta` — Minuta (tarjeta de comidas en Hoy)
+- [ ] `/nutrition/intake` — Registro de comida (desde la minuta)
+- [ ] `/aprende` — Aprende con Elena
+- [ ] `/sleep-routine` — Rutina nocturna (toque en el aviso de la noche)
+
+### Análisis y progreso
+- [ ] `/analysis` — Análisis (barra inferior)
+- [ ] `/analysis/pillar/imr`
+- [ ] `/analysis/pillar/weight`
+- [ ] `/analysis/pillar/bodyFatPct`
+- [ ] `/analysis/pillar/fastingHours`
+- [ ] `/analysis/pillar/nutritionAPct`
+- [ ] `/analysis/pillar/hydrationLiters`
+- [ ] `/analysis/pillar/exerciseMin`
+- [ ] `/analysis/pillar/sleepHours`
+- [ ] `/analysis/daily-score` — Score del día
+- [ ] `/analysis/resultados` — Tus resultados
+- [ ] `/analysis/habitos` — Tus hábitos
+- [ ] `/analysis/racha` — Tu racha (también desde el score de Hoy)
+- [ ] `/analysis/glucosa` — Tu glucosa (solo si el protocolo de glucosa está activo)
+- [ ] `/progress` — Progreso
+- [ ] `/goals/setup` — Objetivos (desde Perfil)
+
+### Perfil
+- [ ] `/profile` — Perfil (barra inferior)
+- [ ] `/profile/cuenta` — Cuenta y datos personales
+- [ ] `/profile/notificaciones` — Avisos (activar y desactivar uno)
+- [ ] `/profile/salud` — Salud y Apple Salud
+- [ ] `/profile/fuentes` — Fuentes científicas
+- [ ] `/profile/ayuda` — Ayuda
+- [ ] `/profile/biometricos` — Datos biométricos
+- [ ] `/profile/body-composition` — Composición corporal
+- [ ] `/profile/badges` — Insignias
+- [ ] `/profile/ritmos` — Ritmos
+- [ ] `/profile/protocolo` — Protocolo de ayuno
+- [ ] `/profile/objetivos` — Objetivos
+- [ ] `/profile/ejercicio` — Hábitos de ejercicio
+- [ ] `/profile/disclaimer` — Aviso de salud
+- [ ] `/legal/privacy` — Política de privacidad
+- [ ] `/legal/terms` — Términos de uso
+
+### Avisos
+- [ ] Tocar un aviso de cada tipo activo abre la pantalla correcta.
+
+## 6. Crashlytics
+
+- Después del recorrido, en Crashlytics, filtrar por la versión y el build nuevos.
+- Cero errores fatales nuevos. Cualquier fatal nuevo bloquea el envío.
+- Los no fatales nuevos se revisan; si alguno indica una pantalla rota, bloquea el envío.
+
+## 7. Enviar
+
+Solo con los puntos 0 a 6 cumplidos (o con excepciones escritas de Carlos), Carlos envía el
+build a revisión en App Store Connect.
+
+---
+
+## Registro del build (copiar y llenar por cada build)
+
+```
+Build: X.Y.Z+N   Fecha:   Rama/commit:
+Último build enviado: X.Y.Z+M (commit ...)   Rango: ...
+SPECs: ...
+1. format / analyze / test:          ☐
+2. Prueba de todas las pantallas:    ☐  (excepción: ...)
+3. qa-auditor (veredicto, fecha):    ☐
+   ciencia-coherencia (si aplica):   ☐
+4. validar.sh / release_ios.sh:      ☐
+5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+6. Crashlytics sin fatales nuevos:   ☐
+Excepciones aprobadas por Carlos: ...
+```
