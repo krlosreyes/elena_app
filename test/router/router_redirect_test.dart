@@ -183,4 +183,65 @@ void main() {
       expect(result, '/onboarding');
     });
   });
+
+  // SPEC-318: las rutas legales se pueden leer siempre. Este grupo fija lo
+  // que NO cambia (sin sesión, perfil completo, cargando, rutas vecinas).
+  group('SPEC-318 — rutas legales: lo que no cambia', () {
+    const legales = ['/legal/privacy', '/legal/terms'];
+
+    for (final ruta in legales) {
+      test('cargando + $ruta → /splash (CA-4)', () {
+        expect(
+          computeRedirect(
+            authState: const AsyncLoading<AppAccount?>(),
+            location: ruta,
+          ),
+          '/splash',
+        );
+      });
+
+      test('sin sesión + $ruta → null (CA-3)', () {
+        expect(
+          computeRedirect(
+            authState: const AsyncData<AppAccount?>(null),
+            location: ruta,
+          ),
+          isNull,
+        );
+      });
+
+      test('perfil completo + $ruta → null (CA-3)', () {
+        expect(
+          computeRedirect(authState: AsyncData(_account()), location: ruta),
+          isNull,
+        );
+      });
+    }
+
+    for (final status in [
+      AppProfileStatus.newProfile,
+      AppProfileStatus.partialProfile,
+    ]) {
+      test('$status: solo las dos rutas exactas quedan libres (CA-5)', () {
+        final estado = AsyncData(_account(status: status));
+        for (final ruta in [
+          '/legal',
+          '/legal/otra',
+          '/dashboard',
+          '/login',
+          '/register',
+        ]) {
+          expect(
+            computeRedirect(authState: estado, location: ruta),
+            '/onboarding',
+            reason: ruta,
+          );
+        }
+        expect(
+          computeRedirect(authState: estado, location: '/onboarding'),
+          isNull,
+        );
+      });
+    }
+  });
 }
