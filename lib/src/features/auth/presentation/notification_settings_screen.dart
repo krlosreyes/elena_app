@@ -1,9 +1,9 @@
 // Fix notificaciones (2026-10-30): pantalla "Notificaciones" del Perfil.
 //
-// Un interruptor por tipo de aviso y un límite diario (1–3). Nunca se pueden
-// tener activos más tipos que el límite: si el usuario intenta activar uno
-// más, se le pide apagar otro primero. La regla dura vive en
-// NotificationPolicy; esta pantalla solo la expone.
+// Un interruptor por cada uno de los 8 tipos de aviso. SPEC-321: sin límite
+// diario; cada persona activa los que quiera y encender un interruptor siempre
+// lo enciende. El filtro de IDs permitidos vive en NotificationPolicy; esta
+// pantalla solo lo expone.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +48,6 @@ class NotificationSettingsScreen extends ConsumerStatefulWidget {
 class _NotificationSettingsScreenState
     extends ConsumerState<NotificationSettingsScreen> {
   late Set<NotificationKind> _enabled;
-  late int _maxPerDay;
   bool _loading = true;
 
   static const Map<NotificationKind, (IconData, String, String)> _copy = {
@@ -116,47 +115,24 @@ class _NotificationSettingsScreenState
       }
     }
     _enabled = NotificationPolicy.enabled;
-    _maxPerDay = NotificationPolicy.maxPerDay;
     NotificationPolicy.load().then((_) {
       if (!mounted) return;
       setState(() {
         _enabled = NotificationPolicy.enabled;
-        _maxPerDay = NotificationPolicy.maxPerDay;
         _loading = false;
       });
     });
   }
 
   Future<void> _apply() async {
-    await ref.read(notificationSchedulerProvider.notifier).applyPolicy(
-          enabled: _enabled,
-          maxPerDay: _maxPerDay,
-        );
+    await ref
+        .read(notificationSchedulerProvider.notifier)
+        .applyPolicy(enabled: _enabled);
   }
 
   void _toggle(NotificationKind kind, bool on) {
-    if (on && _enabled.length >= _maxPerDay) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Tu límite es de $_maxPerDay ${_maxPerDay == 1 ? 'aviso' : 'avisos'} '
-            'al día. Apaga otro primero.',
-          ),
-        ),
-      );
-      return;
-    }
     setState(() {
       on ? _enabled.add(kind) : _enabled.remove(kind);
-    });
-    _apply();
-  }
-
-  void _setMax(int value) {
-    setState(() {
-      _maxPerDay = value;
-      // Si bajó el límite, se quedan los de mayor prioridad.
-      _enabled = NotificationPolicy.effectiveKinds(_enabled, value).toSet();
     });
     _apply();
   }
@@ -188,11 +164,11 @@ class _NotificationSettingsScreenState
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 Text(
-                  'Elena te avisa solo lo importante. Elige qué avisos quieres '
-                  'recibir; nunca más de $kHardMaxPerDay al día.',
+                  'Elena te avisa solo lo importante. Activa los avisos que '
+                  'quieras recibir.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    fontSize: 13,
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 14,
                     height: 1.5,
                   ),
                 ),
@@ -201,8 +177,6 @@ class _NotificationSettingsScreenState
                   for (final kind in _order)
                     if (_texts[kind] case final texto?) _switchRow(kind, texto),
                 ]),
-                const SizedBox(height: 18),
-                _group([_maxRow()]),
               ],
             ),
     );
@@ -231,33 +205,6 @@ class _NotificationSettingsScreenState
       subtitle: Text(subtitle,
           style: TextStyle(
               color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
-    );
-  }
-
-  Widget _maxRow() {
-    return ListTile(
-      title: const Text('Límite diario de avisos',
-          style: TextStyle(
-              color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-      subtitle: Text('Evita la sobrecarga',
-          style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
-      trailing: DropdownButton<int>(
-        value: _maxPerDay,
-        dropdownColor: AppColors.surfaceDark,
-        underline: const SizedBox.shrink(),
-        style: const TextStyle(
-            color: AppColors.metabolicGreen,
-            fontSize: 14,
-            fontWeight: FontWeight.w700),
-        items: [
-          for (var n = 1; n <= kHardMaxPerDay; n++)
-            DropdownMenuItem(value: n, child: Text('$n por día')),
-        ],
-        onChanged: (v) {
-          if (v != null) _setMax(v);
-        },
-      ),
     );
   }
 }

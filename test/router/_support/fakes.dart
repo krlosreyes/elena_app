@@ -32,11 +32,8 @@ class FakeNotificationScheduler extends StateNotifier<void>
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> applyPolicy({
-    required Set<NotificationKind> enabled,
-    required int maxPerDay,
-  }) async {
-    await NotificationPolicy.save(enabled: enabled, maxPerDay: maxPerDay);
+  Future<void> applyPolicy({required Set<NotificationKind> enabled}) async {
+    await NotificationPolicy.save(enabled: enabled);
   }
 }
 

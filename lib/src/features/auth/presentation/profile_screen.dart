@@ -19,7 +19,6 @@ import 'package:elena_app/src/core/config/build_info.dart';
 import 'package:elena_app/src/core/config/feature_flags.dart';
 import 'package:elena_app/src/core/engine/imr_persistence_provider.dart';
 import 'package:elena_app/src/core/engine/longitudinal_imr_provider.dart';
-import 'package:elena_app/src/core/services/notification_policy.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/auth/presentation/widgets/exercise_habits_entry_card.dart';
 import 'package:elena_app/src/features/auth/presentation/widgets/objetivos_entry_card.dart';
@@ -144,7 +143,6 @@ class _ProfileBody extends ConsumerWidget {
             ProfileRow(
               icon: Icons.notifications_none_rounded,
               title: 'Avisos',
-              value: 'Máx. $kHardMaxPerDay al día',
               onTap: () => context.push('/profile/notificaciones'),
             ),
             ProfileRow(
