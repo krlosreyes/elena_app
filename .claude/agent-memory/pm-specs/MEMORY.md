@@ -1,2 +1,3 @@
 - [Aprobación de SPEC](feedback_aprobacion_spec.md) — estado APROBADA + versión, "Decisiones de aprobación", plan = orden de commits, alcance movido a SPECs nuevas
+- [Worktrees y numeración](project_worktrees_numeracion.md) — qué números viven en qué worktree, dónde no escribir, congelamiento 1.0.2
 - [Correcciones a SPEC aprobada](feedback_correcciones_spec_aprobada.md) — "Corrección tras auditoría", segunda corrección reemplaza (tachado), "o" = default + pregunta, sin salto a mejor
