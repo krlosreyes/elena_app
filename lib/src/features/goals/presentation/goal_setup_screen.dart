@@ -163,64 +163,67 @@ class _GoalSetupScreenState extends ConsumerState<GoalSetupScreen> {
       ),
       body: Column(
         children: [
-          // ── Encabezado: Elena habla ───────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFF1ABC9C).withValues(alpha: 0.12),
-                    const Color(0xFF1ABC9C).withValues(alpha: 0.04),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFF1ABC9C).withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(AppIcons.imr, size: 22, color: Colors.white),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
+          // ── Lista: encabezado de Elena + tarjetas ────────────────────────
+          // SPEC-322 (P8): el encabezado se desplaza con la lista. Fijo arriba,
+          // con el texto más grande del sistema ocupaba casi toda la pantalla.
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+              children: [
+                // ── Encabezado: Elena habla ─────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          const Color(0xFF1ABC9C).withValues(alpha: 0.12),
+                          const Color(0xFF1ABC9C).withValues(alpha: 0.04),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFF1ABC9C).withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Elena analizó tu perfil',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Calculé estos objetivos con base en tu composición '
-                          'corporal y hábitos actuales. Activa los que quieras '
-                          'trabajar y ajusta si lo prefieres.',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: Colors.white.withValues(alpha: 0.7),
-                            height: 1.5,
+                        const Icon(AppIcons.imr, size: 22, color: Colors.white),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Elena analizó tu perfil',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Calculé estos objetivos con base en tu composición '
+                                'corporal y hábitos actuales. Activa los que quieras '
+                                'trabajar y ajusta si lo prefieres.',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
+                ),
 
-          // ── Lista de tarjetas ────────────────────────────────────────────
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-              children: [
+                // ── Tarjetas ─────────────────────────────────────────────────
                 ...GoalType.values.map((type) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: GoalSuggestionCard(
@@ -237,12 +240,14 @@ class _GoalSetupScreenState extends ConsumerState<GoalSetupScreen> {
           // ── CTA ──────────────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            // SPEC-322 (P8): alto mínimo, no fijo. Con texto grande el botón
+            // crece y el texto no queda cortado.
             child: SizedBox(
               width: double.infinity,
-              height: 52,
               child: ElevatedButton(
                 onPressed: activeCount == 0 || _isSaving ? null : _save,
                 style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
                   backgroundColor: const Color(0xFF1ABC9C),
                   disabledBackgroundColor: Colors.white12,
                   shape: RoundedRectangleBorder(
@@ -261,6 +266,7 @@ class _GoalSetupScreenState extends ConsumerState<GoalSetupScreen> {
                         activeCount == 0
                             ? 'Activa al menos un objetivo'
                             : 'Confirmar $activeCount objetivo${activeCount == 1 ? '' : 's'}',
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
@@ -344,6 +350,22 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
     }
   }
 
+  /// SPEC-322 (P6): color de los TEXTOS de la tarjeta. Es el del pilar, salvo
+  /// el morado de Sueño y el azul de Ejercicio, que sobre el fondo de la
+  /// tarjeta (y de la píldora de estado) quedaban por debajo de 4,5:1. Es un
+  /// tono más claro del mismo color; `pillarColor` (borde, deslizador e
+  /// interruptor) no cambia.
+  Color _colorDeTexto(UserGoal meta) {
+    switch (meta.type) {
+      case GoalType.sleepHoursPerNight:
+        return const Color(0xFFB482C8);
+      case GoalType.exerciseMinPerDay:
+        return const Color(0xFF48A2DF);
+      default:
+        return meta.pillarColor;
+    }
+  }
+
   // Rango del slider: ±25% alrededor de la sugerencia, con mínimos de UserGoal
   double _sliderMin(UserGoal meta) {
     final s = widget.draft.originalSuggestion ?? widget.draft.target;
@@ -389,6 +411,11 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
     );
 
     final Color c = draft.isActive ? meta.pillarColor : Colors.white24;
+    // Color de los textos que antes usaban `c` (SPEC-322, P6 y P7): el tono
+    // legible del pilar con la meta activa y blanco 70 % con la meta apagada.
+    final Color tinta = draft.isActive
+        ? _colorDeTexto(meta)
+        : Colors.white.withValues(alpha: 0.7);
     final bool isSuggestionValue = widget.draft.originalSuggestion != null &&
         (draft.target - widget.draft.originalSuggestion!).abs() < 0.01;
 
@@ -424,9 +451,14 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Nombre + estado actual
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                      // Nombre + estado actual.
+                      // SPEC-322 (P5): Wrap en vez de Row. La etiqueta se lee
+                      // completa y, si no cabe al lado del nombre, baja debajo
+                      // de él.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             meta.label,
@@ -438,26 +470,20 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                                   : Colors.white70,
                             ),
                           ),
-                          const SizedBox(width: 8),
                           // Badge de estado actual.
-                          // Flexible evita overflow cuando label + badge
-                          // superan el ancho del Expanded padre.
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: c.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                draft.statusLabel,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 7.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: c,
-                                ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: c.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              draft.statusLabel,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: tinta,
                               ),
                             ),
                           ),
@@ -465,28 +491,40 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                       ),
                       const SizedBox(height: 6),
 
-                      // Actual → Elena sugiere
-                      Row(
+                      // Actual → Elena sugiere.
+                      // SPEC-322: un Wrap en vez de una Row. Si todo cabe se ve en
+                      // una línea; si no, baja a la siguiente. Cada cifra va en su
+                      // propio texto, así que nunca se parte (la unidad solo baja
+                      // si la cifra con su unidad no cabe sola). La flecha sigue
+                      // siendo un ícono.
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            'Actual: ${_fmt(draft.type, draft.current)}',
+                            'Actual:',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12.5,
                               color: Colors.white.withValues(alpha: 0.7),
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 10,
-                              color: Colors.white.withValues(alpha: 0.2),
+                          Text(
+                            _fmt(draft.type, draft.current),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.white.withValues(alpha: 0.7),
                             ),
                           ),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 10,
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
                           const Text(
-                            'Elena: ',
+                            'Elena:',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF1ABC9C),
                             ),
@@ -494,21 +532,19 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                           Text(
                             _fmt(draft.type, draft.target),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w900,
-                              color: draft.isActive ? c : Colors.white70,
+                              color: tinta,
                             ),
                           ),
-                          if (isSuggestionValue) ...[
-                            const SizedBox(width: 4),
+                          if (isSuggestionValue)
                             const Text(
                               '✓',
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 12.5,
                                 color: Color(0xFF1ABC9C),
                               ),
                             ),
-                          ],
                         ],
                       ),
                     ],
@@ -583,16 +619,21 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                     ),
                   ),
 
-                  // Etiquetas de rango del slider
+                  // Etiquetas de rango del slider.
+                  // SPEC-322: Wrap en vez de Row. Con texto grande los tres
+                  // textos se reacomodan en varias líneas sin cortar cifras.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         Text(
                           _fmt(draft.type, _sliderMin(meta)),
                           style: TextStyle(
-                            fontSize: 8.5,
+                            fontSize: 12.5,
                             color: Colors.white.withValues(alpha: 0.7),
                           ),
                         ),
@@ -608,7 +649,7 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                             child: const Text(
                               '↺ Sugerencia de Elena',
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 12.5,
                                 color: Color(0xFF1ABC9C),
                                 fontWeight: FontWeight.w700,
                               ),
@@ -617,7 +658,7 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                         Text(
                           _fmt(draft.type, _sliderMax(meta)),
                           style: TextStyle(
-                            fontSize: 8.5,
+                            fontSize: 12.5,
                             color: Colors.white.withValues(alpha: 0.7),
                           ),
                         ),
@@ -641,14 +682,17 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                           color: c.withValues(alpha: 0.7),
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          _showRationale
-                              ? 'Ocultar explicación'
-                              : '¿Por qué este objetivo?',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: c.withValues(alpha: 0.8),
-                            fontWeight: FontWeight.w700,
+                        // Expanded: con texto grande el texto baja de línea.
+                        Expanded(
+                          child: Text(
+                            _showRationale
+                                ? 'Ocultar explicación'
+                                : '¿Por qué este objetivo?',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: tinta,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -673,7 +717,7 @@ class _GoalSuggestionCardState extends State<GoalSuggestionCard> {
                       child: Text(
                         draft.rationale,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12.5,
                           color: Colors.white.withValues(alpha: 0.7),
                           height: 1.6,
                         ),

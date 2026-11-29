@@ -72,6 +72,7 @@ Future<RepoDeMetasEspia> montarPantallaDeObjetivos(
   double ancho = 390,
   double alto = 844,
   double escala = 1.0,
+  bool conPiso = true,
   Map<GoalType, UserGoal> metasGuardadas = const <GoalType, UserGoal>{},
 }) async {
   FuentesLocales.instalar();
@@ -100,7 +101,9 @@ Future<RepoDeMetasEspia> montarPantallaDeObjetivos(
         theme: AppTheme.dark,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
-            textScaler: MinSizeTextScaler(TextScaler.linear(escala)),
+            textScaler: conPiso
+                ? MinSizeTextScaler(TextScaler.linear(escala))
+                : TextScaler.linear(escala),
           ),
           child: child!,
         ),
@@ -119,7 +122,7 @@ Future<RepoDeMetasEspia> montarPantallaDeObjetivos(
 String textoNormalizado(Iterable<RichText> textos) {
   final unido = textos.map((t) => t.text.toPlainText()).join(' ');
   return unido
-      .replaceAll('￼', ' ')
+      .replaceAll('\uFFFC', ' ')
       .replaceAll(
         RegExp('[\u{E000}-\u{F8FF}\u{F0000}-\u{10FFFD}]', unicode: true),
         ' ',
@@ -139,3 +142,32 @@ List<RichText> richTextsDe(WidgetTester tester, Finder raiz) => tester
       ),
     )
     .toList();
+
+final RegExp _soloIconos =
+    RegExp('^[\u{E000}-\u{F8FF}\u{F0000}-\u{10FFFD}\uFFFC]+\$', unicode: true);
+
+/// Cada tramo de texto (no ícono) con su estilo ya heredado.
+class Tramo {
+  Tramo(this.texto, this.estilo);
+  final String texto;
+  final TextStyle estilo;
+}
+
+List<Tramo> tramosDe(RichText rt) {
+  final tramos = <Tramo>[];
+  void visitar(InlineSpan span, TextStyle heredado) {
+    if (span is! TextSpan) return;
+    final TextStyle efectivo =
+        span.style == null ? heredado : heredado.merge(span.style);
+    final String? texto = span.text;
+    if (texto != null && texto.isNotEmpty && !_soloIconos.hasMatch(texto)) {
+      tramos.add(Tramo(texto, efectivo));
+    }
+    for (final hijo in span.children ?? const <InlineSpan>[]) {
+      visitar(hijo, efectivo);
+    }
+  }
+
+  visitar(rt.text, const TextStyle());
+  return tramos;
+}
