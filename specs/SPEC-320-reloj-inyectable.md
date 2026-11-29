@@ -1,6 +1,6 @@
 # SPEC-320 — Reloj inyectable para pruebas
 
-Estado: BORRADOR (28-nov-2026), pendiente de aprobación de Carlos · Prioridad: MEDIA (deuda técnica) · Versión: sin asignar (fuera del congelamiento; se prioriza después de la 1.0.2, P8)
+Estado: APROBADA (28-nov-2026) por Carlos para después de la 1.0.2 · Prioridad: MEDIA (deuda técnica) · Versión: sin asignar (fuera del congelamiento; se prioriza después de la 1.0.2, P8)
 
 Documento redactado en `elena_app-spec310` (rama `spec-310-coherencia-grasa`, HEAD bfd115c). Numeración: 310–312 y 318–320 en este worktree; 313, 315 y 317 (reservado) en `elena_app-spec313`; 314 y 316 en `elena_app`. Relacionadas: SPEC-316 (sección "Reloj" y P6: la prueba de todas las pantallas depende hoy de la hora real), SPEC-60 (factories puras, `scripts/check_pure_factories.sh`), SPEC-138 (fuente única del límite del día), SPEC-149 (día metabólico), SPEC-72.9 (reloj inyectado en el constructor del estado metabólico), auditoría B-21 (retiro de tickers sin uso). Base senior, regla 3 ("Nada oculto").
 
