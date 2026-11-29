@@ -156,7 +156,10 @@ SPECs: SPEC-314 (aprobada 28-nov).
 2. Prueba de todas las pantallas:    ☐ EXCEPCIÓN (ver abajo)
 3. qa-auditor (veredicto, fecha):    ☑ APROBADO 28-nov sobre 914b8c7..07623e7
    ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud)
-4. validar.sh / release_ios.sh:      ☐
+4. validar.sh / release_ios.sh:      ☑ validar.sh VERDE completo sobre 189b717 (2487 pruebas y 69/69 reglas de Firestore,
+                                       primera vez que corren; requiere Java 21 en el PATH). release_ios.sh: bump e9c28bc,
+                                       build/ios/ipa/elena_app.ipa 28-nov 20:31. El script hizo `git push` de la rama
+                                       (664200e..e9c28bc) como parte de su paso 7.
 5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
    Primero: Perfil › Avisos abre, activar/desactivar un aviso, botón atrás (CA-10).
 6. Crashlytics sin fatales nuevos:   ☐
