@@ -1,6 +1,6 @@
 # SPEC-316 — Todas las pantallas abren sin error
 
-Estado: BORRADOR (28-nov-2026), pendiente de aprobación de Carlos · Prioridad: ALTA (puerta de calidad) · Versión: entra en `fix/apple-1-4-1-fuentes` y llega a la 1.0.2 por merge
+Estado: APROBADA (28-nov-2026) por Carlos · Prioridad: ALTA (puerta de calidad) · Versión: entra en `fix/apple-1-4-1-fuentes` y llega a la 1.0.2 por merge
 
 Rama: `fix/apple-1-4-1-fuentes` (HEAD 4d51dff). Relacionadas: SPEC-314 (Perfil › Avisos roto desde el build 76, el motivo de esta SPEC), SPEC-313 (primer ayuno, rama `spec-313-primer-ayuno`), SPEC-310 (coherencia de grasa, rama `spec-310-coherencia-grasa`), SPEC-146 (redirecciones por estado de sesión), SPEC-79 (pruebas de humo), `docs/RELEASE_CHECKLIST.md` (secciones 2 y 5).
 
@@ -343,3 +343,11 @@ flutter test
 ./scripts/validar.sh --reglas
 ./scripts/release_ios.sh
 ```
+
+
+## Decisiones de aprobación (28-nov)
+- Aprobada con los valores por defecto de P1–P20.
+- P6 aceptado por ahora; el reloj inyectable queda como SPEC-320 (borrador aprobado para después de la 1.0.2, en `spec-310-coherencia-grasa`).
+- `google_fonts` en las pruebas: descarga desactivada (`GoogleFonts.config.allowRuntimeFetching = false`) y fuentes locales incluidas como recurso de prueba, para que la prueba no dependa de la red.
+- P20: con SPEC-318 (aprobada) las rutas legales se abren en todos los estados; la expectativa de S1 y S2 para `/legal/*` cambia en el mismo commit del arreglo de SPEC-318.
+- Se implementa en `fix/apple-1-4-1-fuentes` después del build 92; debe estar en verde antes del build 93 (RELEASE_CHECKLIST, punto 2).
