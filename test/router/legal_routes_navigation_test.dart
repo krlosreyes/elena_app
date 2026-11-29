@@ -49,18 +49,26 @@ class _PasoOnboardingState extends State<_PasoOnboarding> {
 
 Widget _pantalla(String texto) => Scaffold(body: Text(texto));
 
-({GoRouter router, ValueNotifier<AsyncValue<AppAccount?>> estado}) _montar(
+({
+  GoRouter router,
+  ValueNotifier<AsyncValue<AppAccount?>> estado,
+  int Function() llamadasRedirect,
+}) _montar(
   AsyncValue<AppAccount?> inicial,
   String ubicacionInicial,
 ) {
   final estado = ValueNotifier<AsyncValue<AppAccount?>>(inicial);
+  var llamadas = 0;
   final router = GoRouter(
     initialLocation: ubicacionInicial,
     refreshListenable: estado,
-    redirect: (context, state) => computeRedirect(
-      authState: estado.value,
-      location: state.matchedLocation,
-    ),
+    redirect: (context, state) {
+      llamadas++;
+      return computeRedirect(
+        authState: estado.value,
+        location: state.matchedLocation,
+      );
+    },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => _pantalla('splash')),
       GoRoute(path: '/login', builder: (_, __) => _pantalla('login')),
@@ -90,7 +98,7 @@ Widget _pantalla(String texto) => Scaffold(body: Text(texto));
     router.dispose();
     estado.dispose();
   });
-  return (router: router, estado: estado);
+  return (router: router, estado: estado, llamadasRedirect: () => llamadas);
 }
 
 Future<void> _pump(WidgetTester tester, GoRouter router) async {
@@ -176,9 +184,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(_ubicacion(m.router), '/legal/privacy');
 
-    // La sesión emite de nuevo la misma cuenta: dispara el redirect.
-    m.estado.value = AsyncData(cuenta);
+    // La sesión emite una cuenta parcial distinta (otro nombre). AppAccount
+    // es Equatable: reasignar la misma cuenta no notificaría al listenable.
+    final antes = m.llamadasRedirect();
+    m.estado.value = AsyncData(
+      AppAccount(
+        uid: cuenta.uid,
+        email: cuenta.email,
+        displayName: 'Otro nombre',
+        profileStatus: AppProfileStatus.partialProfile,
+        rawProfile: null,
+        createdAt: cuenta.createdAt,
+      ),
+    );
     await tester.pumpAndSettle();
+
+    // El redirect se evaluó de verdad durante la lectura.
+    expect(m.llamadasRedirect(), greaterThan(antes));
 
     expect(_ubicacion(m.router), '/legal/privacy');
     expect(find.byType(PrivacyPolicyScreen), findsOneWidget);

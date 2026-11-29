@@ -227,6 +227,9 @@ void main() {
         for (final ruta in [
           '/legal',
           '/legal/otra',
+          '/legal/privacy/',
+          '/Legal/privacy',
+          '/legal/PRIVACY',
           '/dashboard',
           '/login',
           '/register',
