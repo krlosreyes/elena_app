@@ -89,7 +89,7 @@ Cada dato se escribe con la forma real que tiene en Firestore, a través de los 
 | Pública de acceso | `/login`, `/register`, `/forgot-password`, `/set-password` (`app_router.dart:123-150`) | En S0 abren. En V y C redirigen a `/dashboard` (`router_redirect.dart:69-71`); se comprueba que llegan y que `/dashboard` abre. |
 | Inicio | `/splash` (`:118-122`) | Con la sesión todavía cargando, abre y se queda ahí con su indicador (`router_redirect.dart:41-43`). Es la única pantalla donde el indicador de carga no cuenta como fallo. Con la sesión resuelta, se comprueba el destino: S0 → `/login`, S1 y S2 → `/onboarding`, V y C → `/dashboard` (`router_redirect.dart:55-59`). |
 | Onboarding | `/onboarding` (`:151-155`) | En S1 y S2 abre en su primer paso. En V y C redirige a `/dashboard` (`router_redirect.dart:79-81`). |
-| Legal | `/legal/privacy`, `/legal/terms` (`:358-367`) | Abren en S0, V y C (`router_redirect.dart:46, 62-71`). En S1 y S2 terminan en `/onboarding`, porque la regla del onboarding no las excluye (`router_redirect.dart:73-76`). Es el comportamiento actual; la prueba lo fija, no lo cambia (P20). |
+| Legal | `/legal/privacy`, `/legal/terms` (`:358-367`) | Abren en S0, S1, S2, V y C; con la sesión cargando van a `/splash` (SPEC-318, commit 87c1474). La prueba nace con este comportamiento (P20 resuelta). |
 | Privada | las 30 pantallas privadas sin parámetro, de `/dashboard` (`:156`) a `/sleep-routine` (`:408`), incluida `/profile/fuentes` (`ScientificSourcesScreen.routePath`, `lib/src/features/science/presentation/scientific_sources_screen.dart:17`) | Abren en V y en C. En S0 terminan en `/login`; en S1 y S2, en `/onboarding`. |
 | Con parámetro | `/analysis/pillar/:metric` (`:172-183`) | Una vez por cada valor de `ChartMetric` (`lib/src/features/analysis/domain/chart_metric.dart:9-28`): `imr`, `weight`, `bodyFatPct`, `fastingHours`, `nutritionAPct`, `hydrationLiters`, `exerciseMin`, `sleepHours`. Los valores salen del enum, no de una lista escrita, así que un `ChartMetric` nuevo entra solo. Además, un valor desconocido (`/analysis/pillar/xyz`) abre como `imr` sin error (`:177-180`). |
 | Solo redirige | `/analysis/reloj` → `/reloj` (`:217-220`), `/estadisticas` → `/analysis/racha` (`:242-246`), `/open` (`:371-378`), `/open/imr` (`:379-387`), `/open/welcome` (`:388-396`) | No son pantallas. Se comprueba el destino en cada estado (`/open*`: S0 → `/login`; S1 y S2 → `/onboarding` para `/open/imr` y `/open/welcome`; V y C → `/dashboard`) y que el destino abre. |
@@ -160,7 +160,7 @@ Carlos pidió que la prueba no dependa de la hora real. Hoy eso solo se puede cu
 
 **CA-4. Sin sesión (S0).** Las rutas públicas y las legales abren sin fallo. Cada ruta privada, `/open`, `/open/imr` y `/open/welcome` terminan en `/login` y `/login` abre.
 
-**CA-5. Cuenta nueva y perfil parcial (S1, S2).** Cada ruta privada, las legales, las públicas de acceso y `/open*` terminan en `/onboarding`, y el primer paso del onboarding abre sin fallo.
+**CA-5. Cuenta nueva y perfil parcial (S1, S2).** Cada ruta privada, las públicas de acceso y `/open*` terminan en `/onboarding`, y el primer paso del onboarding abre sin fallo. Las legales abren sin fallo en S1 y S2 (SPEC-318).
 
 **CA-6. Splash.** Con la sesión cargando, `/splash` abre y se queda en `/splash`. Con la sesión resuelta, termina en `/login` (S0), `/onboarding` (S1, S2) o `/dashboard` (V, C).
 
@@ -349,5 +349,5 @@ flutter test
 - Aprobada con los valores por defecto de P1–P20.
 - P6 aceptado por ahora; el reloj inyectable queda como SPEC-320 (borrador aprobado para después de la 1.0.2, en `spec-310-coherencia-grasa`).
 - `google_fonts` en las pruebas: descarga desactivada (`GoogleFonts.config.allowRuntimeFetching = false`) y fuentes locales incluidas como recurso de prueba, para que la prueba no dependa de la red.
-- P20: con SPEC-318 (aprobada) las rutas legales se abren en todos los estados; la expectativa de S1 y S2 para `/legal/*` cambia en el mismo commit del arreglo de SPEC-318.
+- P20: **resuelta** por SPEC-318 (87c1474): las rutas legales se abren en todos los estados resueltos. La prueba de SPEC-316 nace con ese comportamiento.
 - Se implementa en `fix/apple-1-4-1-fuentes` después del build 92; debe estar en verde antes del build 93 (RELEASE_CHECKLIST, punto 2).
