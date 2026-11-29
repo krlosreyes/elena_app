@@ -251,6 +251,24 @@ flutter test
 ```
 
 
+## Registro de verificación
+Implementado el 29-nov-2026 en `fix/apple-1-4-1-fuentes`, commit `7f38482`. Antes: 3007 pruebas en verde (2 omitidas), 26 avisos de `flutter analyze`. Después: 3021 en verde (2 omitidas), 26 avisos (0 nuevos). `dart format` sin cambios. La prueba de SPEC-316 pasa entera (CA-12), con `/profile` y `/profile/notificaciones` en V y C.
+
+**Un solo commit de código, no dos.** El plan proponía separar la política (commit 2) de la pantalla y Perfil (commit 3). No es posible sin romper la compilación: `applyPolicy`, `allowedIdsFor` y `effectiveKinds` pierden el parámetro del límite y la pantalla y la fila de Perfil lo usaban (`kHardMaxPerDay`).
+
+**Pruebas existentes que cambiaron (una por una).**
+- `test/core/services/notification_policy_test.dart`: 1) "nunca más de 3, aunque se activen los 5 tipos" reemplazada por "con los 8 activos, se permiten los 8 IDs"; 2) "respeta un límite menor elegido por el usuario" eliminada; 3) "guarda y carga la configuración, recortando el límite a 3" pasa a "guarda y carga los tipos activos". Las demás (valores de fábrica, agua, bloqueos con valores de fábrica, purga, migración v1) conservan su contenido; solo se quitó el argumento del límite de la llamada a `allowedIdsFor`.
+- `test/features/auth/presentation/notification_settings_screen_test.dart`: 8) CA-1 de SPEC-314 ya no espera "Límite diario de avisos" ni "3 por día" y espera el texto nuevo; 9) CA-2 de SPEC-314 ya no espera "3 por día"; 10) CA-8 de SPEC-314 ("límite alcanzado") reemplazada por CA-1 de esta SPEC; 11) CA-9 de SPEC-314 ("bajar el límite") eliminada. Cambio de firma, sin tocar lo que comprueban: el doble `_FakeScheduler`, `_pump` y las dos pruebas CA-6/CA-7 de SPEC-314 solo pierden el argumento del límite.
+- `test/router/_support/fakes.dart`: solo la firma de `applyPolicy` (ítem 15).
+
+**Pruebas nuevas.** Política: bloqueo de IDs con los 8 activos y purga (CA-8), instalación nueva (CA-7), las 6 filas de CA-9 (8 casos, con los límites 0 y 99 y la ausencia de clave), y que guardar no toca la clave del límite (P10). Pantalla: CA-1, CA-2, CA-3 (con reapertura), CA-9 fila 1 con tres toques y CA-11 con la pantalla completa a 2,0. Perfil: `test/features/auth/presentation/profile_avisos_row_test.dart` (CA-6), con el montaje de SPEC-316.
+
+**CA-13.** Búsqueda en `lib/` de "Máx.", "límite" y "por día": sin ningún texto visible sobre avisos. Quedaron dos comentarios que hablaban del tope y se actualizaron.
+
+**Diferencia con lo propuesto.** La migración v1 a v2 ya no escribe `notificationPolicy.maxPerDay` (el resultado es el mismo: los 3 del ciclo). La clave que ya existe en un teléfono no se borra.
+
+**Pendiente.** Recorrido de Carlos en TestFlight (Protocolo punto 7), revisión de qa-auditor (punto 6), la fusión con `spec-313-primer-ayuno` y la reescritura de CA-18 de SPEC-313 (P4), y la decisión sobre el texto del aviso de 16 h (P9, hallazgo).
+
 ## Decisiones de aprobación (29-nov)
 - Aprobada por Carlos con los valores por defecto de todas las preguntas abiertas.
 - Excepción explícita al congelamiento hasta la 1.0.2: entra en 1.0.1+93, rama `fix/apple-1-4-1-fuentes`.
