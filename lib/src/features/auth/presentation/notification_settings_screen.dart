@@ -12,6 +12,11 @@ import 'package:elena_app/src/core/providers/notification_provider.dart';
 import 'package:elena_app/src/core/services/notification_policy.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 
+/// SPEC-314: textos de cada fila, visibles para las pruebas.
+@visibleForTesting
+Map<NotificationKind, (IconData, String, String)>
+    get notificationSettingsCopy => _NotificationSettingsScreenState._copy;
+
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
   const NotificationSettingsScreen({super.key});
 
@@ -27,6 +32,22 @@ class _NotificationSettingsScreenState
   bool _loading = true;
 
   static const Map<NotificationKind, (IconData, String, String)> _copy = {
+    // SPEC-314: los 3 avisos del día metabólico (IDs 310-312).
+    NotificationKind.cicloVentana: (
+      Icons.lock_open_rounded,
+      'Tu ventana de comida abrió',
+      'Cuando cumples tus horas de ayuno',
+    ),
+    NotificationKind.cicloCierre: (
+      Icons.check_circle_outline_rounded,
+      'Cierra tu día metabólico',
+      'Si tu ventana de comida terminó y no has iniciado el ayuno',
+    ),
+    NotificationKind.cicloRescate: (
+      Icons.history_rounded,
+      'Tu día de ayer sigue abierto',
+      'A la mañana siguiente, si tu día quedó sin cerrar',
+    ),
     NotificationKind.manana: (
       Icons.wb_sunny_outlined,
       'Resumen de la mañana',
