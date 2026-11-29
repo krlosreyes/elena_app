@@ -292,7 +292,16 @@ Todas nuevas (nombres en "Plan técnico"):
 - **P20. Con cuenta nueva o perfil parcial, Política de privacidad y Términos llevan al onboarding** (`router_redirect.dart:73-76`). Si el onboarding enlaza a esas pantallas, la persona no podría leerlas antes de terminar. → Por defecto: la prueba fija el comportamiento actual y no lo cambia. Se le muestra a Carlos para que decida si abre una SPEC (requiere revisar desde dónde las enlaza el onboarding).
 
 ## Registro de verificación
-(Se llena al implementar: CA-12, CA-14, CA-15, CA-16, CA-18, con fecha, comando y resultado.)
+Verificado el 29-nov-2026 en `fix/apple-1-4-1-fuentes`, con el arreglo de Objetivos de SPEC-322 ya en la rama (commit `da9dc4d`) y el recorrido completo en `d8fbc5c`. Archivo: `test/router/todas_las_pantallas_test.dart`: **267 pruebas**, todas en verde, `kExcepciones` vacía.
+
+- **CA-12 (prueba de la prueba con Avisos): cumplido.** `git revert --no-commit 07623e7 c187d96` (sin commit). Con la reversión, `flutter test test/router/todas_las_pantallas_test.dart --plain-name "[V] /profile/notificaciones"` y lo mismo con `"[C] ..."` fallan, cada una con "excepción (al abrir): Null check operator used on a null value". Se restauró con `git revert --abort`. Con el código actual, las dos pasan (1 de 1 cada una) y `test/features/auth/presentation/notification_settings_screen_test.dart` pasa (9 de 9). Comprobado después: `git status --short` sin líneas y `git diff HEAD` vacío; HEAD sigue en `d8fbc5c`.
+- **CA-14 (sin red): PENDIENTE DE CARLOS.** No se puede apagar la conexión de la Mac desde este entorno. Comando: con el Wi-Fi apagado, `flutter test test/router/todas_las_pantallas_test.dart`.
+- **CA-15 (zona horaria): cumplido.** `TZ=UTC flutter test test/router/todas_las_pantallas_test.dart`: 267 de 267 en verde. `TZ=America/Bogota flutter test test/router/todas_las_pantallas_test.dart`: 267 de 267 en verde.
+- **CA-16 (repetible): cumplido.** Tres corridas seguidas del archivo (zona de la Mac, UTC-5): 267 de 267 en verde las tres. Dentro de `flutter test` completo: 3007 pruebas en verde, 2 omitidas (las mismas 2 que ya había antes), con el archivo incluido.
+- **CA-18 (tiempo): cumplido.** `time flutter test test/router/todas_las_pantallas_test.dart`: 20,9 a 21,9 s las tres corridas (23,0 s con `TZ=UTC`, 20,5 s con `TZ=America/Bogota`), contra el tope de 120 s. `flutter test` completo: 72,9 s.
+- **Con el archivo de recorrido, `dart format` sin cambios y `flutter analyze --no-fatal-infos` con 26 avisos**, los mismos de antes (0 nuevos).
+
+**Hallazgo (no cambia ningún resultado de arriba).** Corrido con `--plain-name` y con un caso `[S0]` como primer caso del proceso (por ejemplo `--plain-name "[S0] /login"`, o `"/goals/setup"` que incluye `[S0]`), el caso falla con "A RenderFlex overflowed by 156 pixels on the right" en la pantalla de inicio de sesión. En la corrida completa del archivo y con el filtro de un solo caso `[V]` o `[C]` (como en CA-12) no pasa. Parece una carrera de las fuentes locales en el primer caso del proceso. Hoy se evita corriendo el archivo entero; conviene revisarlo antes de que alguien use filtros por nombre con `[S0]`. Se le muestra a Carlos para decidir si abre un ajuste del montaje.
 
 ## Registro de excepciones
 (Se llena al implementar, con la lista que apruebe Carlos. Vacío por defecto.)
