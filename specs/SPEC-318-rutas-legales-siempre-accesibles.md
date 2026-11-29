@@ -83,7 +83,7 @@ Lo mismo con `/legal/terms` y `TermsOfServiceScreen`, y lo mismo con una cuenta 
 
 **CA-7. Volver desde login y desde Perfil, sin cambio.** En la misma prueba: sin sesión, `push('/legal/terms')` desde `/login` y atrás vuelve a `/login`; con perfil completo, `push('/legal/privacy')` desde `/profile/ayuda` y atrás vuelve a `/profile/ayuda`.
 
-**CA-8. El router reevalúa mientras se lee.** Con la Política abierta sobre el onboarding (CA-6, paso 2), si la sesión emite de nuevo la misma cuenta parcial (el `refreshListenable` dispara el `redirect`, `app_router.dart:91-101`), la ubicación sigue en `/legal/privacy`.
+**CA-8. El router reevalúa mientras se lee.** Con la Política abierta sobre el onboarding (CA-6, paso 2), si la sesión emite una cuenta parcial distinta (el `refreshListenable` dispara el `redirect`, `app_router.dart:91-101`), el redirect se invoca de nuevo y la ubicación y la pila no cambian: la persona sigue en `/legal/privacy`. *(Ajuste tras auditoría, 49274b9)* Con go_router 17.2.0 la reevaluación evalúa el redirect sobre la ubicación base (`/onboarding`), no sobre la ruta apilada con push; por eso la garantía de que `computeRedirect` devuelve `null` para las legales vive en CA-1, CA-2 y CA-5 (pruebas puras) y en CA-6 (navegación). Una emisión de la misma cuenta no notifica, porque `AppAccount` es Equatable.
 
 **CA-9. SPEC-316 fija el comportamiento nuevo.** Ver "Coordinación con SPEC-316".
 
