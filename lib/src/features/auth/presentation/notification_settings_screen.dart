@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/core/providers/notification_provider.dart';
+import 'package:elena_app/src/core/services/crashlytics_service.dart';
 import 'package:elena_app/src/core/services/notification_policy.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 
@@ -17,8 +18,27 @@ import 'package:elena_app/src/core/theme/app_theme.dart';
 Map<NotificationKind, (IconData, String, String)>
     get notificationSettingsCopy => _NotificationSettingsScreenState._copy;
 
+/// SPEC-314: firma de [CrashlyticsService.recordError], para poder inyectar
+/// un registrador falso en las pruebas.
+typedef ErrorRecorder = void Function(
+  Object error,
+  StackTrace? stack, {
+  String? reason,
+  bool fatal,
+});
+
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
-  const NotificationSettingsScreen({super.key});
+  const NotificationSettingsScreen({
+    super.key,
+    @visibleForTesting this.copy,
+    @visibleForTesting this.recordError = CrashlyticsService.recordError,
+  });
+
+  /// Textos por tipo. Por defecto, los de la pantalla.
+  final Map<NotificationKind, (IconData, String, String)>? copy;
+
+  /// Registrador de errores no fatales (Crashlytics por defecto).
+  final ErrorRecorder recordError;
 
   @override
   ConsumerState<NotificationSettingsScreen> createState() =>
@@ -75,9 +95,26 @@ class _NotificationSettingsScreenState
     ),
   };
 
+  static List<NotificationKind> get _order => NotificationPolicy.priority;
+  Map<NotificationKind, (IconData, String, String)> get _texts =>
+      widget.copy ?? _copy;
+
   @override
   void initState() {
     super.initState();
+    // SPEC-314: un tipo sin texto no tiene fila. Se avisa a Crashlytics (no
+    // fatal) una vez por tipo y por apertura, con el nombre del tipo y nada
+    // más, para que el olvido no pase desapercibido.
+    for (final kind in _order) {
+      if (!_texts.containsKey(kind)) {
+        widget.recordError(
+          kind.toString(),
+          StackTrace.current,
+          reason: 'notification_settings_missing_copy',
+          fatal: false,
+        );
+      }
+    }
     _enabled = NotificationPolicy.enabled;
     _maxPerDay = NotificationPolicy.maxPerDay;
     NotificationPolicy.load().then((_) {
@@ -161,8 +198,8 @@ class _NotificationSettingsScreenState
                 ),
                 const SizedBox(height: 18),
                 _group([
-                  for (final kind in NotificationPolicy.priority)
-                    _switchRow(kind),
+                  for (final kind in _order)
+                    if (_texts[kind] case final texto?) _switchRow(kind, texto),
                 ]),
                 const SizedBox(height: 18),
                 _group([_maxRow()]),
@@ -180,8 +217,8 @@ class _NotificationSettingsScreenState
         child: Column(children: rows),
       );
 
-  Widget _switchRow(NotificationKind kind) {
-    final (icon, title, subtitle) = _copy[kind]!;
+  Widget _switchRow(NotificationKind kind, (IconData, String, String) texto) {
+    final (icon, title, subtitle) = texto;
     return SwitchListTile(
       value: _enabled.contains(kind),
       onChanged: (on) => _toggle(kind, on),

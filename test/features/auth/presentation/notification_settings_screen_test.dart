@@ -50,6 +50,7 @@ const _ordenCA1 = [
 
 Future<List<({Set<NotificationKind> enabled, int maxPerDay})>> _pump(
   WidgetTester tester, {
+  Widget screen = const NotificationSettingsScreen(),
   Map<String, Object> prefs = const {},
   double textScale = 1.0,
 }) async {
@@ -77,7 +78,7 @@ Future<List<({Set<NotificationKind> enabled, int maxPerDay})>> _pump(
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: const NotificationSettingsScreen(),
+        home: screen,
       ),
     ),
   );
@@ -164,6 +165,40 @@ void main() {
       expect(c[NotificationKind.cicloCierre]!.$1,
           Icons.check_circle_outline_rounded);
       expect(c[NotificationKind.cicloRescate]!.$1, Icons.history_rounded);
+    });
+
+    testWidgets('CA-5: una fila sin texto se omite y se registra no fatal',
+        (tester) async {
+      final registros = <({Object error, bool fatal, String? reason})>[];
+      final copy = {...notificationSettingsCopy}
+        ..remove(NotificationKind.cicloRescate)
+        ..remove(NotificationKind.agua);
+
+      await _pump(
+        tester,
+        screen: NotificationSettingsScreen(
+          copy: copy,
+          recordError: (error, stack, {reason, bool fatal = false}) =>
+              registros.add((error: error, fatal: fatal, reason: reason)),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(_switches(tester).map(_title).toList(), [
+        _tituloCierre,
+        _tituloVentana,
+        'Resumen de la mañana',
+        'Cierre de la ventana de comida',
+        'Buenas noches',
+        'Ayuno de 16 horas',
+      ]);
+      // Una llamada por tipo omitido, no fatal, solo el nombre del tipo.
+      expect(registros, hasLength(2));
+      expect(registros.every((r) => !r.fatal), isTrue);
+      expect(
+        registros.map((r) => r.error.toString()).toList(),
+        ['NotificationKind.cicloRescate', 'NotificationKind.agua'],
+      );
     });
 
     testWidgets('CA-2: abre con los 8 tipos activos', (tester) async {
