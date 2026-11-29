@@ -244,4 +244,24 @@ void main() {
       });
     }
   });
+
+  // SPEC-318 CA-1 y CA-2: con cuenta nueva o perfil parcial las legales abren.
+  group('SPEC-318 — rutas legales con cuenta nueva o perfil parcial', () {
+    for (final status in [
+      AppProfileStatus.newProfile,
+      AppProfileStatus.partialProfile,
+    ]) {
+      for (final ruta in ['/legal/privacy', '/legal/terms']) {
+        test('$status + $ruta → null (CA-1, CA-2)', () {
+          expect(
+            computeRedirect(
+              authState: AsyncData(_account(status: status)),
+              location: ruta,
+            ),
+            isNull,
+          );
+        });
+      }
+    }
+  });
 }
