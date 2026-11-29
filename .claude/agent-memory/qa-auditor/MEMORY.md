@@ -7,3 +7,6 @@
 - 2026-11-28 (87c1474, SPEC-318): reasignar a un ValueNotifier un valor igual (modelos Equatable, AsyncValue) no dispara el listener; para probar "el router reevalúa", emitir un valor distinto y confirmar con una mutación que la prueba falla sin esa emisión.
 - Probar rutas vecinas con la función pura (barra final, mayúsculas, subrutas); el router real evalúa matchedLocation, sin query string.
 - 2026-11-28 (49274b9, SPEC-318): con refreshListenable, go_router 17.2.0 reevalúa el redirect sobre la ubicación base, no sobre la ruta apilada con push. Una prueba de navegación no demuestra qué ruta ve computeRedirect: esa garantía va en pruebas puras. Antes de culpar a una prueba que no detecta una mutación, instrumentar el redirect para ver qué ubicación recibe.
+- 2026-11-29 (d8fbc5c, SPEC-316): una prueba de widget con GoogleFonts que no espera la carga de la fuente da un falso fallo en el primer caso del proceso (fuente de respaldo más ancha). Antes de recomendar un comando con --plain-name, correrlo solo.
+- 2026-11-29 (09f6f17, SPEC-322): los registros de verificación deben probar los comandos exactos que se le entregan a Carlos.
+- 2026-11-29 (da9dc4d, SPEC-322): las pruebas de una funcionalidad no deben importar el soporte de otra (goal_suggestion_card_test.dart usa router/_support/app_harness.dart); si ese soporte se mueve, se rompen ambas.
