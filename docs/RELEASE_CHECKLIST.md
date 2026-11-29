@@ -27,8 +27,8 @@ flutter test                                         # todo en verde
   completo, y falla si alguna lanza excepción. Debe pasar en verde.
 - Si se agregó o quitó una ruta en el rango, la prueba y la lista de la sección 5 se
   actualizan en el mismo cambio.
-- Mientras SPEC-316 no esté implementada, este punto no se puede cumplir: requiere una
-  excepción escrita de Carlos en el registro.
+- Desde el build 93, sin SPEC-316 implementada y en verde no se compila ningún build. No hay
+  más excepciones a este punto (la del 1.0.1+92 fue única y sin precedente; ver el registro).
 
 ## 3. Auditoría del diff completo
 
@@ -141,4 +141,29 @@ SPECs: ...
 5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
 6. Crashlytics sin fatales nuevos:   ☐
 Excepciones aprobadas por Carlos: ...
+```
+
+### 1.0.1+92 (hotfix SPEC-314, Perfil › Avisos)
+
+```
+Build: 1.0.1+92   Fecha: 28-nov-2026   Rama/commit: fix/apple-1-4-1-fuentes (commit del bump lo crea release_ios.sh)
+Último build enviado: 1.0.1+90 (498651e, en revisión)   Rango: 498651e..HEAD
+  Código: solo SPEC-314 (c187d96, 07623e7). 537674a y su revert b51b080 se anulan.
+  Resto: bump a 91 (664200e, build descartado), documentos y memoria de agentes.
+Build hoy en la App Store: ___ (lo completa Carlos). El fallo de Avisos está en todos los builds desde 1.0.0+76.
+SPECs: SPEC-314 (aprobada 28-nov).
+1. format / analyze / test:          ☑ (2487 pruebas, 26 issues previos, 0 nuevos)
+2. Prueba de todas las pantallas:    ☐ EXCEPCIÓN (ver abajo)
+3. qa-auditor (veredicto, fecha):    ☑ APROBADO 28-nov sobre 914b8c7..07623e7
+   ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud)
+4. validar.sh / release_ios.sh:      ☐
+5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+   Primero: Perfil › Avisos abre, activar/desactivar un aviso, botón atrás (CA-10).
+6. Crashlytics sin fatales nuevos:   ☐
+Excepciones aprobadas por Carlos (28-nov-2026):
+  Punto 2, única y sin precedente: 1.0.1+92 se compila sin SPEC-316. Lo cubren la prueba de la
+  pantalla Avisos (notification_settings_screen_test.dart) y el recorrido manual completo de
+  Carlos de las 46 pantallas en TestFlight. Desde el build 93, sin SPEC-316 no se compila nada.
+P1 (SPEC-314): gesto de volver confirmado con prueba de widget (iOS + go_router) sobre el código
+  del 91, no en simulador; en el 92 vuelve el botón atrás.
 ```
