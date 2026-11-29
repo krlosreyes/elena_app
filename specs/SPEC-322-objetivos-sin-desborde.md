@@ -177,7 +177,45 @@ Datos ficticios, sin Firebase. Matriz:
 - **P11. ¿La SPEC se versiona antes del código?** → Por defecto: sí, `SPEC-322: SPEC aprobada` como primer commit, solo con este documento.
 
 ## Registro de verificación
-(Se llena al implementar: fallos esperados antes del cambio (Protocolo, punto 2), contraste medido de cada color, resultado de CA-1, verificación manual del punto 6, con fecha y comando.)
+Implementado el 29-nov-2026 en `fix/apple-1-4-1-fuentes`. Commits: `f5e638f` (caracterización, CA-10) y `da9dc4d` (arreglo y pruebas).
+
+**Antes del cambio (Protocolo, punto 2), contra el código de 7da6e0a.** Comando: `flutter test test/features/goals/presentation/`.
+- Caracterización CA-10 (`goal_setup_screen_valores_test.dart`): en verde contra 7da6e0a antes de tocar `lib/` (2 pruebas; esa prueba ignora el aviso de desborde porque mira valores, no layout). Total de `flutter test` en ese punto: 2523 pasan, 2 omitidas.
+- Matriz de la tarjeta (CA-2, 3, 4, 6): 180 de 180 casos fallan. Motivos: `RenderFlex overflowed` de la fila "Actual → Elena" (268 avisos en la corrida) y etiqueta de estado con puntos suspensivos (`TextOverflow.ellipsis`).
+- Tamaño declarado (CA-7): 14 de 14 fallan; la lista de textos menores a 12,5 coincide con T1 a T11 de esta SPEC (7,5; 8,5; 9; 10; 11; 11,5).
+- Contraste (CA-8): 11 de 14 fallan (pasan solo Peso, Grasa y Ayuno con la meta activa). Ejemplos medidos: etiqueta de estado de Sueño activa 3,18:1; "¿Por qué este objetivo?" de Sueño 2,77:1; etiqueta de estado apagada 2,00:1.
+- CA-5 (una línea): falla. Interacción: falla la de ejercicio por el mismo desborde (120 min/día); las otras 4 pasan.
+- Pantalla completa (CA-9 y CA-7 del encabezado): 4 de 4 fallan (×1,0: desborde de 9,1 px a la derecha; ×2,0: dos desbordes a la derecha, de 56 y 7,5 px; ×3,12: desborde de 12 px hacia abajo; encabezado y fuentes de 10 a 11,5 pt).
+
+**Después del cambio.** `flutter test test/features/goals/presentation/`: 220 de 220 en verde (214 de la tarjeta, 4 de la pantalla, 2 de caracterización). La caracterización CA-10 sigue en verde sin modificarla. `flutter test` completo en verde (con el recorrido de SPEC-316 todavía sin commit en el árbol de trabajo). `dart format` sin cambios, `flutter analyze --no-fatal-infos`: 26 avisos, los mismos de antes (0 nuevos). `git diff --stat 7da6e0a -- lib` (CA-13): solo `goal_setup_screen.dart`.
+
+**CA-1.** `flutter test test/router/todas_las_pantallas_test.dart` completo: pasan `[V] /goals/setup` y `[C] /goals/setup`; la lista `kExcepciones` está vacía. (La prueba de SPEC-316 va en su propio commit, después de este, como dice P10.)
+
+**Contraste medido (calculado a mano con la fórmula de WCAG 2.2, sobre el fondo de la tarjeta compuesto sobre `#0F172A`; la prueba de CA-8 lo comprueba con los colores reales de cada texto).**
+
+| Texto | Contra la tarjeta | Contra la píldora de estado |
+|---|---|---|
+| Peso y Grasa (`#1ABC9C`) | 6,69:1 | 5,44:1 |
+| Ayuno (`#F39C12`) | 7,37:1 | 5,96:1 |
+| Ejercicio (texto `#48A2DF`, antes `#3498DB`) | 5,84:1 | 4,91:1 (antes 4,35:1) |
+| Sueño (texto `#B482C8`, antes `#9B59B6`) | 5,56:1 | 4,93:1 (antes 3,18:1) |
+| Hidratación (`#27AE60`) | 5,68:1 | 4,74:1 |
+| Nutrición (`#E67E22`) | 5,78:1 | 4,86:1 |
+| Blanco 70 % (meta activa, sobre tarjeta o explicación) | 8,0:1 a 8,8:1 | |
+| Meta apagada: etiqueta en blanco 70 % (antes blanco 24 %) | 7,91:1 (tarjeta) | 5,89:1 (antes 2,01:1) |
+
+**Diferencias con lo propuesto (para que Carlos las vea).**
+1. **El azul de Ejercicio también se aclaró.** La SPEC solo preveía el morado de Sueño, medido sobre la tarjeta. Sobre la píldora de estado (que suma 12 % del color del pilar) el azul quedaba en 4,35:1, por debajo de 4,5:1. Se aclaró con el mismo criterio (solo textos; `pillarColor` no cambia).
+2. **Fila "Actual → Elena".** Es un `Wrap` de piezas (Actual:, cifra, flecha, Elena:, cifra, ✓), no un `Text.rich`. Se descartó el `Text.rich` con espacios de no separación porque el salto después de la barra ("h/" y "noche") partía la unidad aunque la cifra cupiera entera en la línea siguiente. Efecto: con letra muy grande o pantalla angosta, "Actual:" puede quedar solo al final de una línea con su cifra en la siguiente. Nada se corta.
+3. **Fila del deslizador.** Es un `Wrap` con `spaceBetween`. Si el mínimo, "↺ Sugerencia de Elena" y el máximo no caben juntos, el máximo queda alineado a la izquierda de su línea, no pegado al extremo derecho.
+4. **Con la meta apagada** `AnimatedCrossFade` mide el deslizador oculto con ancho 0; las pruebas de cifras (CA-4) solo revisan lo que se ve.
+5. **Encabezado fuera de la barra fija (P8).** Se aplicó: el encabezado ya no queda fijo; se desplaza con la lista. A ×3,12 la pantalla desbordaba 12 px hacia abajo, así que el cambio era necesario.
+
+**Reservas.**
+- Las pruebas usan Roboto (la misma fuente local de SPEC-316); la app usa Inter y Space Grotesk. El ancho exacto en el iPhone puede cambiar unos píxeles; la fila se parte igual porque no depende del ancho de una fuente.
+- Hallazgo de SPEC-316 fuera de esta SPEC: `flutter test test/router/todas_las_pantallas_test.dart --plain-name "[S0] /login"` (o `"/goals/setup"`, que incluye `[S0]`) falla corrido solo, con "RenderFlex overflowed by 156 pixels" al abrir la pantalla de inicio de sesión. Pasa en la corrida completa del archivo. Parece que el primer caso de un proceso corre antes de que las fuentes locales estén listas. No es de Objetivos; queda anotado para SPEC-316.
+
+**Pendiente de Carlos (verificación manual, Protocolo punto 6).** No se pudo hacer desde este entorno. En el simulador (build de profile o release, iPhone de 390 pt y SE con Zoom de pantalla, con texto normal y con el tamaño más grande de accesibilidad): Perfil › Objetivos (leer cada tarjeta completa, activar y apagar, deslizador, "↺ Sugerencia de Elena", "¿Por qué este objetivo?", "Confirmar"); onboarding con una cuenta de prueba nueva hasta "Tus objetivos" y "FINALIZAR"; metas guardadas iguales en Perfil y en el panel de progreso. Falta también la revisión de qa-auditor (punto 8).
 
 ---
 
