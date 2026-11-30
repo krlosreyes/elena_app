@@ -6,3 +6,5 @@
 - 2026-11-30 (e355c2e, aviso 203): un texto de salud corregido en un lugar (check-in de 16 h) suele repetirse en otro (hito 203 "limpieza profunda"); al corregir uno, buscar la misma frase en todo lib/.
 - 2026-11-30 (SPEC-313, árbol de trabajo): una promesa como "tu primer ayuno será de 16 h" se revisa también en los caminos sin tope (empezar ahora, sueño), no solo donde hay tope.
 - La postura vigente del sitio sobre autofagia está en metamorfosis-web/src/data/plan14d.ts:147 ("no se sabe cuántas horas en personas"); ManualFase0.tsx y MetabolicPillars.astro no se usan en ninguna página.
+- 2026-11-30 (títulos YouTube): un título "X horas + estado" reintroduce umbrales fijos que la app ya quitó; contrastar con la etapa de la app y con la secuencia entre Shorts. "Usa"/"sigue baja" describen lo que ya pasa; "gasta"/"baja" sugieren que empieza a esa hora.
+- La app no es fuente limpia sobre autofagia: FastingPhase.displayName/description (fasting_status.dart:22,32,114) dicen "Autofagia… Tu cuerpo se repara" a las 24 h. Referencia válida: fasting_benefits.dart + plan14d.ts.
