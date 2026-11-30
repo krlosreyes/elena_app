@@ -170,3 +170,24 @@ Excepciones aprobadas por Carlos (28-nov-2026):
 P1 (SPEC-314): gesto de volver confirmado con prueba de widget (iOS + go_router) sobre el código
   del 91, no en simulador; en el 92 vuelve el botón atrás.
 ```
+
+### 1.0.1+93 (SPEC-316, 318, 321, 322) — SOLO TESTFLIGHT, NO SE ENVÍA
+
+```
+Build: 1.0.1+93   Fecha: 30-nov-2026   Rama/commit: fix/apple-1-4-1-fuentes, bump 9373649 (código en e355c2e)
+Último build enviado: 1.0.1+90 (498651e, en revisión)   Rango: 498651e..9373649
+SPECs: SPEC-314 (ya en el 92), SPEC-316, SPEC-318, SPEC-321, SPEC-322.
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3021 pruebas
+2. Prueba de todas las pantallas:    ☑ 267/267, kExcepciones vacía (Carlos, 30-nov). CA-14 sin red: confirmar.
+3. qa-auditor (veredicto, fecha):    ☑ 29-nov sobre a0b7ea4..e02660d: 316 y 322 con observaciones, 321 aprobada.
+                                       e355c2e (precarga de fuentes, solo test/) sin auditoría propia.
+   ciencia-coherencia (si aplica):   ☒ BLOQUEANTE 30-nov: aviso de 16 h (ID 203, notification_scheduler.dart:397)
+                                       "limpieza profunda" sin respaldo en humanos; corrección en SPEC-323 → build 94.
+4. validar.sh / release_ios.sh:      ☑ validar.sh --reglas VERDE sobre e355c2e (3021 pruebas, 69/69 reglas, Java 21).
+                                       release_ios.sh: bump 9373649, build/ios/ipa/elena_app.ipa 30-nov 10:26.
+5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+   Incluye: avisos sin límite (activar los 8, apagarlos, volver a fábrica), Perfil › Avisos sin "Máx.", Objetivos y onboarding "Tus objetivos".
+6. Crashlytics sin fatales nuevos:   ☐
+Decisión: el 93 se sube a TestFlight para el recorrido y NO se envía a revisión. Se envía el 94 con SPEC-323.
+Pendiente: dominio del texto legal de la app (metamorfosisreal.com parece aparcado; Carlos eligió metamorfosisvital.com.co, 30-nov).
+```
