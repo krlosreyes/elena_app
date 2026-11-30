@@ -303,6 +303,8 @@ Verificado el 29-nov-2026 en `fix/apple-1-4-1-fuentes`, con el arreglo de Objeti
 
 **Hallazgo (no cambia ningún resultado de arriba).** Corrido con `--plain-name` y con un caso `[S0]` como primer caso del proceso (por ejemplo `--plain-name "[S0] /login"`, o `"/goals/setup"` que incluye `[S0]`), el caso falla con "A RenderFlex overflowed by 156 pixels on the right" en la pantalla de inicio de sesión. En la corrida completa del archivo y con el filtro de un solo caso `[V]` o `[C]` (como en CA-12) no pasa. Parece una carrera de las fuentes locales en el primer caso del proceso. Hoy se evita corriendo el archivo entero; conviene revisarlo antes de que alguien use filtros por nombre con `[S0]`. Se le muestra a Carlos para decidir si abre un ajuste del montaje.
 
+**Corrección (30-nov-2026, aprobada por Carlos).** Causa confirmada: `google_fonts` carga la fuente de forma asíncrona la primera vez que un texto la pide, y el primer caso del proceso se medía con la fuente de respaldo de flutter_test, más ancha. `prepararEntornoDePrueba` ahora llama a `FuentesLocales.precargar()`, que pide todas las variantes de Inter y Space Grotesk y espera `GoogleFonts.pendingFonts()` en `setUpAll`. Verificado: `--plain-name "[S0] /login"` (1/1), `"/goals/setup"` (5/5) y `"[V] /profile/notificaciones"` (1/1) pasan corridos solos; con la llamada quitada vuelve el desborde de 156 px (mutación). Con esto CA-16 se cumple también con filtros por nombre.
+
 ## Registro de excepciones
 (Se llena al implementar, con la lista que apruebe Carlos. Vacío por defecto.)
 

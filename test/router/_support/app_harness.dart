@@ -183,6 +183,21 @@ class FuentesLocales {
       return messenger.delegate.send('flutter/assets', mensaje);
     });
   }
+
+  /// Registra de antemano todas las variantes de Inter y Space Grotesk.
+  ///
+  /// `google_fonts` carga cada fuente de forma asíncrona la primera vez que
+  /// un texto la pide. Sin esta precarga, el primer caso de cada proceso se
+  /// medía con la fuente de respaldo de flutter_test (más ancha) y daba un
+  /// falso desborde (p. ej. `[S0] /login` corrido solo). Se llama desde
+  /// `setUpAll`, que corre con tiempo real, antes de montar nada.
+  static Future<void> precargar() async {
+    for (final peso in FontWeight.values) {
+      GoogleFonts.inter(fontWeight: peso);
+      GoogleFonts.spaceGrotesk(fontWeight: peso);
+    }
+    await GoogleFonts.pendingFonts();
+  }
 }
 
 class _ManifiestoDeFuentes implements AssetManifest {
@@ -200,6 +215,7 @@ class _ManifiestoDeFuentes implements AssetManifest {
 Future<void> prepararEntornoDePrueba() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   FuentesLocales.instalar();
+  await FuentesLocales.precargar();
   await initializeDateFormatting('es');
   // Sin ruido del registro de la app: los fallos los detecta el detector.
   Logger.level = Level.off;
