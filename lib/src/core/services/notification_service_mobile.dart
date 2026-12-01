@@ -762,7 +762,7 @@ class NotificationService {
   }) async {
     if (kIsWeb || !_initialized) return;
     // Fix notificaciones (2026-10-30): todo aviso pasa por la política
-    // (máximo 3 al día). Si el ID no está permitido, además se cancela por
+    // (solo los 8 tipos activos). Si el ID no está permitido, además se cancela por
     // si quedó agendado como repetitivo por una versión anterior.
     if (!NotificationPolicy.allows(id)) {
       await _plugin.cancel(id: id);
@@ -828,7 +828,6 @@ class NotificationService {
     if (kIsWeb || !_initialized) return;
     final allowed = NotificationPolicy.allowedIdsFor(
       NotificationPolicy.enabled,
-      NotificationPolicy.maxPerDay,
     );
     for (final id in NotificationPolicy.purgeTargets(allowed)) {
       await _plugin.cancel(id: id);

@@ -1,0 +1,1 @@
+- [Pruebas de layout en Flutter](pruebas-de-layout-flutter.md) — trampas de RenderParagraph, AnimatedCrossFade, iconos y --plain-name

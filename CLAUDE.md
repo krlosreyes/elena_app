@@ -51,3 +51,4 @@ Agentes del equipo: `.claude/agents/` (fuente versionada en `docs/agentes/`).
 8. Las notas de .claude/agent-memory/ solo guardan aprendizajes sobre el código
    y el proceso. Nunca datos de usuarios, correos, claves ni cifras de salud de
    personas reales.
+9. Ningún build se compila para App Store sin pasar docs/RELEASE_CHECKLIST.md.

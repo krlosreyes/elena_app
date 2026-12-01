@@ -148,7 +148,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     if (!force && _lastProfile == user.profile) return;
     _lastProfile = user.profile;
     // Fix notificaciones (2026-10-30): cargar la configuración del usuario
-    // (tipos activos, límite diario) y limpiar del sistema operativo los
+    // (tipos activos) y limpiar del sistema operativo los
     // avisos que ya no están permitidos — incluidos los que dejaron
     // agendados versiones anteriores (hidratación cada 45 min, etc.).
     if (!_policyLoaded) {
@@ -199,12 +199,10 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
   }
 
   /// Fix notificaciones (2026-10-30): la pantalla de ajustes llama esto al
-  /// cambiar un interruptor o el límite diario. Guarda, purga y reprograma.
-  Future<void> applyPolicy({
-    required Set<NotificationKind> enabled,
-    required int maxPerDay,
-  }) async {
-    await NotificationPolicy.save(enabled: enabled, maxPerDay: maxPerDay);
+  /// cambiar un interruptor. Guarda, purga y reprograma. (SPEC-321: sin límite
+  /// diario.)
+  Future<void> applyPolicy({required Set<NotificationKind> enabled}) async {
+    await NotificationPolicy.save(enabled: enabled);
     _policyLoaded = true;
     final user = _ref.read(currentUserStreamProvider).valueOrNull;
     if (user == null) {

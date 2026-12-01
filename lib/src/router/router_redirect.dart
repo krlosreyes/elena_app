@@ -27,10 +27,13 @@ const String kOnboardingRoute = '/onboarding';
 ///   2. Auth state loading + location == splash → `null` (queda).
 ///   3. Auth resolved en /splash → destino correcto según account.
 ///   4. Auth resolved + sin account + ruta privada → `/login`.
-///   5. Auth resolved + account en ruta de auth → destino correcto.
-///   6. Auth resolved + needsOnboarding + no en /onboarding → `/onboarding`.
-///   7. Auth resolved + complete + en /onboarding → `/dashboard`.
-///   8. Default → `null` (no redirige).
+///   5. Auth resolved + `/legal/privacy` o `/legal/terms` → `null` en
+///      cualquier estado de cuenta (SPEC-318: se pueden leer siempre,
+///      también durante el onboarding).
+///   6. Auth resolved + account en ruta de auth → destino correcto.
+///   7. Auth resolved + needsOnboarding + no en /onboarding → `/onboarding`.
+///   8. Auth resolved + complete + en /onboarding → `/dashboard`.
+///   9. Default → `null` (no redirige).
 String? computeRedirect({
   required AsyncValue<AppAccount?> authState,
   required String location,
@@ -63,10 +66,13 @@ String? computeRedirect({
     return isPublic ? null : kLoginRoute;
   }
 
-  // Autenticado en ruta pública (auth) → llevar a destino. Las legales
-  // se excluyen porque debe poder leerlas el usuario autenticado desde
-  // Perfil → Legal (SPEC-117).
-  if (isPublic && !isLegalDoc) {
+  // SPEC-318 (y SPEC-117): las legales abren siempre con la sesión
+  // resuelta, también con cuenta nueva o perfil parcial, para poder
+  // leerlas desde el onboarding y desde Perfil → Legal.
+  if (isLegalDoc) return null;
+
+  // Autenticado en ruta pública (auth) → llevar a destino.
+  if (isPublic) {
     return account.isComplete ? kDashboardRoute : kOnboardingRoute;
   }
 
