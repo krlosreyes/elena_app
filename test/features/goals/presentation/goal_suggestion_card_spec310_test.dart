@@ -38,7 +38,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_tarjeta(_grasa(current: 55), (_) {}));
     expect(find.text('Obesidad'), findsOneWidget);
-    expect(find.text('Actual: 55%'), findsOneWidget);
+    expect(find.text('Actual:'), findsOneWidget);
+    expect(find.text('55%'), findsOneWidget);
     expect(find.text('20%'), findsOneWidget);
   });
 
@@ -57,9 +58,10 @@ void main() {
     ));
 
     expect(find.text('Repite tus medidas'), findsOneWidget);
-    expect(find.text('Actual: —'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget); // meta de Elena
-    expect(find.textContaining('Actual: 0'), findsNothing);
+    // SPEC-322 separa la etiqueta de la cifra: dos "—" (actual y meta).
+    expect(find.text('Actual:'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('0%'), findsNothing);
 
     // El interruptor no lo activa.
     await tester.tap(find.byType(AnimatedAlign).first);
@@ -81,7 +83,8 @@ void main() {
       cambios.add,
     ));
 
-    expect(find.text('Actual: —'), findsOneWidget);
+    expect(find.text('Actual:'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget); // solo el actual
     expect(find.text('18%'), findsOneWidget); // la meta no cambia
     expect(find.textContaining('Sugerencia de Elena'), findsNothing);
 

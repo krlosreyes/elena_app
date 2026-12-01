@@ -87,10 +87,10 @@ void main() {
           find.textContaining('Tu composición ya está en rango'), findsNothing);
       expect(find.text('Riesgo alto'), findsWidgets);
       // El peso actual es real; no hay "0 kg" ni meta de peso.
-      expect(find.text('Actual: 95.0 kg'), findsOneWidget);
+      expect(find.text('95.0 kg'), findsOneWidget);
       expect(find.text('0.0 kg'), findsNothing);
       expect(find.text('0 kg'), findsNothing);
-      expect(find.text('Actual: —'), findsWidgets); // el de grasa
+      expect(find.text('—'), findsWidgets); // el actual de grasa
     });
   }
 
