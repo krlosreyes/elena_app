@@ -370,11 +370,12 @@ class NotificationScheduler {
     try {
       await NotificationService.cancelFasting();
 
-      // SPEC-169 v1.1 (2026-06-04): 4 hitos con tono humano-cercano + cita.
-      // Hito 16h nuevo (autofagia inicial — Ohsumi 2016, Nobel de
-      // Fisiología o Medicina; corregido 23-jul-2026, antes decía
-      // "Levine 2017" por error); 24h queda como "reparación profunda"
-      // para evitar redundancia con 16h.
+      // SPEC-169 v1.1 (2026-06-04): 4 hitos con tono humano-cercano.
+      // SPEC-323 (1-dic-2026): el hito de 16 h ya no habla de autofagia ni
+      // de "limpieza profunda" (ciencia-coherencia, 30-nov: no hay respaldo
+      // en humanos de que empiece a esa hora). Dice solo que el cuerpo usa
+      // más grasa como energía, respaldado por
+      // ScientificSources.mattson2017 y ScientificSources.cahill1966.
       final DateTime m12h = fastingStart.add(const Duration(hours: 12));
       final DateTime m16h = fastingStart.add(const Duration(hours: 16));
       final DateTime m18h = fastingStart.add(const Duration(hours: 18));
@@ -394,9 +395,10 @@ class NotificationScheduler {
 
       await NotificationService.scheduleAt(
         id: NotificationIds.fasting16h,
-        title: '✨ 16 horas — Limpieza profunda',
-        body: 'Tu cuerpo entró en limpieza profunda gracias a lo de hoy. '
-            '¿Cómo te sientes?',
+        title: '⏳ 16 horas de ayuno',
+        body: 'Llegaste a 16 horas. A esta altura tu cuerpo usa más grasa '
+            'como energía. ¿Cómo te sientes? Si sientes mareo o temblor, '
+            'termina el ayuno.',
         scheduledTime: m16h,
         repeatsDaily: false,
         actionableMilestone: true,
