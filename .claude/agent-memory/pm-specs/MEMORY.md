@@ -1,0 +1,1 @@
+- [Formato de SPEC de Carlos](feedback_formato_specs.md) — estado BORRADOR con decisiones fechadas, tabla de apariciones, máx. 3 preguntas con default
