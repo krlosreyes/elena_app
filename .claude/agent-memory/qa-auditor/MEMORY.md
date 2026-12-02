@@ -12,3 +12,6 @@
 - 2026-11-29 (da9dc4d, SPEC-322): las pruebas de una funcionalidad no deben importar el soporte de otra (goal_suggestion_card_test.dart usa router/_support/app_harness.dart); si ese soporte se mueve, se rompen ambas.
 - (2-dic-2026, merge 1.0.1 en spec-310) Para auditar un merge, comparar el blob de cada archivo contra los dos padres (`git rev-parse <padre>:<ruta>`); los que no coinciden con ninguno son los únicos resueltos a mano.
 - (2-dic-2026) Si una SPEC de maquetación separa etiqueta y cifra ("Actual:" y "—"), las pruebas de otra SPEC que buscaban el texto junto deben contar cifras con `findsNWidgets(n)`; `findsWidgets` pierde a qué campo pertenece cada una.
+- (2-dic-2026, SPEC-323/324) Para comprobar que una prueba nueva falla sin el cambio sin tocar la rama: `git archive <base>` a un directorio temporal y superponer los `test/` nuevos; da rojo real sin mutar archivos.
+- (2-dic-2026) Una caracterización con fixture JSON se valida regenerándola desde el commit base; así se confirma que es copia fiel y no reescritura.
+- (2-dic-2026) El bump del número de build lo hace scripts/release_ios.sh; que pubspec siga en el build anterior antes de compilar no es un hallazgo.
