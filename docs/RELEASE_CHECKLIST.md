@@ -202,7 +202,7 @@ SPECs: SPEC-314, 316, 318, 321, 322 (ya en el 93) + SPEC-323, SPEC-324 (aprobada
 2. Prueba de todas las pantallas:    ☑ en verde dentro de la corrida completa
 3. qa-auditor (veredicto, fecha):    ☑ APROBADO CON OBSERVACIONES 2-dic sobre 498651e..5567066 (sin bloqueantes)
    ciencia-coherencia (si aplica):   ☑ COHERENTE 2-dic sobre aec9349 (aviso 203). Levanta el bloqueante del 93.
-4. validar.sh / release_ios.sh:      ☐
+4. validar.sh / release_ios.sh:      ☑ release_ios.sh: bump 32d2ef0, build/ios/ipa/elena_app.ipa 2-dic 08:33, push hecho. Subido con Transporter.
 5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
    Incluye: aviso de 16 h contraído con texto grande, ¿se corta "Si sientes mareo o temblor…"? (P3 de SPEC-323)
    y Perfil › Política de privacidad y Términos con el correo y dominio nuevos.
