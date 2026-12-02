@@ -8,3 +8,7 @@
 - La postura vigente del sitio sobre autofagia está en metamorfosis-web/src/data/plan14d.ts:147 ("no se sabe cuántas horas en personas"); ManualFase0.tsx y MetabolicPillars.astro no se usan en ninguna página.
 - 2026-11-30 (títulos YouTube): un título "X horas + estado" reintroduce umbrales fijos que la app ya quitó; contrastar con la etapa de la app y con la secuencia entre Shorts. "Usa"/"sigue baja" describen lo que ya pasa; "gasta"/"baja" sugieren que empieza a esa hora.
 - La app no es fuente limpia sobre autofagia: FastingPhase.displayName/description (fasting_status.dart:22,32,114) dicen "Autofagia… Tu cuerpo se repara" a las 24 h. Referencia válida: fasting_benefits.dart + plan14d.ts.
+- (2-dic-2026, SPEC-323) Una prueba de "no adelantar fases" basada solo en nombres de FastingPhase no detecta sinónimos ("limpieza profunda", "reparación"); el barrido literal es lo que protege.
+- (2-dic-2026) Los textos de check-in existen dos veces (scheduleCheckInMilestones y PredictiveTriggerEngine); las pruebas de coherencia deben cubrir ambas copias.
+- (2-dic-2026) Al cambiar el motivo de un hito, buscar sus comentarios también en notification_service_mobile.dart y notification_service_web.dart.
+- (2-dic-2026) Pendiente para la SPEC de 24 h: check-ins de 12 h y 16 h hablan de cetosis antes de fatBurning (18 h); aviso 202 presupone "limpieza"; señal de alarma del aviso 203 ("mareo o temblor") vs resto de la app ("mareo, temblor o palpitaciones").

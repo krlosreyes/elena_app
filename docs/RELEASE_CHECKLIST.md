@@ -191,3 +191,25 @@ SPECs: SPEC-314 (ya en el 92), SPEC-316, SPEC-318, SPEC-321, SPEC-322.
 Decisión: el 93 se sube a TestFlight para el recorrido y NO se envía a revisión. Se envía el 94 con SPEC-323.
 Pendiente: dominio del texto legal de la app (metamorfosisreal.com parece aparcado; Carlos eligió metamorfosisvital.com.co, 30-nov).
 ```
+
+### 1.0.1+94 (SPEC-323, SPEC-324) — el que se envía a revisión
+
+```
+Build: 1.0.1+94   Fecha: 2-dic-2026   Rama/commit: fix/apple-1-4-1-fuentes (bump lo crea release_ios.sh)
+Último build enviado: 1.0.1+90 (498651e, en revisión)   Rango: 498651e..HEAD
+SPECs: SPEC-314, 316, 318, 321, 322 (ya en el 93) + SPEC-323, SPEC-324 (aprobadas 1-dic).
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3050 pruebas
+2. Prueba de todas las pantallas:    ☑ en verde dentro de la corrida completa
+3. qa-auditor (veredicto, fecha):    ☑ APROBADO CON OBSERVACIONES 2-dic sobre 498651e..5567066 (sin bloqueantes)
+   ciencia-coherencia (si aplica):   ☑ COHERENTE 2-dic sobre aec9349 (aviso 203). Levanta el bloqueante del 93.
+4. validar.sh / release_ios.sh:      ☐
+5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+   Incluye: aviso de 16 h contraído con texto grande, ¿se corta "Si sientes mareo o temblor…"? (P3 de SPEC-323)
+   y Perfil › Política de privacidad y Términos con el correo y dominio nuevos.
+6. Crashlytics sin fatales nuevos:   ☐
+Manual de Carlos antes de enviar (SPEC-324):
+  ☐ https://metamorfosisvital.com.co/elenaapp/privacidad abre → pegarla en App Store Connect (privacidad); revisar URL de soporte y correos de la ficha.
+  ☐ metamorfosisvitaloficial@gmail.com recibe correo.
+  ☐ firebase deploy --only hosting (public/privacy.html).
+Riesgo aceptado (P1 de SPEC-323): quien esté en ayuno al actualizar con el aviso de 16 h activo puede recibirlo una vez con el texto viejo.
+```
