@@ -10,3 +10,5 @@
 - 2026-11-29 (d8fbc5c, SPEC-316): una prueba de widget con GoogleFonts que no espera la carga de la fuente da un falso fallo en el primer caso del proceso (fuente de respaldo más ancha). Antes de recomendar un comando con --plain-name, correrlo solo.
 - 2026-11-29 (09f6f17, SPEC-322): los registros de verificación deben probar los comandos exactos que se le entregan a Carlos.
 - 2026-11-29 (da9dc4d, SPEC-322): las pruebas de una funcionalidad no deben importar el soporte de otra (goal_suggestion_card_test.dart usa router/_support/app_harness.dart); si ese soporte se mueve, se rompen ambas.
+- (2-dic-2026, merge 1.0.1 en spec-310) Para auditar un merge, comparar el blob de cada archivo contra los dos padres (`git rev-parse <padre>:<ruta>`); los que no coinciden con ninguno son los únicos resueltos a mano.
+- (2-dic-2026) Si una SPEC de maquetación separa etiqueta y cifra ("Actual:" y "—"), las pruebas de otra SPEC que buscaban el texto junto deben contar cifras con `findsNWidgets(n)`; `findsWidgets` pierde a qué campo pertenece cada una.
