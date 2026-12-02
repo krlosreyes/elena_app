@@ -10,7 +10,7 @@
 // Esto reemplaza la asunción anterior — que cualquier credencial válida
 // de Firebase Auth implicaba un doc `users/{uid}` con shape estricto de
 // UserModel — y desbloquea el flujo de usuarios provenientes de
-// metamorfosisreal.com cuya BD ya está unificada a nivel Firebase Auth
+// metamorfosisvital.com.co cuya BD ya está unificada a nivel Firebase Auth
 // pero NO a nivel de shape del perfil app.
 //
 // rawProfile preserva el shape original del documento Firestore para

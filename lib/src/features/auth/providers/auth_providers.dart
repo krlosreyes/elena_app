@@ -2,7 +2,7 @@
 //
 // authStateProvider pasa de StreamProvider<UserModel?> a
 // StreamProvider<AppAccount?>. Es el cambio que destraba a los
-// usuarios provenientes de metamorfosisreal.com con shape de doc
+// usuarios provenientes de metamorfosisvital.com.co con shape de doc
 // distinto al UserModel estricto.
 //
 // Consumidores que migraron en este mismo commit:

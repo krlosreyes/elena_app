@@ -5,7 +5,7 @@
 //   2. Registrar un nuevo sitio con tipo "reCAPTCHA v3".
 //   3. Agregar los dominios:
 //      - localhost (desarrollo local)
-//      - metamorfosisreal.com (producción)
+//      - metamorfosisvital.com.co (producción)
 //      - elena-app-2026-v1.firebaseapp.com (firebase hosting)
 //      - elena-app-2026-v1.web.app (firebase hosting alterno)
 //   4. Copiar la Site Key.

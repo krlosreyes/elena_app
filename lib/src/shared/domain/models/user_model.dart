@@ -9,7 +9,7 @@ part 'user_model.g.dart';
 class UserModel with _$UserModel {
   // SPEC-73 NOTA: UserModel mantiene su shape estricto.
   //
-  // Para usuarios provenientes del ecosistema metamorfosisreal.com cuyo
+  // Para usuarios provenientes del ecosistema metamorfosisvital.com.co cuyo
   // documento en Firestore tiene shape distinto, el AuthRepository NO
   // intenta deserializar a UserModel. En su lugar, devuelve un
   // `AppAccount` con `rawProfile: Map<String, dynamic>` y

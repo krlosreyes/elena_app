@@ -10,8 +10,8 @@
 // y `terms_of_service_screen.dart`). Cambios al texto pasan por aquí —
 // nunca hardcoded en widgets.
 
-const int kPrivacyPolicyVersion = 3;
-const int kTermsOfServiceVersion = 1;
+const int kPrivacyPolicyVersion = 4;
+const int kTermsOfServiceVersion = 2;
 
 class LegalSection {
   final String title;
@@ -57,7 +57,7 @@ const List<LegalSection> kPrivacyPolicySections = [
         'sobre los 5 pilares (ayuno, ejercicio, nutrición, sueño, '
         'hidratación).\n\n'
         'Para sincronizar tu cuenta entre la app móvil y el sitio web '
-        'Metamorfosis Real (https://metamorfosisreal.com), ambos parte '
+        'Metamorfosis Real (https://metamorfosisvital.com.co/), ambos parte '
         'del mismo ecosistema de salud metabólica.\n\n'
         'Para mejorar nuestros algoritmos. Los datos agregados y '
         'anonimizados pueden usarse para refinar las fórmulas del IMR. '
@@ -108,7 +108,7 @@ const List<LegalSection> kPrivacyPolicySections = [
         'Portabilidad: contáctanos para exportar tus datos en formato '
         'JSON.\n\n'
         'Para ejercer estos derechos o reportar un problema con tus '
-        'datos: contacto@metamorfosisreal.com.',
+        'datos: metamorfosisvitaloficial@gmail.com.',
   ),
   LegalSection(
     title: 'Datos de la app Salud',
@@ -169,10 +169,8 @@ const List<LegalSection> kPrivacyPolicySections = [
     body: 'Si modificamos esta política sustancialmente, te lo notificaremos '
         'la próxima vez que abras la app. Tu uso continuado constituye '
         'aceptación de la versión actual.\n\n'
-        'Versión actual: 3. Última actualización: noviembre 2026 (se '
-        'agregaron la sección "Datos de la app Salud", el ingreso con '
-        'Apple y Google, las estadísticas de uso y la nueva ruta para '
-        'eliminar la cuenta).',
+        'Versión actual: 4. Última actualización: diciembre 2026 (se '
+        'actualizaron el sitio web y el correo de contacto).',
   ),
 ];
 
@@ -207,7 +205,7 @@ const List<LegalSection> kTermsOfServiceSections = [
         'Debes proporcionar información veraz en tu perfil. Datos '
         'falsos producen recomendaciones inválidas.\n\n'
         'Si detectas uso no autorizado, escríbenos inmediatamente a '
-        'contacto@metamorfosisreal.com.',
+        'metamorfosisvitaloficial@gmail.com.',
   ),
   LegalSection(
     title: 'Conducta aceptable',
@@ -234,7 +232,8 @@ const List<LegalSection> kTermsOfServiceSections = [
     body: 'Podemos actualizar estos términos. Las versiones materiales se '
         'notificarán al abrir la app. Tu uso continuado tras la '
         'actualización constituye aceptación.\n\n'
-        'Versión actual: 1. Última actualización: mayo 2026.',
+        'Versión actual: 2. Última actualización: diciembre 2026 (se '
+        'actualizaron el sitio web y el correo de contacto).',
   ),
   LegalSection(
     title: 'Ley aplicable',

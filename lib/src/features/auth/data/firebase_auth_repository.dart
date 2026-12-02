@@ -4,7 +4,7 @@
 // - `signInWithEmail` retorna AppAccount y NUNCA lanza por ausencia de
 //   perfil. La asunción anterior de que un sign-in válido implicaba un
 //   doc `users/{uid}` con shape estricto rompía el flujo de usuarios
-//   provenientes de metamorfosisreal.com (BD compartida, mismo
+//   provenientes de metamorfosisvital.com.co (BD compartida, mismo
 //   proyecto Firebase, distinto shape de perfil).
 // - `authStateChanges` emite AppAccount no-nulo para cualquier usuario
 //   autenticado. El null queda reservado a "no autenticado".

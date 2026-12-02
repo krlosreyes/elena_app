@@ -87,7 +87,7 @@ class OnboardingController extends StateNotifier<AsyncValue<void>> {
       // el cierre del onboarding por un side-effect de denormalización.
       //
       // SPEC-85 fix: si el sitio web ya escribió `imr.current` (caso
-      // de usuario que se registró primero en metamorfosisreal.com),
+      // de usuario que se registró primero en metamorfosisvital.com.co),
       // NO pisamos su valor con un baseline parcial. El cálculo
       // completo del sitio es preferible al baseline solo-estructura
       // de la app. Cuando la app tenga data behavioral real, el
