@@ -15,6 +15,7 @@ import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/billing/application/billing_providers.dart';
 import 'package:elena_app/src/features/billing/application/feature_gate.dart';
 import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
+import 'package:elena_app/src/features/home_widget/application/widget_install_providers.dart';
 import 'package:elena_app/src/features/onboarding/presentation/app_tour_overlay.dart';
 import 'package:elena_app/src/features/coaching/application/coaching_action_router.dart';
 import 'package:elena_app/src/core/services/daily_reset_service.dart';
@@ -49,6 +50,9 @@ class _ElenaAppState extends ConsumerState<ElenaApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // SPEC-326: al abrir la app se pregunta a iOS qué widgets de Elena hay
+    // puestos (crea el provider).
+    ref.read(installedWidgetsProvider);
     // SPEC-222: cold start — chequear si la app se abrió al tocar una
     // notificación. Si hay payload, guardarlo para flush cuando el
     // widget tree tenga BuildContext + GoRouter montado.
@@ -104,6 +108,10 @@ class _ElenaAppState extends ConsumerState<ElenaApp>
       ref.read(homeWidgetSyncProvider).onPaused();
     }
     if (state == AppLifecycleState.resumed) {
+      // SPEC-326: al volver a primer plano se pregunta a iOS qué widgets de
+      // Elena hay puestos (la fila de Perfil aparece o desaparece según eso).
+      ref.read(installedWidgetsProvider.notifier).refresh();
+
       // SPEC-222: flush pending notification deeplink al volver a foreground.
       final navContext = rootNavigatorKey.currentContext;
       if (navContext != null && NotificationRouter.hasPending) {

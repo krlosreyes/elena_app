@@ -107,6 +107,7 @@ Lista generada desde `lib/src/router/app_router.dart`. Las rutas que solo rediri
 - [ ] `/profile/protocolo` — Protocolo de ayuno
 - [ ] `/profile/objetivos` — Objetivos
 - [ ] `/profile/ejercicio` — Hábitos de ejercicio
+- [ ] `/profile/widget-guia` — Pon a Elena en tu pantalla (solo iOS 16 o posterior; se abre desde la fila de Perfil › Ajustes)
 - [ ] `/profile/disclaimer` — Aviso de salud
 - [ ] `/legal/privacy` — Política de privacidad
 - [ ] `/legal/terms` — Términos de uso

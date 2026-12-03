@@ -65,6 +65,7 @@ import 'package:elena_app/src/features/challenges/presentation/challenge_detail_
 import 'package:elena_app/src/features/science/presentation/scientific_sources_screen.dart';
 import 'package:elena_app/src/core/config/feature_flags.dart';
 import 'package:elena_app/src/features/home_widget/domain/widget_deep_link.dart';
+import 'package:elena_app/src/features/home_widget/presentation/widget_guide_screen.dart';
 
 /// SPEC-222: llave global del navigator raíz para deeplink routing
 /// desde notificaciones (cold start + foreground).
@@ -370,6 +371,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/profile/ejercicio',
         name: 'profile-ejercicio',
         builder: (context, state) => const ExerciseHabitsDetailScreen(),
+      ),
+      // SPEC-326: guía "Pon a Elena en tu pantalla". Solo la abre la fila de
+      // Perfil › Ajustes (CA-27).
+      GoRoute(
+        path: kWidgetGuideRoute,
+        name: 'profile-widget-guia',
+        builder: (context, state) => const WidgetGuideScreen(),
       ),
       // SPEC-77: pantallas legales (privacy + terms).
       GoRoute(

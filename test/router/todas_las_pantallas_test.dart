@@ -106,6 +106,7 @@ const Map<String, Clase> kClasificacion = {
   '/profile/protocolo': Clase.privada,
   '/profile/objetivos': Clase.privada,
   '/profile/ejercicio': Clase.privada,
+  '/profile/widget-guia': Clase.privada, // SPEC-326
   '/legal/privacy': Clase.legal,
   '/legal/terms': Clase.legal,
   '/open': Clase.soloRedirige,
@@ -328,7 +329,7 @@ void main() {
         reason: 'Clasificadas en la prueba pero el router ya no las tiene: '
             '$sobrantes',
       );
-      expect(r.paths.length, 44);
+      expect(r.paths.length, 45);
     });
 
     testWidgets('CA-3: coincide con la sección 5 de la checklist',

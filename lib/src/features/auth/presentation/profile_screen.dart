@@ -34,6 +34,8 @@ import 'package:elena_app/src/features/auth/presentation/widgets/ritmos_entry_ca
 import 'package:elena_app/src/features/nutrition/presentation/widgets/alimentacion_minuta_entry_card.dart';
 import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/badges/presentation/widgets/badges_entry_card.dart';
+import 'package:elena_app/src/features/home_widget/application/widget_install_providers.dart';
+import 'package:elena_app/src/features/home_widget/presentation/widget_profile_rows.dart';
 import 'package:elena_app/src/features/profile/application/biometric_lock_provider.dart';
 import 'package:elena_app/src/features/progress/application/progress_notifier.dart';
 import 'package:elena_app/src/features/progress/presentation/biometric_checkin_sheet.dart';
@@ -86,6 +88,9 @@ class _ProfileBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final displayedImr = ref.watch(displayedImrProvider);
+    // SPEC-326: filas del widget del iPhone (solo iOS 16 o posterior).
+    final showWidgetRow = ref.watch(showWidgetRowProvider);
+    final supportsWidgets = ref.watch(supportsWidgetsProvider);
 
     DisplayedImr badgeImr = displayedImr;
     bool showLongitudinalDisclaimer = false;
@@ -105,6 +110,8 @@ class _ProfileBody extends ConsumerWidget {
       key: const PageStorageKey<String>('perfil_scroll'),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
+        // SPEC-326: al abrir Perfil se pregunta a iOS qué widgets hay puestos.
+        const WidgetRefreshOnOpen(),
         const PageHero(title: 'Perfil'),
         const SizedBox(height: 16),
         _IdentityHero(user: user, imr: badgeImr),
@@ -158,6 +165,12 @@ class _ProfileBody extends ConsumerWidget {
               title: 'Fuentes científicas',
               onTap: () => context.push('/profile/fuentes'),
             ),
+            // SPEC-326: widget del iPhone. La fila solo se ve en iOS 16 o
+            // posterior y mientras no haya un widget de Elena puesto; el
+            // ajuste de ocultar, en iOS 16 o posterior. En iOS 15 ninguno
+            // ocupa espacio.
+            if (showWidgetRow) const WidgetGuideRow(),
+            if (supportsWidgets) const HideOnLockTile(),
             ProfileRow(
               icon: Icons.help_outline_rounded,
               title: 'Ayuda y legal',
