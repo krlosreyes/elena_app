@@ -104,12 +104,14 @@ Future<void> _bootstrap() async {
   final modoEmulador = await conectarFirebase(
     modoPosible: kModoEmuladorPosible,
     esSimulador: kModoEmuladorPosible && esSimuladorIos(),
-    inicializar: (projectId) => Firebase.initializeApp(
-      options: projectId == null
-          ? DefaultFirebaseOptions.currentPlatform
-          : DefaultFirebaseOptions.currentPlatform
-              .copyWith(projectId: projectId),
-    ),
+    // En modo local NO se pasan opciones de Dart: iOS ya configuró la app
+    // por defecto con el GoogleService-Info.plist de demostración que la fase
+    // "Plist del modo de prueba" puso en el .app (R4). Pasar las opciones
+    // reales aquí chocaría con ella (`core/duplicate-app`).
+    inicializar: (projectId) => projectId == null
+        ? Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform)
+        : Firebase.initializeApp(),
     projectIdActual: () => Firebase.app().options.projectId,
     // SPEC-206 (offline-first): persistencia local explícita. En móvil ya
     // viene ON por defecto, pero la fijamos para no depender del default y

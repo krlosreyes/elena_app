@@ -45,4 +45,12 @@ void main() {
     final codigo = File('lib/main.dart').readAsStringSync();
     expect(codigo, contains('DefaultFirebaseOptions.currentPlatform'));
   });
+
+  test(
+      'en modo local no se pasan las opciones reales a initializeApp '
+      '(R4: chocan con el plist de demostración del .app)', () {
+    final codigo = File('lib/main.dart').readAsStringSync();
+    expect(codigo, isNot(contains('copyWith(projectId')));
+    expect(codigo, contains(': Firebase.initializeApp(),'));
+  });
 }
