@@ -35,6 +35,18 @@
 				<string>com.googleusercontent.apps.193971045461-0hvc1bbv5oberogi4pi4jm8elirpquel</string>
 			</array>
 		</dict>
+		<!-- SPEC-326: el widget del iPhone abre la app con elena://hoy?src=widget&kind=…
+		     (lo atiende AppDelegate; no toca el esquema de Google de arriba). -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.metamorfosis.elena.widget</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>elena</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>

@@ -11,6 +11,15 @@ enum WidgetKind {
   const WidgetKind(this.analytics);
   final String analytics;
 
+  /// Del valor de Analytics (`lock_rect`, …) al tipo. Null si no está en la
+  /// lista cerrada.
+  static WidgetKind? fromAnalytics(Object? value) {
+    for (final k in values) {
+      if (k.analytics == value) return k;
+    }
+    return null;
+  }
+
   /// Traduce la familia de WidgetKit (`accessoryRectangular`, …) que informa
   /// iOS. Null si no es una de las tres de Elena.
   static WidgetKind? fromFamily(Object? family) => switch (family) {

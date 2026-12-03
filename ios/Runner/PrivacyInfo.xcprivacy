@@ -125,6 +125,8 @@
 			<array>
 				<!-- CA92.1: acceso a UserDefaults propio de la app -->
 				<string>CA92.1</string>
+				<!-- 1C8F.1 (SPEC-326): compartir el resumen del widget por el App Group de la misma app -->
+				<string>1C8F.1</string>
 			</array>
 		</dict>
 

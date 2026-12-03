@@ -64,6 +64,7 @@ import 'package:elena_app/src/features/challenges/presentation/challenges_screen
 import 'package:elena_app/src/features/challenges/presentation/challenge_detail_screen.dart';
 import 'package:elena_app/src/features/science/presentation/scientific_sources_screen.dart';
 import 'package:elena_app/src/core/config/feature_flags.dart';
+import 'package:elena_app/src/features/home_widget/domain/widget_deep_link.dart';
 
 /// SPEC-222: llave global del navigator raíz para deeplink routing
 /// desde notificaciones (cold start + foreground).
@@ -107,10 +108,26 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     // El authState se LEE en cada evaluación del redirect, no se captura
     // en el closure. Así el router es estable y el redirect siempre ve el
     // estado vigente (I-02).
-    redirect: (context, state) => computeRedirect(
-      authState: ref.read(authStateProvider),
-      location: state.matchedLocation,
-    ),
+    redirect: (context, state) {
+      final authState = ref.read(authStateProvider);
+      // SPEC-326: tocar el widget del iPhone abre `elena://hoy?src=widget…`.
+      // Siempre lleva a Hoy. El destino se resuelve aquí mismo con las
+      // reglas de siempre (`computeRedirect`): sin sesión va al ingreso, sin
+      // perfil completo al onboarding y con la sesión cargando al splash.
+      // go_router no vuelve a evaluar este redirect sobre el destino, así
+      // que sin esto una persona sin sesión vería Hoy.
+      if (parseWidgetOpen(state.uri) != null) {
+        return computeRedirect(
+              authState: authState,
+              location: kWidgetOpenTarget,
+            ) ??
+            kWidgetOpenTarget;
+      }
+      return computeRedirect(
+        authState: authState,
+        location: state.matchedLocation,
+      );
+    },
     routes: [
       // SPEC-146: ruta inicial mientras Firebase Auth hidrata la sesión.
       // El redirect navega desde aquí al destino correcto cuando el

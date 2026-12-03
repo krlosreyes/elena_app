@@ -140,6 +140,9 @@ class Caso {
   String get nombre => '[${estado.etiqueta}] $ruta';
 }
 
+/// SPEC-326: la URL con la que el widget del iPhone abre la app.
+const String kRutaDelWidget = 'elena://hoy?src=widget&kind=lock_rect';
+
 const String kClaveSplashCargando = 'S0 /splash (sesión cargando)';
 
 /// Rutas que existen solo como redirección, con su destino por estado.
@@ -176,6 +179,7 @@ List<Caso> _casosDe(EstadoPrueba estado) {
       c('/open/welcome', '/dashboard'),
       c('/retos', '/analysis'),
       c('/retos/$kCodigoDeReto', '/analysis'),
+      c(kRutaDelWidget, '/dashboard'), // SPEC-326 CA-11
     ]);
     return casos;
   }
@@ -186,6 +190,7 @@ List<Caso> _casosDe(EstadoPrueba estado) {
       c('/splash', '/login'),
       c('/onboarding', '/login'),
       for (final r in [...privadas, ...pilares, ...redirigen]) c(r, '/login'),
+      c(kRutaDelWidget, '/login'), // SPEC-326 CA-11: sin sesión, el ingreso
     ]);
     return casos;
   }
@@ -197,6 +202,7 @@ List<Caso> _casosDe(EstadoPrueba estado) {
     c('/onboarding', '/onboarding'),
     for (final r in [...privadas, ...pilares, ...redirigen])
       c(r, '/onboarding'),
+    c(kRutaDelWidget, '/onboarding'), // SPEC-326 CA-11
   ]);
   return casos;
 }

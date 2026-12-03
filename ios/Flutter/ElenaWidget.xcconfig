@@ -1,0 +1,5 @@
+// SPEC-326: la extensión del widget no usa CocoaPods, así que no hereda los
+// xcconfig de Pods-ElenaApp (traerían banderas de enlace de Firebase y demás).
+// Solo necesita FLUTTER_BUILD_NAME y FLUTTER_BUILD_NUMBER para que su versión
+// coincida con la de la app (App Store lo exige).
+#include "Generated.xcconfig"

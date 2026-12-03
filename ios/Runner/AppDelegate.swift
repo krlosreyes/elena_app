@@ -10,6 +10,9 @@ import flutter_local_notifications
   // como propiedad para que ARC no lo libere.
   private var healthObserver: HealthKitObserver?
 
+  // SPEC-326: canal del widget del iPhone (App Group + WidgetCenter).
+  private let homeWidget = HomeWidgetChannel()
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -72,6 +75,14 @@ import flutter_local_notifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // SPEC-326: canal del widget. Se registra aparte del de HealthKit para
+    // que un fallo en uno no afecte al otro.
+    if let widgetRegistrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "ElenaHomeWidget")
+    {
+      homeWidget.attach(messenger: widgetRegistrar.messenger())
+    }
 
     // 2026-11-04: canal de los observers de HealthKit. Antes se creaba con
     // `window?.rootViewController`, que es nil con FlutterSceneDelegate →
