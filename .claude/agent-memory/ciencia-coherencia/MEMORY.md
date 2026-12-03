@@ -18,3 +18,5 @@
 - (3-dic-2026, SPEC-317) Antes de citar una fuente, revisar qué estudió: Corley 2018 es 5:2 (no ayuno por horas); Lowe 2020 muestra pérdida de masa magra con 16:8; Anton 2019 son 10 mayores con sobrepeso, 4 semanas; Pavlou 2023 es PMID 37889487 (solo DM2, supervisión real con CGM). Renal: no hay RCT; Grajower 2019 (opinión) basta como precaución; Lao 2023 es piloto 16:8 con supervisión estricta.
 - (3-dic-2026) Motivos en tarjetas bloqueadas: nunca "antes de ayunar más horas, habla con tu médico" si nada lo desbloquea (M1, M2, E2 y motivo de medicada).
 - (3-dic-2026) Una SPEC en una rama debe revisar hotfix paralelos que tocan los mismos archivos (SPEC-325 vs SPEC-317: "14/10" vs "14:10").
+- (3-dic-2026, SPEC-317) Al usar la "supervisión" de un ensayo como referencia para una casilla autodeclarada, leer los Methods: en Pavlou 2023 el monitor continuo fue solo en periodos de 10 días (glucometría diaria y llamadas semanales el resto).
+- (3-dic-2026) Las frases históricas en "Decisiones" (ideas de Carlos, notas viejas) también se revisan contra "no insinuar desbloqueo": quien implementa puede copiarlas.
