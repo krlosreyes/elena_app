@@ -167,18 +167,47 @@ List<String> pathologiesFromDisclaimer(Set<String> flagsMarcados) {
   return reconocidos.isEmpty ? const [kSinPatologias] : reconocidos;
 }
 
+/// Marcas del paso 0 ("Antes de comenzar") presentes en [pathologies], en
+/// el orden en que están en la lista. Se reconocen por su texto.
+List<String> marcasDelPaso0(List<String> pathologies) {
+  final flags = kHealthDisclaimerConditions.map((c) => c.pathologyFlag).toSet();
+  return pathologies.where(flags.contains).toList();
+}
+
+/// SPEC-327: texto bajo "Ninguna" en "Diagnósticos" cuando hay marcas del
+/// paso 0. Revisado por ciencia-coherencia; para cambiarlo basta editar
+/// estas dos constantes.
+const String kNingunaConservaPaso0 =
+    'Esto no quita lo que marcaste en «Antes de comenzar».';
+const String kNingunaConservaPaso0ConAyuno =
+    'Esto no quita lo que marcaste en «Antes de comenzar». '
+    'Eso sigue limitando tu ayuno.';
+
+/// Texto que va bajo "Ninguna", o `null` si no hay marcas del paso 0.
+/// La variante la decide `FastingEligibility.efectoSobreElAyuno`.
+String? textoNingunaConservaPaso0(List<String> pathologies) {
+  final marcas = marcasDelPaso0(pathologies);
+  if (marcas.isEmpty) return null;
+  final limitaAyuno =
+      marcas.any((m) => FastingEligibility.efectoSobreElAyuno(m) != null);
+  return limitaAyuno ? kNingunaConservaPaso0ConAyuno : kNingunaConservaPaso0;
+}
+
 /// SPEC-327: lista de `pathologies` tras tocar una opción del selector
 /// "Diagnósticos" del onboarding. Pura: no lee la hora ni el estado de la
 /// pantalla.
 ///
-/// (Caracterización, aún sin el arreglo de SPEC-327.) Reproduce la regla
-/// que vivía en `onChanged` de `_showMultiSelectPathologies`.
+/// "Ninguna" quita solo las opciones propias de "Diagnósticos" y conserva
+/// las marcas del paso 0 (nunca se guardan juntas "Ninguna" y una marca).
 List<String> pathologiesTrasDiagnostico({
   required List<String> actual,
   required String opcion,
   required bool marcada,
 }) {
-  if (opcion == kSinPatologias) return [kSinPatologias];
+  if (opcion == kSinPatologias) {
+    final conservadas = marcasDelPaso0(actual);
+    return conservadas.isEmpty ? [kSinPatologias] : conservadas;
+  }
   final lista = List<String>.of(actual)..remove(kSinPatologias);
   marcada ? lista.add(opcion) : lista.remove(opcion);
   return lista.isEmpty ? [kSinPatologias] : lista;

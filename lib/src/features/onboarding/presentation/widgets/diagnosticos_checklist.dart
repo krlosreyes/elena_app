@@ -1,3 +1,4 @@
+import 'package:elena_app/src/features/auth/domain/health_disclaimer.dart';
 import 'package:flutter/material.dart';
 
 /// SPEC-327: lista de casillas del diálogo "Diagnósticos" del onboarding,
@@ -19,6 +20,8 @@ class DiagnosticosChecklist extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorTexto = isDark ? Colors.white : const Color(0xFF0F172A);
+    final avisoNinguna = textoNingunaConservaPaso0(selected);
     return ListView(
       shrinkWrap: true,
       children: options
@@ -26,6 +29,12 @@ class DiagnosticosChecklist extends StatelessWidget {
               title: Text(p,
                   style: TextStyle(
                       color: isDark ? Colors.white : const Color(0xFF0F172A))),
+              // SPEC-327: bajo "Ninguna", aviso de que lo del paso 0 se
+              // mantiene. Tamaño y color fijados a mano (≥ 14 pt, sin gris).
+              subtitle: p == kSinPatologias && avisoNinguna != null
+                  ? Text(avisoNinguna,
+                      style: TextStyle(fontSize: 15, color: colorTexto))
+                  : null,
               value: selected.contains(p),
               activeColor: const Color(0xFF10B981),
               onChanged: (val) => onChanged(p, val!)))
