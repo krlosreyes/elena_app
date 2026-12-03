@@ -4,6 +4,7 @@ import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
 import 'package:elena_app/src/features/hydration/application/hydration_notifier.dart';
 import 'package:elena_app/src/features/sleep/application/sleep_notifier.dart';
+import 'package:elena_app/src/features/dashboard/domain/pillar_checks.dart';
 import 'package:elena_app/src/features/dashboard/domain/selected_pillar.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/daily_score_explainer_sheet.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/pillar_ring.dart';
@@ -123,8 +124,12 @@ class DashboardPillarsRow extends ConsumerWidget {
     final sleepProgress = cycleSleep == null
         ? 0.0
         : (cycleSleep.duration.inMinutes / (sleepTargetH * 60)).clamp(0.0, 1.0);
-    final sleepCompleted =
-        cycleSleep != null && cycleSleep.duration.inHours >= sleepTargetH;
+    // SPEC-326: la regla del check vive en `PillarChecks` (la comparte el
+    // widget del iPhone).
+    final sleepCompleted = PillarChecks.sleep(
+      cycleSleepDuration: cycleSleep?.duration,
+      goalHours: sleepTargetH,
+    );
 
     // SPEC-255 RF-07: pista de pilar-ancla. Ayuno/Sueño son los únicos
     // pilares que desbloquean la vía "3/5 con ancla" — se resalta el que
@@ -277,7 +282,8 @@ class DashboardPillarsRow extends ConsumerWidget {
                     label: 'Agua',
                     compact: true,
                     isSelected: selectedPillar == SelectedPillar.hidratacion,
-                    completed: hydrationGoalReached,
+                    completed: PillarChecks.hydration(
+                        goalReached: hydrationGoalReached),
                     showPercent: true,
                     onTap: () => onSelectPillar(SelectedPillar.hidratacion),
                   ),
@@ -300,7 +306,10 @@ class DashboardPillarsRow extends ConsumerWidget {
                       label: 'Ejercicio',
                       compact: true,
                       isSelected: selectedPillar == SelectedPillar.ejercicio,
-                      completed: exerciseTodayMinutes >= goal,
+                      completed: PillarChecks.exercise(
+                        todayMinutes: exerciseTodayMinutes,
+                        goalMinutes: goal,
+                      ),
                       showPercent: true,
                       onTap: () => onSelectPillar(SelectedPillar.ejercicio),
                     );
@@ -318,7 +327,10 @@ class DashboardPillarsRow extends ConsumerWidget {
                       label: 'Comida',
                       compact: true,
                       isSelected: selectedPillar == SelectedPillar.comidas,
-                      completed: nutritionMealsLogged >= nutritionTargetMeals,
+                      completed: PillarChecks.meals(
+                        logged: nutritionMealsLogged,
+                        planned: nutritionTargetMeals,
+                      ),
                       showPercent: true,
                       // Rediseño (2026-11-01): en ayuno no se registran comidas.
                       // El pilar queda atenuado y tocarlo solo lo explica.
