@@ -167,6 +167,23 @@ List<String> pathologiesFromDisclaimer(Set<String> flagsMarcados) {
   return reconocidos.isEmpty ? const [kSinPatologias] : reconocidos;
 }
 
+/// SPEC-327: lista de `pathologies` tras tocar una opción del selector
+/// "Diagnósticos" del onboarding. Pura: no lee la hora ni el estado de la
+/// pantalla.
+///
+/// (Caracterización, aún sin el arreglo de SPEC-327.) Reproduce la regla
+/// que vivía en `onChanged` de `_showMultiSelectPathologies`.
+List<String> pathologiesTrasDiagnostico({
+  required List<String> actual,
+  required String opcion,
+  required bool marcada,
+}) {
+  if (opcion == kSinPatologias) return [kSinPatologias];
+  final lista = List<String>.of(actual)..remove(kSinPatologias);
+  marcada ? lista.add(opcion) : lista.remove(opcion);
+  return lista.isEmpty ? [kSinPatologias] : lista;
+}
+
 /// Determina si el usuario debe ver/aceptar el disclaimer nuevamente.
 /// `true` si nunca lo aceptó o si lo aceptó con una versión previa.
 bool needsDisclaimerReprompt({

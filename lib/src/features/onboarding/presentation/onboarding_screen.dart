@@ -19,6 +19,7 @@ import 'package:elena_app/src/features/fasting/domain/optimal_schedule.dart';
 import 'package:elena_app/src/features/profile/domain/body_fat_calculator.dart';
 // SPEC-76: disclaimer canonicalizado + versión.
 import 'package:elena_app/src/features/auth/domain/health_disclaimer.dart';
+import 'package:elena_app/src/features/onboarding/presentation/widgets/diagnosticos_checklist.dart';
 // SPEC-137 F: clasificación del sistema nervioso en onboarding Paso 3.
 import 'package:elena_app/src/features/nutrition/domain/nervous_system.dart';
 // SPEC-131: pantallas educativas para usuarios cero-contexto.
@@ -2672,34 +2673,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 content: StatefulBuilder(
                     builder: (ctx, setModalState) => SizedBox(
                         width: double.maxFinite,
-                        child: ListView(
-                            shrinkWrap: true,
-                            children: _pathologyOptions
-                                .map((p) => CheckboxListTile(
-                                    title: Text(p,
-                                        style: TextStyle(
-                                            color: isDark
-                                                ? Colors.white
-                                                : const Color(0xFF0F172A))),
-                                    value: _pathologies.contains(p),
-                                    activeColor: const Color(0xFF10B981),
-                                    onChanged: (val) {
-                                      setModalState(() {
-                                        if (p == "Ninguna") {
-                                          _pathologies = ["Ninguna"];
-                                        } else {
-                                          _pathologies.remove("Ninguna");
-                                          val!
-                                              ? _pathologies.add(p)
-                                              : _pathologies.remove(p);
-                                          if (_pathologies.isEmpty) {
-                                            _pathologies = ["Ninguna"];
-                                          }
-                                        }
-                                      });
-                                      setState(() {});
-                                    }))
-                                .toList()))),
+                        child: DiagnosticosChecklist(
+                            options: _pathologyOptions,
+                            selected: _pathologies,
+                            isDark: isDark,
+                            onChanged: (p, val) {
+                              setModalState(() {
+                                _pathologies = pathologiesTrasDiagnostico(
+                                    actual: _pathologies,
+                                    opcion: p,
+                                    marcada: val);
+                              });
+                              setState(() {});
+                            }))),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(ctx),
