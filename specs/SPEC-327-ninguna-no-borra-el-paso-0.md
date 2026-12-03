@@ -106,3 +106,11 @@ Build 1.0.1+95 desde `fix/apple-1-4-1-fuentes`, junto con SPEC-325, con docs/REL
 ## Plan técnico (propuesta, no requisito)
 1. Commit 1 `SPEC-327: pruebas de caracterización del selector de Diagnósticos`: extraer la lógica de `onChanged` (`onboarding_screen.dart:2687-2698`) a una función pura junto a `pathologiesFromDisclaimer` en `health_disclaimer.dart` (p. ej. `pathologiesTrasDiagnostico(actual, opcion, marcada)`), sin cambiar el resultado, con sus pruebas de caracterización. `health_disclaimer.dart` importa Flutter (H7 de SPEC-317); se acepta como deuda existente.
 2. Commit 2 `SPEC-327: "Ninguna" en Diagnósticos conserva el paso 0`: la rama de "Ninguna" conserva los `pathologyFlag` de `kHealthDisclaimerConditions`; línea de P1 como `subtitle` de "Ninguna" solo si hay marcas; pruebas de CA-1 a CA-11.
+
+## Ajustes tras ciencia-coherencia (3-dic-2026, COHERENTE)
+- Texto de P1, dos variantes elegidas con `FastingEligibility.efectoSobreElAyuno` sobre las marcas que se conservan:
+  - Si alguna marca conservada afecta al ayuno (embarazo, trastorno alimentario o diabetes medicada): "Esto no quita lo que marcaste en «Antes de comenzar». Eso sigue limitando tu ayuno."
+  - Si solo quedan renal o sarcopenia: "Esto no quita lo que marcaste en «Antes de comenzar»."
+- El texto va como `subtitle` del `CheckboxListTile`: poner a mano ≥ 14 pt y el color de los títulos (no `onSurfaceVariant`).
+- CA-12: "Diabetes con insulina o sulfonilureas" marcada solo en "Diagnósticos" + "Ninguna" → se conserva `[diabetesMedicada]`, tope 14:10 (la regla reconoce las marcas por su texto, no por la pantalla).
+- Para SPEC-317 (no bloquea): "Ninguna aplica a mí" del paso 0 borra esos tres textos aunque se hayan marcado en "Diagnósticos"; nombres distintos para la misma condición ("Diabetes Tipo 1 / insulinodependiente" vs "Diabetes con insulina o sulfonilureas") pueden llevar a desmarcar por error; `_declaredNone` no se apaga desde "Diagnósticos".
