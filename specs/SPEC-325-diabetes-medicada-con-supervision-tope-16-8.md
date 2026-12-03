@@ -62,3 +62,6 @@ Antes del cambio, correr `fasting_eligibility_test.dart` y `adaptive_engine_test
 
 ## Publicación
 Build 1.0.1+95 desde `fix/apple-1-4-1-fuentes`, con docs/RELEASE_CHECKLIST.md completo (qa-auditor y ciencia-coherencia). Si el 94 aún no se envió a revisión, se envía el 95 en su lugar. Antes de publicar, Carlos cuenta en Firestore cuántas personas tienen diabetes medicada + supervisión y un protocolo guardado por encima de 16:8; si hay al menos una, se decide un aviso en una SPEC propia.
+
+## Registro de commits (nota de trazabilidad, 3-dic-2026)
+Por un error de Claude (`git commit -a` al registrar la ampliación), los mensajes quedaron cruzados con su contenido: **4ea6f16** ("ampliación aprobada…") contiene la SPEC ampliada **y** el cambio principal (tope 16:8, aviso del onboarding, CA-1, CA-2 y CA-7); **0785e6b** ("diabetes medicada con supervisión médica, tope 16:8") contiene el reordenamiento de reglas, CA-8 y la prueba del selector. El código final es el auditado (qa-auditor APROBADO CON OBSERVACIONES sobre 524cac2..0785e6b). No se reescribió la historia.

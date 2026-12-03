@@ -260,6 +260,14 @@ Carlos las hace por su canal habitual. Las respuestas no se guardan con nombres 
 - **`docs/RELEASE_CHECKLIST.md`:** se agrega una sección "Widget" con el recorrido manual de arriba. Ningún build con esta SPEC se compila sin ella.
 - **Ciencia-coherencia:** no aplica (registro del build: "no aplica, sin textos de salud").
 
+## Respuestas de Carlos (3-dic-2026)
+- P1: coherente con la app → día metabólico (valor por defecto).
+- P2: por defecto (Sueño, Agua, Ejercicio y Comidas).
+- P3: "debe ser funcional" → interpretación de Claude, pendiente de confirmar: el widget muestra los datos por defecto (ocultar viene **desactivado**) y el ajuste "Ocultar mis datos en la pantalla de bloqueo" funciona de verdad. Hay que reescribir CA y textos que asumían "activado".
+- P4: la guía está siempre disponible en Perfil **mientras no haya un widget puesto**; al detectarse el widget, la fila desaparece. Pendiente de confirmar si además se ofrece sola (valor por defecto anterior) o solo desde Perfil.
+- P5: para todos.
+- P6: sin respuesta todavía (valor por defecto: requiere iOS 16).
+
 ## Preguntas abiertas (cada una con respuesta por defecto)
 - **P1. ¿Las metas del widget se reinician a medianoche o con el día metabólico?** La propuesta del 3-dic decía medianoche. La Constitución del Día Metabólico (§1, §2.1) prohíbe usar la medianoche como frontera, y Hoy cuenta las metas desde el inicio del ciclo. Con medianoche, el widget y Hoy mostrarían números distintos a las 00:30. → **Por defecto: día metabólico.** El riesgo de "datos de ayer como si fueran de hoy" se cubre con CA-9 (las metas se ocultan cuando suena "Cierra tu día"), CA-10 (medianoche solo cuando no hay ciclo, igual que Hoy) y E7 (50 h).
 - **P2. ¿Qué metas y cuántas?** → **Por defecto: Sueño, Agua, Ejercicio y Comidas (4)**, con los mismos checks de Hoy. El ayuno va en su propia línea. Alternativa: 3 metas (Agua, Comidas, Ejercicio), dejando fuera el sueño, que muchas personas importan de Salud y no registran a mano. En día de descanso programado no se marca nada especial.

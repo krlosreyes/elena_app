@@ -15,3 +15,6 @@
 - (2-dic-2026, SPEC-323/324) Para comprobar que una prueba nueva falla sin el cambio sin tocar la rama: `git archive <base>` a un directorio temporal y superponer los `test/` nuevos; da rojo real sin mutar archivos.
 - (2-dic-2026) Una caracterización con fixture JSON se valida regenerándola desde el commit base; así se confirma que es copia fiel y no reescritura.
 - (2-dic-2026) El bump del número de build lo hace scripts/release_ios.sh; que pubspec siga en el build anterior antes de compilar no es un hallazgo.
+- (3-dic-2026, SPEC-325) Si los mensajes de commit no coinciden con su contenido, verificar con `git show --stat` antes de elegir la base de una mutación; la base real es el último commit sin el cambio.
+- (3-dic-2026) Reordenar reglas en una cascada de if exige una tabla exhaustiva de combinaciones comparada entre commits (aquí: 6 de 192 filas cambian, ninguna de bloqueo).
+- (3-dic-2026) Una prueba de widget que cuenta "NO DISPONIBLE" protege el tope, no el texto del motivo; el texto lo protegen pruebas de dominio con comparación literal.
