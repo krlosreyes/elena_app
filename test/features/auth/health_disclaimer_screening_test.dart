@@ -185,9 +185,11 @@ void main() {
       final efecto = FastingEligibility.efectoSobreElAyuno(
           FastingPathologyFlags.diabetesMedicada)!;
 
-      // El id interno usa dos puntos ('14:10'); al usuario se le muestra
-      // con barra ('14/10'), como en las tarjetas de protocolo.
-      expect(efecto, contains(gate.maxProtocol.replaceAll(':', '/')));
+      // SPEC-325: el aviso usa el id con dos puntos ('14:10').
+      expect(efecto, contains(gate.maxProtocol));
+      expect(efecto, contains('con seguimiento médico, hasta 16:8'));
+      expect(efecto, isNot(contains('14/10')));
+      expect(efecto, isNot(contains('ajustes la medicación')));
       expect(gate.blocked, isFalse,
           reason: 'si pasara a bloquear, el aviso tendría que decir '
               '"desactivado", no "se limita"');

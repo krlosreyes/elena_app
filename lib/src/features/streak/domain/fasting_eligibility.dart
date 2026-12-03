@@ -40,7 +40,9 @@ class FastingEligibility {
 
   /// true si el usuario declaró supervisión médica activa
   /// ([FastingPathologyFlags.supervisionMedicaActiva]) — es lo único que
-  /// desbloquea OMAD.
+  /// desbloquea OMAD, salvo con diabetes medicada (insulina o
+  /// sulfonilureas), donde el tope es 16:8 aunque haya supervisión
+  /// (SPEC-325). La casilla la marca la persona y nadie la verifica.
   final bool hasMedicalSupervision;
 
   /// Motivo legible del tope. `null` cuando no hay restricción de Eje A
@@ -116,8 +118,7 @@ class FastingEligibility {
           'el ayuno queda desactivado hasta que lo evalúe un profesional '
               'de salud mental',
         FastingPathologyFlags.diabetesMedicada =>
-          'tu protocolo se limita a 14/10 hasta que ajustes la medicación '
-              'con tu médico',
+          'tu protocolo se limita a 14:10; con seguimiento médico, hasta 16:8',
         _ => null,
       };
 
@@ -191,8 +192,7 @@ class FastingEligibility {
     }
 
     // 6. Diabetes medicada con insulina o sulfonilureas — riesgo real de
-    // hipoglucemia severa. Tope 14:10 salvo supervisión médica activa
-    // (que implica ajuste de dosis ya conversado con su médico).
+    // hipoglucemia severa. Sin supervisión médica declarada, tope 14:10.
     if (has(FastingPathologyFlags.diabetesMedicada) && !hasMedicalSupervision) {
       return const FastingEligibility(
         maxProtocol: '14:10',
@@ -203,8 +203,24 @@ class FastingEligibility {
       );
     }
 
-    // 7. Supervisión médica activa declarada — desbloquea el catálogo
-    // completo, incluido OMAD.
+    // 6b. Diabetes medicada CON supervisión médica declarada (SPEC-325) —
+    // tope 16:8. La supervisión es una casilla que marca la persona y
+    // nadie la verifica; no hay ensayos de OMAD ni de ayunos de 20–22 h
+    // con insulina o sulfonilureas. 16:8 es la ventana más larga con
+    // ensayo de 6 meses en DM2 (Pavlou 2023, JAMA Netw Open).
+    if (has(FastingPathologyFlags.diabetesMedicada) && hasMedicalSupervision) {
+      return const FastingEligibility(
+        maxProtocol: '16:8',
+        blocked: false,
+        hasMedicalSupervision: true,
+        reason:
+            'Con insulina o sulfonilureas, aunque tengas seguimiento médico, no sugerimos ventanas más largas que 16:8. Si cambias tu horario de ayuno, revisa con tu médico si tu medicación necesita ajuste.',
+      );
+    }
+
+    // 7. Supervisión médica activa declarada (sin diabetes medicada, que
+    // ya se resolvió arriba) — desbloquea el catálogo completo, incluido
+    // OMAD.
     if (hasMedicalSupervision) {
       return const FastingEligibility(
         maxProtocol: 'OMAD',

@@ -77,8 +77,7 @@ void main() {
       expect(e.hasMedicalSupervision, isFalse);
     });
 
-    test(
-        'diabetes medicada CON supervisión → desbloquea OMAD (regla de severidad: supervisión gana)',
+    test('diabetes medicada CON supervisión → tope 16:8, no OMAD (SPEC-325)',
         () {
       final e = FastingEligibility.assess(
         _user(pathologies: [
@@ -86,8 +85,30 @@ void main() {
           FastingPathologyFlags.supervisionMedicaActiva,
         ]),
       );
-      expect(e.maxProtocol, 'OMAD');
+      expect(e.maxProtocol, '16:8');
+      expect(e.blocked, isFalse);
       expect(e.hasMedicalSupervision, isTrue);
+      expect(
+        e.reason,
+        'Con insulina o sulfonilureas, aunque tengas seguimiento médico, no '
+        'sugerimos ventanas más largas que 16:8. Si cambias tu horario de '
+        'ayuno, revisa con tu médico si tu medicación necesita ajuste.',
+      );
+    });
+
+    test('diabetes medicada CON supervisión: permite hasta 16:8 y nada más',
+        () {
+      final e = FastingEligibility.assess(
+        _user(pathologies: [
+          FastingPathologyFlags.diabetesMedicada,
+          FastingPathologyFlags.supervisionMedicaActiva,
+        ]),
+      );
+      expect(e.allows('16:8'), isTrue);
+      expect(e.allows('14:10'), isTrue);
+      for (final p in ['18:6', '20:4', '22:2', 'OMAD']) {
+        expect(e.allows(p), isFalse, reason: p);
+      }
     });
 
     test('supervisión médica activa sola → desbloquea catálogo completo', () {

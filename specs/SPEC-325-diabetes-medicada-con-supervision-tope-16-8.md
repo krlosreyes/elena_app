@@ -32,8 +32,12 @@ Texto del motivo (revisado por ciencia-coherencia el 3-dic, COHERENTE):
 "Con insulina o sulfonilureas, aunque tengas seguimiento médico, no sugerimos ventanas más largas que 16:8. Si cambias tu horario de ayuno, revisa con tu médico si tu medicación necesita ajuste."
 Este motivo aparece en las tarjetas bloqueadas del selector (`protocol_selector_sheet.dart:204, 351`); por eso no puede insinuar que algo desbloquea más de 16:8.
 
+## Ampliación aprobada por Carlos (3-dic-2026): IMC 18,5–20 con diabetes medicada
+Hoy la regla 5 (IMC 18,5–20, tope 20:4) va antes de la 6, así que una persona con IMC 19 que usa insulina recibe 20:4. En el 95:
+5. Con `diabetesMedicada` e IMC entre 18,5 y 20 manda el tope de la diabetes, que es más restrictivo: 14:10 sin supervisión (motivo de la regla 6) y 16:8 con supervisión (motivo de esta SPEC). `hasMedicalSupervision` refleja lo declarado.
+6. IMC entre 18,5 y 20 **sin** diabetes medicada no cambia (20:4); su ajuste a 16:8 va en SPEC-317 (P6).
+
 ## Fuera de alcance (van en SPEC-317, 1.0.2)
-- El orden de las reglas: IMC entre 18,5 y 20 con diabetes medicada recibe 20:4 (la regla 5 gana a la 6). Es otro riesgo real, pero es otra intención.
 - Diabetes T2 sin la casilla de medicación, IMC 18,5–20 a 16:8, insuficiencia renal, sarcopenia o fragilidad.
 - Usuarios que ya tienen guardado un protocolo por encima de 16:8: lo conservan, sin migración ni aviso (igual que P8 de SPEC-317). "Iniciar ayuno" no aplica el tope a lo ya guardado (P9). El motor adaptativo sí deja de proponer protocolos por encima de 16:8 (`adaptive_engine.dart:98`).
 - Fuentes nuevas en el catálogo (P12 de SPEC-317).
@@ -44,6 +48,7 @@ Este motivo aparece en las tarjetas bloqueadas del selector (`protocol_selector_
 - CA-3: diabetes medicada sin supervisión → sigue 14:10 con su motivo actual.
 - CA-4: supervisión sin diabetes medicada → sigue OMAD.
 - CA-5: reglas 1–5 y 8 con el mismo resultado que hoy (las pruebas existentes pasan sin cambios).
+- CA-8: IMC 19 + diabetes medicada → 14:10 con el motivo de la regla 6. IMC 19 + diabetes medicada + supervisión → 16:8 con el motivo de esta SPEC. IMC 19 sin diabetes → 20:4 como hoy (con y sin supervisión).
 - CA-7: el aviso del onboarding para diabetes medicada dice "14:10" (no "14/10") y menciona "con seguimiento médico, hasta 16:8"; no dice que ajustar la medicación desbloquee más.
 - CA-6: el selector de protocolos (`protocol_selector_sheet.dart:198`) muestra 18:6, 20:4, 22:2 y OMAD como no disponibles para este caso (prueba de widget o de la lógica que usa).
 
