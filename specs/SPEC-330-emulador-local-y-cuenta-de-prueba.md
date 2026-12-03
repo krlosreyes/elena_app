@@ -281,3 +281,25 @@ En el simulador, iOS ignoró el projectId `demo-elena` y mantuvo `elena-app-2026
 - Una fase de compilación ("Run Script") en Runner que sustituye el plist dentro del `.app` construido **solo** si se cumplen las tres condiciones: configuración Debug, SDK de simulador y `USE_EMULATORS=true` en `DART_DEFINES` (decodificado de base64). En cualquier otro caso no hace nada.
 - Se toca `ios/` solo para esto. La comprobación del `.ipa` (CA-14, `scripts/comprobar_ipa_sin_modo_prueba.sh`) se amplía para fallar si el plist del `.ipa` tiene `demo-elena`.
 - Criterio nuevo: con la bandera, en el simulador, la app arranca, muestra la franja, inicia sesión con `completa@elena.test` contra el emulador y el emulador registra la sesión; sin la bandera, el plist del `.app` es el de producción sin cambios.
+
+### Registro de la ampliación R4 (implementada y verificada el 3-dic-2026)
+**Qué se hizo**
+- `ios/Emuladores/GoogleService-Info-demo.plist`: plist ficticio. `PROJECT_ID` `demo-elena`; `API_KEY` de 39 caracteres que empieza por `A` (FirebaseInstallations lo exige y lanza una excepción nativa si no); `GCM_SENDER_ID` y `GOOGLE_APP_ID` de ceros. Ningún valor coincide con el plist real (lo vigila `test/scripts/plist_demo_ios_test.dart`). Solo conserva el `BUNDLE_ID` de la app, que no es secreto. Está fuera del target (no es recurso).
+- Fase de compilación "Plist del modo de prueba (SPEC-330)" en el target `ElenaApp`, la última de la lista, que corre `ios/Emuladores/sustituir_plist_demo.sh`. El script copia el plist de demostración dentro del `.app` solo con Debug, SDK `iphonesimulator*` y `USE_EMULATORS=true` en `DART_DEFINES` (base64). Con cualquier otro valor (`TRUE`, `1`, vacío), con iPhone físico, Release o Profile, no hace nada.
+- `scripts/comprobar_ipa_sin_modo_prueba.sh` falla (código 1) si el `GoogleService-Info.plist` del `.ipa` o `.app` tiene `demo-elena` (lee con `plutil`, XML o binario, y busca el texto como respaldo), y sale con 2 si no encuentra el plist.
+- Documentación: `docs/EMULADORES.md` y el paso 4 de `docs/RELEASE_CHECKLIST.md`.
+
+**Desvío respecto de la SPEC (a Carlos)**: hizo falta un cambio de una línea en `lib/main.dart`. En modo local, `Firebase.initializeApp` se llama **sin opciones**: si se le pasan las opciones reales de Dart, choca con la app por defecto que iOS ya configuró con el plist de demostración y falla con `core/duplicate-app`. Sin la bandera sigue igual (`DefaultFirebaseOptions.currentPlatform`). Una prueba de lectura de código lo fija (`arranque_caracterizacion_test.dart`).
+
+**Verificación de punta a punta (simulador iPhone 17, iOS 26.1)**
+1. `./scripts/emuladores.sh` en segundo plano (Auth 9099, Firestore 8080, interfaz 4000).
+2. `flutter build ios --simulator --debug --dart-define=USE_EMULATORS=true` falla en `debug_unpack_ios` por `lipo` con Xcode 27.2 (`does not contain architectures "arm64 x86_64"`), como se esperaba. Se compiló con `xcodebuild … ARCHS=arm64 ONLY_ACTIVE_ARCH=YES` (comando en `docs/EMULADORES.md`).
+3. Primer intento: el `.app` llevó el plist de demostración, pero la app se cerró con una excepción nativa de FirebaseInstallations (clave de API con formato inválido). Se corrigió la clave ficticia. Segundo intento: `core/duplicate-app` (ver el desvío). Tercer intento: arranca.
+4. Con la bandera: el `.app` tiene `PROJECT_ID` `demo-elena`; la app arranca, muestra la franja "Modo de prueba · datos locales" en el inicio de sesión, entra con `completa@elena.test` y llega a Hoy (sin onboarding). El emulador de Auth registra la sesión (`lastLoginAt` de `completa@elena.test` actualizado a la hora del inicio de sesión). Captura de Hoy con la franja: `docs/capturas/spec330_hoy_modo_prueba.png`.
+5. Sin la bandera (`flutter build ios --config-only` y de nuevo `xcodebuild`): el `.app` queda con el plist de producción (`PROJECT_ID` de producción, mismo contenido que `ios/Runner/GoogleService-Info.plist`, convertido a binario por Xcode) y el script no escribe nada. Xcode vuelve a copiar el plist solo, así que no hizo falta una rama de restauración.
+6. `flutter build ios --release --no-codesign --dart-define=USE_EMULATORS=true` (CA-2, CA-14): `comprobar_ipa_sin_modo_prueba.sh` sobre `build/ios/iphoneos/ElenaApp.app` da OK; el plist del `.app` es el de producción.
+7. `git diff` de `ios/`: solo `project.pbxproj` (+16 líneas: la fase nueva) y la carpeta `ios/Emuladores/`. Xcode no tocó `Runner.xcscheme`.
+
+**Pruebas nuevas** (fallan sin el cambio: el script, el plist y la comprobación no existían): `test/scripts/plist_demo_ios_test.dart` (9), `test/scripts/comprobar_ipa_test.dart` (6) y una en `arranque_caracterizacion_test.dart`.
+
+**Hallazgo (deuda fuera de alcance)**: `ios/` tiene tres archivos versionados por error en la raíz: `-iE`, `grep` y `App Check Debug Token|debug token|appcheck` (restos de un comando mal escrito). No son parte del proyecto.
