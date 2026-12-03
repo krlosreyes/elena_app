@@ -1,0 +1,601 @@
+{
+ "version": 1,
+ "comment": "SPEC-326: casos compartidos por la prueba Dart (home_widget/domain/widget_display_test.dart) y la prueba Swift (WidgetLogicTests). Si cambia uno, cambia el otro.",
+ "cases": [
+  {
+   "name": "E1 ayunando, 1 h",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E1 un milisegundo antes de la meta",
+   "nowMs": 1796057599999,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E2 justo en la meta (CA-3)",
+   "nowMs": 1796057600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E2",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E2 sigue contando pasada la meta",
+   "nowMs": 1796072000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E2",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E2 metas vigentes un instante antes de closeDayAt",
+   "nowMs": 1796088199999,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E2",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E2 metas vencidas en closeDayAt (CA-9)",
+   "nowMs": 1796088200000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E2",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E2 cruza la medianoche con el ciclo abierto: metas siguen",
+   "nowMs": 1796082800000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E2",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E7 a las 50 h (CA-7)",
+   "nowMs": 1796180000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E7",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E7 pasadas 60 h",
+   "nowMs": 1796216000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E7",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "Oculto: ajuste activado y teléfono bloqueado (CA-14)",
+   "nowMs": 1796003600000,
+   "hideOnLock": true,
+   "deviceLocked": true,
+   "expect": {
+    "state": "HIDDEN",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "Ajuste activado pero teléfono desbloqueado: se ven los datos",
+   "nowMs": 1796003600000,
+   "hideOnLock": true,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "Ajuste desactivado (por defecto) y teléfono bloqueado: se ven los datos",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": true,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E3 ventana abierta",
+   "nowMs": 1796061200000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E3",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "window",
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E3 un milisegundo antes del aviso Cierra tu día",
+   "nowMs": 1796088199999,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E3",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "window",
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E4 en closeDayAt, sin metas (CA-5, CA-9)",
+   "nowMs": 1796088200000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E4",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "window",
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E7 ventana a las 50 h",
+   "nowMs": 1796180000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E7",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "window",
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E4 día abierto sin horas de ventana",
+   "nowMs": 1796018000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E4",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "closeDay",
+    "staleMs": 1796180000000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E7 día abierto sin horas a las 50 h",
+   "nowMs": 1796180000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E7",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "closeDay",
+    "staleMs": 1796180000000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E5 sin día iniciado, metas vigentes",
+   "nowMs": 1796018000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E5",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "noDay",
+    "metasValidUntilMs": 1796036000000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E5 metas vencidas a medianoche (CA-10)",
+   "nowMs": 1796036000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E5",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "noDay",
+    "metasValidUntilMs": 1796036000000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E6 protocolo Ninguno, metas vigentes",
+   "nowMs": 1796018000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E6",
+    "goalsVisible": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "noFast",
+    "metasValidUntilMs": 1796036000000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E6 metas vencidas a medianoche (CA-10)",
+   "nowMs": 1796039600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E6",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "noFast",
+    "metasValidUntilMs": 1796036000000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "E0 sin sesión",
+   "nowMs": 1796000000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E0",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "signedOut"
+   }
+  },
+  {
+   "name": "E0 versión desconocida",
+   "nowMs": 1796000000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E0",
+    "goalsVisible": false
+   },
+   "snapshotRaw": "{\"v\": 99, \"kind\": \"fasting\", \"fastStartMs\": 1796000000000}"
+  },
+  {
+   "name": "E0 tipo desconocido",
+   "nowMs": 1796000000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E0",
+    "goalsVisible": false
+   },
+   "snapshotRaw": "{\"v\": 1, \"kind\": \"inventado\"}"
+  },
+  {
+   "name": "E0 texto roto",
+   "nowMs": 1796000000000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E0",
+    "goalsVisible": false
+   },
+   "snapshotRaw": "{no es json"
+  },
+  {
+   "name": "Oculto también sin sesión si el ajuste está activado y bloqueado",
+   "nowMs": 1796000000000,
+   "hideOnLock": true,
+   "deviceLocked": true,
+   "expect": {
+    "state": "HIDDEN",
+    "goalsVisible": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "signedOut"
+   }
+  }
+ ]
+}
