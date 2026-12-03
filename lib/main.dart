@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'firebase_options.dart';
 import 'src/app.dart';
+import 'src/core/config/modo_emulador.dart';
 import 'src/core/config/recaptcha_config.dart';
 import 'src/core/providers/shared_preferences_provider.dart';
 import 'src/features/billing/application/billing_providers.dart';
@@ -74,6 +76,13 @@ Future<void> _bootstrapProtegido() async {
       BootstrapErrorApp(
         onRetry: _bootstrapProtegido,
         technicalDetail: PiiScrubber.scrub(error.toString()),
+        // SPEC-330: el modo de prueba mal usado no es un problema de
+        // conexión; se dice qué hacer. Constante falsa en Release.
+        mensaje: kModoEmuladorPosible &&
+                (error is ModoPruebaNoDisponible ||
+                    error is ProjectIdEmuladorIgnorado)
+            ? error.toString()
+            : null,
       ),
     );
   }
@@ -88,26 +97,44 @@ Future<void> _bootstrap() async {
   // y rompe el render del widget.
   await initializeDateFormatting('es', null);
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  // SPEC-330: con `--dart-define=USE_EMULATORS=true` en Debug y dentro del
+  // simulador, Auth y Firestore se conectan a los emuladores locales con el
+  // projectId `demo-elena`. En cualquier otro caso el arranque es el de
+  // siempre (`conectarFirebase` solo inicializa y fija la persistencia).
+  final modoEmulador = await conectarFirebase(
+    modoPosible: kModoEmuladorPosible,
+    esSimulador: kModoEmuladorPosible && esSimuladorIos(),
+    inicializar: (projectId) => Firebase.initializeApp(
+      options: projectId == null
+          ? DefaultFirebaseOptions.currentPlatform
+          : DefaultFirebaseOptions.currentPlatform
+              .copyWith(projectId: projectId),
+    ),
+    projectIdActual: () => Firebase.app().options.projectId,
+    // SPEC-206 (offline-first): persistencia local explícita. En móvil ya
+    // viene ON por defecto, pero la fijamos para no depender del default y
+    // con caché acotada — una app de salud no debe desalojar el historial
+    // del usuario. Debe configurarse ANTES de cualquier uso de Firestore. En
+    // web la persistencia tiene su propio manejo (IndexedDB, single-tab), así
+    // que se omite para evitar warnings multipestaña.
+    fijarPersistencia: () {
+      if (!kIsWeb) {
+        FirebaseFirestore.instance.settings = const Settings(
+          persistenceEnabled: true,
+          // SPEC-218: 100 MB cubre ~3.5 años de historial completo.
+          // Firestore evicta datos históricos raramente accedidos al superar
+          // el límite. Era CACHE_SIZE_UNLIMITED (SPEC-206) — ahora acotado
+          // para proteger dispositivos con almacenamiento limitado.
+          cacheSizeBytes: 100 * 1024 * 1024,
+        );
+      }
+    },
+    usarAuthEmulador: (host, puerto) =>
+        FirebaseAuth.instance.useAuthEmulator(host, puerto),
+    usarFirestoreEmulador: (host, puerto) =>
+        FirebaseFirestore.instance.useFirestoreEmulator(host, puerto),
   );
-
-  // SPEC-206 (offline-first): persistencia local explícita. En móvil ya viene
-  // ON por defecto, pero la fijamos para no depender del default y con caché
-  // ILIMITADA — una app de salud no debe desalojar el historial del usuario.
-  // Debe configurarse ANTES de cualquier uso de Firestore. En web la
-  // persistencia tiene su propio manejo (IndexedDB, single-tab), así que se
-  // omite para evitar warnings multipestaña.
-  if (!kIsWeb) {
-    FirebaseFirestore.instance.settings = const Settings(
-      persistenceEnabled: true,
-      // SPEC-218: 100 MB cubre ~3.5 años de historial completo.
-      // Firestore evicta datos históricos raramente accedidos al superar el límite.
-      // Era CACHE_SIZE_UNLIMITED (SPEC-206) — ahora acotado para proteger
-      // dispositivos con almacenamiento limitado (16–32 GB).
-      cacheSizeBytes: 100 * 1024 * 1024,
-    );
-  }
+  fijarModoEmuladorActivo(modoEmulador);
 
   // PERF-02 (auditoría independiente 2026-07-11): Crashlytics, Analytics y
   // App Check no dependen entre sí (solo de Firebase.initializeApp, ya
@@ -131,6 +158,20 @@ Future<void> _bootstrap() async {
   final notificationInitFuture = NotificationService.init();
   await Future.wait<void>([sharedPreferencesFuture, notificationInitFuture]);
   final sharedPreferences = await sharedPreferencesFuture;
+
+  // SPEC-330 (R3): la sesión de Auth vive en el llavero del simulador y no
+  // distingue de qué proyecto viene. Si el modo cambió desde la última vez,
+  // se arranca sin sesión para no mezclar la cuenta real y la de prueba.
+  if (kModoEmuladorPosible ||
+      sharedPreferences.containsKey(kClaveUltimoModoFirebase)) {
+    final ultimo = sharedPreferences.getString(kClaveUltimoModoFirebase);
+    if (cambioElModoDeFirebase(ultimo: ultimo, activo: modoEmulador)) {
+      await FirebaseAuth.instance.signOut();
+      await sharedPreferences.remove('onboardingCompleted');
+    }
+    await sharedPreferences.setString(
+        kClaveUltimoModoFirebase, nombreDelModoDeFirebase(modoEmulador));
+  }
 
   // SPEC-264 fase 2: engancha el push remoto de los zumbidos (registro de token
   // FCM por sesión + handler de background). Best-effort: nunca bloquea el
@@ -167,7 +208,7 @@ Future<void> _bootstrap() async {
   // billing_providers.dart (swap en vivo del servicio activo) que no se
   // puede validar sin un compilador/dispositivo real en este entorno. Queda
   // documentado como seguimiento recomendado, no aplicado a ciegas.
-  final billingOverrides = await _initBilling();
+  final billingOverrides = await _initBilling(modoEmulador);
 
   runApp(
     ProviderScope(
@@ -265,8 +306,20 @@ Future<void> _activateAppCheck() async {
 ///      Gating activo, paywall funcional, sin tienda real.
 ///      Solo requiere `flutter run` (debug build normal).
 ///   3. Release sin keys → FreeBillingService, gating inerte.
-Future<List<Override>> _initBilling() async {
+Future<List<Override>> _initBilling(bool modoEmulador) async {
   if (kIsWeb) return const [];
+
+  // SPEC-330 (CA-11): en modo de prueba siempre cobro simulado, aunque se
+  // pase RC_IOS_KEY: RevenueCat recibiría el uid del emulador.
+  if (modoEmulador) {
+    final service = FakeBillingService();
+    return [
+      billingServiceProvider.overrideWith((ref) {
+        ref.onDispose(service.dispose);
+        return service;
+      }),
+    ];
+  }
 
   // 1. RevenueCat con keys reales (producción o QA con sandbox).
   const iosKey = String.fromEnvironment('RC_IOS_KEY');

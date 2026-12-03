@@ -29,7 +29,7 @@ void main() {
       'SharedPreferences.getInstance()',
       'NotificationService.init()',
       'NotificationService.requestPermissions()',
-      'await _initBilling()',
+      'await _initBilling(',
       'runApp(',
     ];
     var anterior = -1;
