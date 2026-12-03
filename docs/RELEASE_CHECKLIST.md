@@ -115,6 +115,58 @@ Lista generada desde `lib/src/router/app_router.dart`. Las rutas que solo rediri
 ### Avisos
 - [ ] Tocar un aviso de cada tipo activo abre la pantalla correcta.
 
+### Widget del iPhone (SPEC-326)
+
+Solo en builds que incluyen la extensión `ElenaWidget`. Necesita un iPhone real con iOS 16 o
+posterior (CA-2, CA-3, CA-5, CA-14, CA-19 y la parte real de CA-20 no se pueden aceptar en el
+simulador) y una cuenta de prueba.
+
+**Antes de compilar (una sola vez, en developer.apple.com o en Xcode con el equipo de Carlos):**
+- [ ] App Group `group.com.metamorfosis.elena` registrado.
+- [ ] Identificador `com.metamorfosis.elena.elenaApp.ElenaWidget` registrado, con el App Group.
+- [ ] El identificador de la app (`com.metamorfosis.elena.elenaApp`) con el App Group activado.
+- [ ] Perfiles de firma regenerados. Xcode > Signing & Capabilities en Runner y en ElenaWidget
+      muestran el App Group sin errores. `./scripts/release_ios.sh` firma también la extensión.
+- [ ] Textos marcados [REVISAR] confirmados por Carlos: descripción del ajuste y "Tu privacidad".
+- [ ] Capturas reales del iPhone en español para los 8 pasos de la guía (hoy son esquemas con
+      ícono).
+
+**Pruebas automáticas del widget (además de `flutter test`):**
+```bash
+cd ios && xcodebuild test -project Runner.xcodeproj -scheme ElenaWidgetTests \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+**Recorrido manual:**
+- [ ] CA-20: poner un widget (cualquiera de los tres) y volver a la app: la fila "Pon a Elena en tu
+      pantalla" desaparece a más tardar al abrir Perfil. Quitar todos y volver: la fila vuelve.
+- [ ] CA-2: iniciar un ayuno, cerrar la app a la fuerza y esperar 2 h: el tiempo del widget difiere
+      menos de 1 min de la hora real.
+- [ ] CA-3: al llegar a la meta, el widget pasa a "Ayuno: meta cumplida" sin abrir la app (iOS puede
+      tardar hasta 5 min).
+- [ ] CA-4: terminar el ayuno: el widget muestra "Ventana abierta" y "Hasta las {hora}" en menos de
+      5 s después de volver a la pantalla de inicio.
+- [ ] CA-5 y CA-9: a la hora del aviso "Cierra tu día" el widget pasa a "Tu día sigue abierto" y las
+      metas pasan a "Toca para registrar tu día" (también con el aviso apagado).
+- [ ] CA-12: registrar agua, ejercicio, comida o sueño, o cambiar una meta en "Mis objetivos": el
+      widget cambia en menos de 5 s después de volver a la pantalla de inicio.
+- [ ] CA-14: con el ajuste en su valor inicial, bloquear el teléfono: los tres widgets muestran sus
+      datos en la pantalla de bloqueo y en StandBy. Activar "Ocultar mis datos en la pantalla de
+      bloqueo": bloqueado, muestran "Desbloquea para ver tu día"; con Face ID, vuelven los datos.
+      Desactivarlo: los datos se ven de nuevo bloqueado.
+- [ ] CA-15 y CA-16: cerrar sesión: el widget pasa a "Abre Elena para empezar" y el ajuste de
+      ocultar se conserva. Entrar con otra cuenta de prueba: nunca aparecen datos de la anterior.
+- [ ] CA-11: tocar cada widget con la app cerrada, en segundo plano y en otra pantalla: abre Hoy.
+      Sin sesión, abre el ingreso.
+- [ ] Modo oscuro, tintado (iOS 18 o posterior) y texto más grande del sistema: el estado y
+      "X de N" se ven completos.
+- [ ] CA-19 y CA-26: recorrer la guía en un iPhone en español con la versión de iOS vigente y la
+      anterior; "Tu privacidad" se ve completa.
+- [ ] CA-21: en un iPhone o simulador con iOS 15: sin widget, sin fila y sin ajuste.
+- [ ] CA-25: ingresar con Google sigue funcionando.
+- [ ] CA-24: la Live Activity sigue sin activarse (ningún archivo nativo registra
+      `elena/live_activity`).
+
 ## 6. Crashlytics
 
 - Después del recorrido, en Crashlytics, filtrar por la versión y el build nuevos.

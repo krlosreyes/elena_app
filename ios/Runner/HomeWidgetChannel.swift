@@ -4,9 +4,9 @@
 // guarda el ajuste "Ocultar mis datos en la pantalla de bloqueo".
 //
 // Tocar el widget abre `elena://hoy?src=widget&kind=…`: iOS entrega la URL a
-// Flutter y la atiende el redirect del router (`widgetDeepLinkTarget`).
+// Flutter y la atiende el redirect del router (`parseWidgetOpen` en lib/src/features/home_widget/domain).
 //
-// NO tiene relación con la Live Activity (`elena/live_activity`): ese canal
+// NO tiene relación con la Live Activity (SPEC-235): ese canal
 // sigue sin registrarse (CA-24).
 
 import Flutter
