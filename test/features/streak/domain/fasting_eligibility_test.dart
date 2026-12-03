@@ -111,6 +111,46 @@ void main() {
       }
     });
 
+    test(
+        'SPEC-325 CA-8: IMC 19 + diabetes medicada → 14:10 con motivo de regla 6',
+        () {
+      final e = FastingEligibility.assess(_user(
+        weight: 53,
+        height: 165,
+        pathologies: [FastingPathologyFlags.diabetesMedicada],
+      ));
+      expect(e.maxProtocol, '14:10');
+      expect(e.hasMedicalSupervision, isFalse);
+      expect(e.reason, contains('ajustar la dosis con tu médico'));
+    });
+
+    test('SPEC-325 CA-8: IMC 19 + diabetes medicada + supervisión → 16:8', () {
+      final e = FastingEligibility.assess(_user(
+        weight: 53,
+        height: 165,
+        pathologies: [
+          FastingPathologyFlags.diabetesMedicada,
+          FastingPathologyFlags.supervisionMedicaActiva,
+        ],
+      ));
+      expect(e.maxProtocol, '16:8');
+      expect(e.hasMedicalSupervision, isTrue);
+      expect(e.reason, contains('no sugerimos ventanas más largas que 16:8'));
+    });
+
+    test(
+        'SPEC-325 CA-8: IMC 19 sin diabetes sigue en 20:4, con y sin supervisión',
+        () {
+      final sin = FastingEligibility.assess(_user(weight: 53, height: 165));
+      final con = FastingEligibility.assess(_user(
+        weight: 53,
+        height: 165,
+        pathologies: [FastingPathologyFlags.supervisionMedicaActiva],
+      ));
+      expect(sin.maxProtocol, '20:4');
+      expect(con.maxProtocol, '20:4');
+    });
+
     test('supervisión médica activa sola → desbloquea catálogo completo', () {
       final e = FastingEligibility.assess(
         _user(pathologies: [FastingPathologyFlags.supervisionMedicaActiva]),

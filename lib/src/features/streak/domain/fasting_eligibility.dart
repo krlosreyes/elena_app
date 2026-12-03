@@ -178,21 +178,9 @@ class FastingEligibility {
       );
     }
 
-    // 5. IMC 18.5–20 — margen de seguridad, tope 20:4 (ningún protocolo
-    // de este catálogo alcanza el ayuno continuo >24h que Fung marca como
-    // límite duro; 20:4 es el techo conservador antes de esa zona).
-    if (imc > 0 && imc < 20.0) {
-      return const FastingEligibility(
-        maxProtocol: '20:4',
-        blocked: false,
-        hasMedicalSupervision: false,
-        reason:
-            'Con IMC entre 18.5 y 20 mantenemos un margen de seguridad: no sugerimos ventanas más largas que 20:4.',
-      );
-    }
-
-    // 6. Diabetes medicada con insulina o sulfonilureas — riesgo real de
-    // hipoglucemia severa. Sin supervisión médica declarada, tope 14:10.
+    // 5. Diabetes medicada con insulina o sulfonilureas — riesgo real de
+    // hipoglucemia severa. Va antes del margen por IMC (SPEC-325): con IMC
+    // 18.5–20 manda el tope de la diabetes, que es más restrictivo que 20:4. Sin supervisión médica declarada, tope 14:10.
     if (has(FastingPathologyFlags.diabetesMedicada) && !hasMedicalSupervision) {
       return const FastingEligibility(
         maxProtocol: '14:10',
@@ -203,7 +191,7 @@ class FastingEligibility {
       );
     }
 
-    // 6b. Diabetes medicada CON supervisión médica declarada (SPEC-325) —
+    // 5b. Diabetes medicada CON supervisión médica declarada (SPEC-325) —
     // tope 16:8. La supervisión es una casilla que marca la persona y
     // nadie la verifica; no hay ensayos de OMAD ni de ayunos de 20–22 h
     // con insulina o sulfonilureas. 16:8 es la ventana más larga con
@@ -215,6 +203,19 @@ class FastingEligibility {
         hasMedicalSupervision: true,
         reason:
             'Con insulina o sulfonilureas, aunque tengas seguimiento médico, no sugerimos ventanas más largas que 16:8. Si cambias tu horario de ayuno, revisa con tu médico si tu medicación necesita ajuste.',
+      );
+    }
+
+    // 6. IMC 18.5–20 (sin diabetes medicada: ese caso ya se resolvió arriba) — margen de seguridad, tope 20:4 (ningún protocolo
+    // de este catálogo alcanza el ayuno continuo >24h que Fung marca como
+    // límite duro; 20:4 es el techo conservador antes de esa zona).
+    if (imc > 0 && imc < 20.0) {
+      return const FastingEligibility(
+        maxProtocol: '20:4',
+        blocked: false,
+        hasMedicalSupervision: false,
+        reason:
+            'Con IMC entre 18.5 y 20 mantenemos un margen de seguridad: no sugerimos ventanas más largas que 20:4.',
       );
     }
 
