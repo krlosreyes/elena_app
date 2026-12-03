@@ -119,9 +119,14 @@ Español neutro, sin voseo, cercano y no clínico. Ninguno afirma nada de salud.
 | Guía, "Tu privacidad" **[REVISAR]** | "Lo que muestra Elena en la pantalla de bloqueo se ve aunque tu iPhone esté bloqueado. También cuando lo cargas de lado (StandBy)." · "Si prefieres que no se vea, enciende Ocultar mis datos en la pantalla de bloqueo, en Perfil › Ajustes." · "Tus datos se quedan en tu iPhone. Elena no los envía a ningún lado para mostrarlos." |
 | Guía, botones | "Ya lo puse" · "Ahora no" |
 
-Los textos [REVISAR] tocan la Ley 1581 (dato sensible visible a terceros). Carlos confirma su redacción antes del commit de la guía y del ajuste; si cambian, se actualiza esta tabla.
+Los textos [REVISAR] tocan la Ley 1581 (dato sensible visible a terceros). **Aprobados tal cual por Carlos el 3-dic-2026**: la descripción del ajuste y los tres párrafos de "Tu privacidad". Si cambian, se actualiza esta tabla.
 
 Los pasos de la guía dependen de la versión de iOS. Se verifican en la versión vigente y en la anterior antes de publicar (CA-19).
+
+## Decisiones posteriores a la aprobación (3-dic-2026)
+- **Textos de privacidad aprobados.** Carlos aprobó tal cual la descripción del ajuste y los tres párrafos de "Tu privacidad" (sección 7). Se quitaron los comentarios `[REVISAR]` del código.
+- **Logo del widget: propuesta A (hélice-E).** Fuente en `docs/diseno/logo-widget/propuesta-a-helice-e.svg`. Va en `ios/ElenaWidget/Assets.xcassets` (imageset `ElenaMark`, vectorial, plantilla). Sigue apareciendo solo donde la sección 2 lo pone (widget circular en E0, E5, E6, E7 y Oculto); no se agrega al pequeño.
+- **Desvío aprobado: tramo entre el fin de la ventana y `closeDayAt`.** El estado E3 dura hasta `closeDayAt`. Si la hora estimada del fin de la ventana (`estimatedWindowEnd`) ya pasó pero aún no llega `closeDayAt`, el widget sigue en E3 y muestra solo "Ventana abierta", **sin** la línea "Hasta las {hora}", para no mostrar una hora ya vencida. Carlos aprobó este comportamiento el 3-dic-2026 (la tabla de la sección 7 queda como está para el caso con hora vigente).
 
 ## Criterios de aceptación
 

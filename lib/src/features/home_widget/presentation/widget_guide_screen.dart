@@ -5,8 +5,8 @@
 // menor al 85 %, botones de al menos 44 pt de alto, y todo se desplaza para
 // que "Tu privacidad" se vea completa a texto doble.
 //
-// Los textos salen tal cual de la sección 7 de la SPEC. Los marcados
-// [REVISAR] (Tu privacidad) los confirma Carlos antes de publicar.
+// Los textos salen tal cual de la sección 7 de la SPEC. Los de "Tu
+// privacidad" los aprobó Carlos el 3-dic-2026.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,8 +39,8 @@ class WidgetGuideCopy {
     'Elige Elena.',
   ];
   static const String privacyTitle = 'Tu privacidad';
-  // [REVISAR] Carlos confirma la redacción (Ley 1581: dato sensible visible
-  // a terceros). Si cambia, se actualiza la tabla de la SPEC.
+  // Redacción aprobada por Carlos el 3-dic-2026 (Ley 1581: dato sensible
+  // visible a terceros). Si cambia, se actualiza la tabla de la SPEC.
   static const List<String> privacyParagraphs = [
     'Lo que muestra Elena en la pantalla de bloqueo se ve aunque tu iPhone '
         'esté bloqueado. También cuando lo cargas de lado (StandBy).',

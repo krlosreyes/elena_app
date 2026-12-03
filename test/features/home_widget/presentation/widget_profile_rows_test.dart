@@ -127,6 +127,54 @@ void main() {
     expect(bridge.hideOnLock, isFalse);
   });
 
+  testWidgets(
+      'VoiceOver: el interruptor tiene nombre (título y descripción) y '
+      'valor, y no se mezcla con las filas vecinas', (tester) async {
+    final handle = tester.ensureSemantics();
+    final bridge = FakeHomeWidgetBridge();
+    // Como en Perfil: filas dentro de una Column, sin separación propia. Sin
+    // MergeSemantics el interruptor se fundiría con "OTRA FILA".
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          homeWidgetBridgeProvider.overrideWithValue(bridge),
+          homeWidgetAnalyticsProvider.overrideWithValue(_quiet),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [Text('OTRA FILA'), HideOnLockTile()],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final node = tester.getSemantics(
+      find.byKey(const ValueKey('hide-on-lock-switch')),
+    );
+    expect(node.label, contains(HideOnLockCopy.title));
+    expect(node.label, contains(HideOnLockCopy.description));
+    expect(node.label, isNot(contains('OTRA FILA')));
+    expect(
+      node,
+      isSemantics(
+        hasToggledState: true,
+        isToggled: false,
+        hasTapAction: true,
+      ),
+    );
+
+    // Se activa desde el elemento fusionado, como con doble toque.
+    tester.semantics.tap(find.semantics.byLabel(RegExp('Ocultar mis datos')));
+    await tester.pumpAndSettle();
+    expect(bridge.hideOnLock, isTrue);
+    handle.dispose();
+  });
+
   testWidgets('el ajuste y su descripción no desbordan a texto doble',
       (tester) async {
     final bridge = FakeHomeWidgetBridge();

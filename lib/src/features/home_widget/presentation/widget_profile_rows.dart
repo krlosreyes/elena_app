@@ -17,7 +17,7 @@ class HideOnLockCopy {
   HideOnLockCopy._();
 
   static const String title = 'Ocultar mis datos en la pantalla de bloqueo';
-  // [REVISAR] Carlos confirma la redacción (Ley 1581).
+  // Redacción aprobada por Carlos el 3-dic-2026 (Ley 1581).
   static const String description =
       'Si está apagado, quien mire tu iPhone bloqueado puede ver tu ayuno y '
       'tus metas. Si lo enciendes, solo se verán cuando desbloquees tu iPhone.';
@@ -48,48 +48,53 @@ class HideOnLockTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(supportsWidgetsProvider)) return const SizedBox.shrink();
     final hide = ref.watch(hideOnLockProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.lock_outline_rounded,
-              size: 20, color: Colors.white.withValues(alpha: 0.85)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: Text(
-                    HideOnLockCopy.title,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+    // MergeSemantics: VoiceOver anuncia el título y la descripción como
+    // nombre del interruptor, en un solo elemento que se activa con doble
+    // toque (el Switch por sí solo no tiene nombre).
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.lock_outline_rounded,
+                size: 20, color: Colors.white.withValues(alpha: 0.85)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text(
+                      HideOnLockCopy.title,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  HideOnLockCopy.description,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 14,
-                    height: 1.35,
+                  const SizedBox(height: 6),
+                  Text(
+                    HideOnLockCopy.description,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 14,
+                      height: 1.35,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Switch(
-            key: const ValueKey('hide-on-lock-switch'),
-            value: hide,
-            onChanged: (v) => ref.read(hideOnLockProvider.notifier).set(v),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Switch(
+              key: const ValueKey('hide-on-lock-switch'),
+              value: hide,
+              onChanged: (v) => ref.read(hideOnLockProvider.notifier).set(v),
+            ),
+          ],
+        ),
       ),
     );
   }

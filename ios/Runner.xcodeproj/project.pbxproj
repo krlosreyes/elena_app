@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		14627AF84BD94E1D99C570CB /* WidgetDisplayLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3559CCDE1B65D71DD3C3CC45 /* WidgetDisplayLogic.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		1517CADDF668445BA018FB2C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A25E382BE303D1E7726A997 /* Assets.xcassets */; };
 		1D2927B71412E7BF5665A9FD /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C09C0945D803FA90901A00D7 /* Pods_RunnerTests.framework */; };
 		3113B0D1BEF1C2CEFE57C0BD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC5F8C42F70315116EA0FDD3 /* PrivacyInfo.xcprivacy */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -100,6 +101,7 @@
 		769099CDBA41F818D5E1D7B1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		7ACBD4FD9BA2C0D2F3596F1A /* ElenaWidget.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = ElenaWidget.xcconfig; path = Flutter/ElenaWidget.xcconfig; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		8A25E382BE303D1E7726A997 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8BDA58E15A61415A6AAF1C61 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		8C606A2FAB6F62D5B7BF1372 /* ElenaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ElenaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		955ECDC14D0A843C18FB36DC /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				03E9B4A5E28CA6BC52D10820 /* Info.plist */,
 				4708FBC277CCF080F5205F3C /* ElenaWidget.entitlements */,
 				CC5F8C42F70315116EA0FDD3 /* PrivacyInfo.xcprivacy */,
+				8A25E382BE303D1E7726A997 /* Assets.xcassets */,
 			);
 			name = ElenaWidget;
 			path = ElenaWidget;
@@ -428,6 +431,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3113B0D1BEF1C2CEFE57C0BD /* PrivacyInfo.xcprivacy in Resources */,
+				1517CADDF668445BA018FB2C /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -811,6 +815,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7Q7SV2HX4Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.metamorfosis.elena.elenaApp.ElenaWidgetTests;
@@ -827,6 +832,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7Q7SV2HX4Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.metamorfosis.elena.elenaApp.ElenaWidgetTests;
@@ -1028,6 +1034,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7Q7SV2HX4Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.metamorfosis.elena.elenaApp.ElenaWidgetTests;
@@ -1048,6 +1055,7 @@
 				CODE_SIGN_ENTITLEMENTS = ElenaWidget/ElenaWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 7Q7SV2HX4Z;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ElenaWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -1077,6 +1085,7 @@
 				CODE_SIGN_ENTITLEMENTS = ElenaWidget/ElenaWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 7Q7SV2HX4Z;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ElenaWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -1105,6 +1114,7 @@
 				CODE_SIGN_ENTITLEMENTS = ElenaWidget/ElenaWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 7Q7SV2HX4Z;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ElenaWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;

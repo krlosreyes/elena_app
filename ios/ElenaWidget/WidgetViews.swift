@@ -148,10 +148,19 @@ struct GoalsRow: View {
     }
 }
 
+/// Marca de Elena (hélice-E, SPEC-326). Imagen vectorial en plantilla: iOS la
+/// tiñe según el modo (claro, oscuro, tintado). Una imagen propia no toma
+/// tamaño de `.font`, así que el lado sale de `ScaledMetric` y crece con el
+/// texto grande; el aro del widget circular (~72 pt) lo contiene de sobra.
 struct ElenaMark: View {
+    @ScaledMetric(relativeTo: .title2) private var side: CGFloat = 24
+
     var body: some View {
-        Image(systemName: "leaf.fill")
-            .font(.title2)
+        Image("ElenaMark")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: side, height: side)
             .accessibilityLabel(WidgetCopy.appName)
     }
 }

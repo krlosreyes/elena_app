@@ -127,7 +127,7 @@ simulador) y una cuenta de prueba.
 - [ ] El identificador de la app (`com.metamorfosis.elena.elenaApp`) con el App Group activado.
 - [ ] Perfiles de firma regenerados. Xcode > Signing & Capabilities en Runner y en ElenaWidget
       muestran el App Group sin errores. `./scripts/release_ios.sh` firma también la extensión.
-- [ ] Textos marcados [REVISAR] confirmados por Carlos: descripción del ajuste y "Tu privacidad".
+- [x] Textos marcados [REVISAR] confirmados por Carlos: descripción del ajuste y "Tu privacidad" (aprobados tal cual por Carlos el 3-dic-2026).
 - [ ] Capturas reales del iPhone en español para los 8 pasos de la guía (hoy son esquemas con
       ícono).
 

@@ -10,14 +10,17 @@
 # con CocoaPods):
 #   ruby scripts/add_widget_extension.rb
 #
-# Es idempotente: si el target ya existe, no hace nada.
+# Es idempotente: si el target ya existe, no lo vuelve a crear; solo
+# completa lo que falte (catálogo de imágenes y equipo de firma).
 #
 # Qué hace:
 #   1. Target ElenaWidget (app extension, SwiftUI, iOS 16.0) con el
 #      identificador <bundle de la app>.ElenaWidget. Runner se queda en iOS 15.
-#   2. Archivos: ElenaWidget/*.swift, Info.plist, entitlements (App Group) y
-#      PrivacyInfo.xcprivacy propios. `Shared/WidgetStorage.swift` va en
-#      Runner y en la extensión.
+#   2. Archivos: ElenaWidget/*.swift, Info.plist, entitlements (App Group),
+#      PrivacyInfo.xcprivacy y Assets.xcassets (la marca "ElenaMark") propios.
+#      `Shared/WidgetStorage.swift` va en Runner y en la extensión.
+#      El equipo de firma (DEVELOPMENT_TEAM) de los dos targets nuevos se
+#      copia del de Runner.
 #   3. Runner: dependencia + fase "Embed Foundation Extensions" (antes de
 #      "Thin Binary", para no crear un ciclo de compilación) y el archivo
 #      HomeWidgetChannel.swift.
@@ -40,12 +43,54 @@ EXT_DEPLOYMENT = '16.0'
 
 project = Xcodeproj::Project.open(PROJECT_PATH)
 
-if project.targets.any? { |t| t.name == EXT_TARGET }
-  puts "El target #{EXT_TARGET} ya existe: no se hace nada."
-  exit 0
+app = project.targets.find { |t| t.name == APP_TARGET } or abort "No encuentro el target #{APP_TARGET}"
+
+# El equipo de firma es el de Runner. En este proyecto Runner lo hereda del
+# nivel de proyecto, así que se busca primero en el target y luego en el
+# proyecto, y se escribe explícito en los targets nuevos.
+def team_for(project, app, config_name)
+  [app, project].each do |owner|
+    team = owner.build_configurations.find { |c| c.name == config_name }&.build_settings&.[]('DEVELOPMENT_TEAM')
+    return team unless team.nil? || team.empty?
+  end
+  nil
 end
 
-app = project.targets.find { |t| t.name == APP_TARGET } or abort "No encuentro el target #{APP_TARGET}"
+# Catálogo de imágenes de la extensión (no va en Runner). Devuelve true si
+# cambió algo.
+def ensure_assets(project, ext)
+  ext_group = project.main_group[EXT_TARGET]
+  ref = ext_group.files.find { |f| f.path == 'Assets.xcassets' } || ext_group.new_file('Assets.xcassets')
+  return false if ext.resources_build_phase.files_references.include?(ref)
+
+  ext.resources_build_phase.add_file_reference(ref)
+  true
+end
+
+# Fija DEVELOPMENT_TEAM en los targets dados. Devuelve true si cambió algo.
+def ensure_team(project, app, targets)
+  changed = false
+  targets.each do |t|
+    t.build_configurations.each do |config|
+      team = team_for(project, app, config.name)
+      next if team.nil? || team.empty? || config.build_settings['DEVELOPMENT_TEAM'] == team
+
+      config.build_settings['DEVELOPMENT_TEAM'] = team
+      changed = true
+    end
+  end
+  changed
+end
+
+if (existing_ext = project.targets.find { |t| t.name == EXT_TARGET })
+  existing_tests = project.targets.find { |t| t.name == TEST_TARGET }
+  changed = ensure_assets(project, existing_ext)
+  changed = ensure_team(project, app, [existing_ext, existing_tests].compact) || changed
+  project.save if changed
+  puts(changed ? "El target #{EXT_TARGET} ya existía: se completaron catálogo y equipo de firma." :
+                 "El target #{EXT_TARGET} ya existe: no se hace nada.")
+  exit 0
+end
 
 # El identificador de la extensión cuelga del de la app (lo exige Apple).
 app_bundle = app.build_configurations.first.build_settings['PRODUCT_BUNDLE_IDENTIFIER']
@@ -77,6 +122,7 @@ fixture_ref = test_group.new_file('Fixtures/widget_cases.json')
 ext = project.new_target(:app_extension, EXT_TARGET, :ios, EXT_DEPLOYMENT)
 ext.add_file_references(swift_refs + [storage_ref])
 ext.resources_build_phase.add_file_reference(privacy_ref)
+ensure_assets(project, ext)
 
 ext.build_configurations.each do |config|
   config.base_configuration_reference = xcconfig_ref
@@ -131,6 +177,8 @@ tests.build_configurations.each do |config|
   s['SDKROOT'] = 'iphoneos'
   s['CODE_SIGN_STYLE'] = 'Automatic'
 end
+
+ensure_team(project, app, [ext, tests])
 
 project.save
 
