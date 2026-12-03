@@ -244,8 +244,9 @@ class AyunoFeedbackCard extends StatelessWidget {
             '30 minutos más los días que puedas.';
       case _Status.opportunity:
         return 'Tu promedio de ${avg.toStringAsFixed(1)}h indica oportunidad '
-            'de mejora. Apunta a ${targetHours.round()}h como mínimo '
-            'para activar la cetosis y la regulación de insulina. '
+            'de mejora. Apunta a tus ${targetHours.round()} h la mayoría de los '
+            'días: con las horas de ayuno, tu cuerpo va usando más grasa '
+            'como energía. '
             'Comienza cerrando la ventana de alimentación antes de las 8pm.';
     }
   }

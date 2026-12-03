@@ -62,20 +62,6 @@ class FastingBenefits {
 
   /// Etiqueta corta del estado metabólico actual (para mostrar al
   /// usuario en el diálogo). Equivale al "milestone" alcanzado.
-  static String milestoneLabel(FastingPhase phase) {
-    switch (phase) {
-      case FastingPhase.none:
-        return 'Ayuno iniciado';
-      case FastingPhase.postAbsorption:
-        return 'Post-absorción';
-      case FastingPhase.transition:
-        return 'Transición a grasa';
-      case FastingPhase.fatBurning:
-        return 'Más grasa como energía';
-      case FastingPhase.autophagy:
-        return 'Ayuno prolongado';
-      case FastingPhase.survival:
-        return 'Ayuno muy prolongado';
-    }
-  }
+  static String milestoneLabel(FastingPhase phase) =>
+      phase == FastingPhase.none ? 'Ayuno iniciado' : phase.currentStateName;
 }

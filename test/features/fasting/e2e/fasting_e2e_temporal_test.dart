@@ -58,7 +58,7 @@ void main() {
         );
         // 26h / 16h = 1.625 → clamp(0,1) = 1.0.
         expect(state.progressPercentage, 1.0);
-        expect(state.metabolicMilestone, 'Autofagia Activa');
+        expect(state.metabolicMilestone, 'Ayuno prolongado');
       },
     );
 
@@ -77,7 +77,7 @@ void main() {
           phase: FastingPhase.survival,
         );
 
-        expect(state.metabolicMilestone, 'Regeneración Celular');
+        expect(state.metabolicMilestone, 'Ayuno muy prolongado');
         expect(state.nextMilestoneLabel, 'AYUNO PROLONGADO');
         expect(state.timeRemainingForNextMilestone, Duration.zero);
         expect(state.progressPercentage, 1.0);

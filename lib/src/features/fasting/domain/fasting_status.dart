@@ -14,14 +14,12 @@ enum FastingPhase {
   survival; // 48h+: Conservación profunda
 
   /// Nombre para UI del dashboard y notificaciones.
-  String get displayName => switch (this) {
-        none => 'Alimentación',
-        postAbsorption => 'Post-absorción',
-        transition => 'Transición',
-        fatBurning => 'Quema de grasa',
-        autophagy => 'Autofagia',
-        survival => 'Conservación',
-      };
+  ///
+  /// SPEC-329: las fases se nombran por el tiempo que lleva el ayuno, no por
+  /// un efecto fisiológico: en personas no hay una hora exacta, igual para
+  /// todos, a la que empiece la cetosis, la quema de grasa o la autofagia.
+  String get displayName =>
+      this == FastingPhase.none ? 'Alimentación' : currentStateName;
 
   /// Descripción breve para tooltips o cards de coaching.
   String get description => switch (this) {
@@ -29,10 +27,11 @@ enum FastingPhase {
         postAbsorption =>
           'La insulina baja, tu cuerpo empieza a usar reservas.',
         transition =>
-          'Tu hígado produce glucosa; la oxidación de grasa aumenta.',
-        fatBurning => 'Cetosis nutricional: la grasa es tu fuente principal.',
-        autophagy => 'Reciclaje celular profundo. Tu cuerpo se repara.',
-        survival => 'Conservación profunda. Solo con supervisión médica.',
+          'Tu cuerpo va usando más grasa como energía, poco a poco.',
+        fatBurning => 'Tu cuerpo sigue usando más grasa como energía.',
+        autophagy => 'Ayuno prolongado. Escucha a tu cuerpo: si sientes mareo '
+            'o temblor, termina el ayuno.',
+        survival => 'Ayuno muy prolongado. Solo con supervisión médica.',
       };
 
   /// SPEC-221: Banda simplificada que mapea al OrchestratorEngine.
@@ -103,31 +102,30 @@ enum FastingPhase {
 
   /// Nombre del hito con el que se ANUNCIA la entrada a esta fase.
   ///
-  /// Se usa siempre en construcciones del tipo "«X» en 3h 20m", es decir
-  /// hablando de una fase que el usuario todavía NO alcanzó. Para nombrar
-  /// la fase en la que ya está, usar [currentStateName].
+  /// Se usa en construcciones del tipo "Llegas a {X} en 3h 20m", es decir
+  /// hablando de un tiempo que el usuario todavía NO alcanzó. SPEC-329: solo
+  /// el tiempo, nunca un efecto. `none` y `postAbsorption` no se anuncian
+  /// (la cuenta atrás es cero) pero deben ser distintos entre sí.
+  /// Para nombrar la fase en la que ya está, usar [currentStateName].
   String get milestoneName => switch (this) {
-        none => 'Estado anabólico',
-        postAbsorption => 'Descenso de insulina',
-        transition => 'Inicio de cetogénesis',
-        fatBurning => 'Quema de grasa',
-        autophagy => 'Autofagia',
-        survival => 'Regeneración celular',
+        none => 'Inicio del ayuno',
+        postAbsorption => 'Primeras horas',
+        transition => '12 horas',
+        fatBurning => '18 horas',
+        autophagy => '24 horas',
+        survival => '48 horas',
       };
 
   /// Nombre de la fase EN CURSO, para construcciones del tipo "estás en X".
   ///
-  /// Difiere de [milestoneName] en el matiz temporal: "Autofagia" es el
-  /// hito que se alcanza, "Autofagia Activa" es el estado en el que se
-  /// está. Mantiene la capitalización histórica porque hay tests que la
-  /// afirman literalmente (fasting_e2e_temporal_test.dart).
+  /// SPEC-329: fuente única de los nombres que ve la persona en Hoy, el
+  /// Reloj, el diálogo de terminar antes y la Live Activity.
   String get currentStateName => switch (this) {
-        none => 'Estado Anabólico',
-        postAbsorption => 'Descenso de Insulina',
-        transition => 'Inicio de Cetogénesis',
-        fatBurning => 'Quema de Grasa',
-        autophagy => 'Autofagia Activa',
-        survival => 'Regeneración Celular',
+        none || postAbsorption => 'Primeras horas',
+        transition => 'Más de 12 horas',
+        fatBurning => 'Más de 18 horas',
+        autophagy => 'Ayuno prolongado',
+        survival => 'Ayuno muy prolongado',
       };
 }
 
@@ -319,8 +317,7 @@ class FastingState {
     }
     final next = nextPhase;
     if (next == null) return "AYUNO PROLONGADO";
-    return "SIGUIENTE ETAPA: ${next.milestoneName.toUpperCase()} "
-        "(${next.startsAt.inHours}H)";
+    return "SIGUIENTE ETAPA: ${next.milestoneName.toUpperCase()}";
   }
 
   Duration get timeRemainingForNextMilestone {

@@ -16,6 +16,7 @@
 // aunque la fuente del sistema sea ligeramente más ancha.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -147,8 +148,9 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
         final remaining = s.timeRemainingForNextMilestone;
         final next = remaining == Duration.zero
             ? s.metabolicMilestone
-            : '${_friendlyMilestone(s.phase)} en ${_spokenHm(remaining)}';
-        return 'Ayuno en curso: ${_spokenHm(elapsed)}. Próximo: $next';
+            : 'Llegas a ${_friendlyMilestone(s.phase)} en '
+                '${_spokenHm(remaining)}';
+        return 'Ayuno en curso: ${_spokenHm(elapsed)}. $next';
       case _Mode.completedToday:
         final w = widget.eatingWindow;
         final next = w != null
@@ -198,9 +200,13 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
       subIcon: _iconForPhase(s.phase),
       subText: remaining == Duration.zero
           ? s.metabolicMilestone
-          : '${_friendlyMilestone(s.phase)} en ${_fmtHmShort(remaining)}',
+          : 'Llegas a ${_friendlyMilestone(s.phase)} en '
+              '${_fmtHmShort(remaining)}',
       subColor: AppColors.metabolicGreen,
       size: widget.size,
+      // SPEC-329 (P3): regla 4 de CLAUDE.md. 14 pt o más y puede ocupar
+      // más de una línea con el texto grande del sistema.
+      legibleSub: true,
     );
   }
 
@@ -300,7 +306,7 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
   String _fmtClock(DateTime t) =>
       '${_twoDigits(t.hour)}:${_twoDigits(t.minute)}';
 
-  /// Nombre del hito que viene DESPUÉS de [phase].
+  /// Tiempo del hito que viene DESPUÉS de [phase] ("12 horas").
   ///
   /// Auditoría 2026-07-27 (C-01): esta función tenía su propia tabla de
   /// nombres, que adelantaba una fase respecto del enum canónico —
@@ -350,6 +356,9 @@ class _Layout extends StatelessWidget {
   final Color subColor;
   final double size;
 
+  /// SPEC-329: subtítulo a 14 pt o más, sin recorte (varias líneas).
+  final bool legibleSub;
+
   const _Layout({
     required this.label,
     required this.labelColor,
@@ -359,6 +368,7 @@ class _Layout extends StatelessWidget {
     required this.subText,
     required this.subColor,
     required this.size,
+    this.legibleSub = false,
   });
 
   @override
@@ -368,7 +378,7 @@ class _Layout extends StatelessWidget {
     // diámetro) con respiración a cada lado.
     final labelFs = size * 0.030;
     final mainFs = size * 0.135;
-    final subFs = size * 0.028;
+    final subFs = legibleSub ? math.max(size * 0.028, 14.0) : size * 0.028;
     final iconSize = size * 0.034;
     final gapLabel = size * 0.012;
     final gapSub = size * 0.022;
@@ -417,8 +427,10 @@ class _Layout extends StatelessWidget {
             Flexible(
               child: Text(
                 subText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: legibleSub ? TextAlign.center : null,
+                maxLines: legibleSub ? null : 1,
+                overflow:
+                    legibleSub ? TextOverflow.visible : TextOverflow.ellipsis,
                 style: TextStyle(
                   color: subColor,
                   fontSize: subFs,
