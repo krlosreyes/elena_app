@@ -180,6 +180,14 @@ if [ -z "$IPA" ]; then
   exit 1
 fi
 
+# SPEC-330 (CA-14): el .ipa de Release no puede llevar el modo de prueba
+# (emuladores locales). Si lo lleva, se aborta ANTES de commitear el bump.
+if ! ./scripts/comprobar_ipa_sin_modo_prueba.sh "$IPA"; then
+  echo ""
+  echo "NO se commitea el bump: el número ${NEW_BUILD} queda libre."
+  exit 1
+fi
+
 echo ""
 echo "Build ${NEW_BUILD} listo en ${IPA} — subilo con Transporter."
 echo "Commiteando el bump de pubspec.yaml..."

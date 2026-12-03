@@ -45,6 +45,11 @@ flutter test                                         # todo en verde
 ./scripts/release_ios.sh           # sube el build en 1, compila el .ipa y hace commit del bump
 ```
 
+`release_ios.sh` también corre `./scripts/comprobar_ipa_sin_modo_prueba.sh` sobre el .ipa
+(SPEC-330, CA-14): si el binario trae `demo-elena`, `Modo de prueba` o `9099`, aborta
+antes de commitear el bump. Anota el resultado ("OK: el binario de Release no contiene el
+modo de prueba.") en el registro del build.
+
 Subir el .ipa a App Store Connect y esperar a que TestFlight lo procese.
 
 ## 5. Recorrido manual de Carlos en TestFlight
