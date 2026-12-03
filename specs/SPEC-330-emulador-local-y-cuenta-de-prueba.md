@@ -274,3 +274,10 @@ node scripts/emuladores/sembrar.selftest.mjs
 # Build (solo si P2 lo incluye en uno; con docs/RELEASE_CHECKLIST.md completo)
 ./scripts/release_ios.sh                 # incluye la comprobación del .ipa (CA-14)
 ```
+
+## Ampliación aprobada por Carlos (3-dic-2026): configuración de Firebase aparte para el modo de prueba (R4)
+En el simulador, iOS ignoró el projectId `demo-elena` y mantuvo `elena-app-2026-v1` por `GoogleService-Info.plist`. Solución aprobada:
+- Un `GoogleService-Info.plist` de demostración (projectId `demo-elena`, claves ficticias, sin ningún dato del proyecto real) guardado fuera del target (por ejemplo `ios/Emuladores/GoogleService-Info-demo.plist`).
+- Una fase de compilación ("Run Script") en Runner que sustituye el plist dentro del `.app` construido **solo** si se cumplen las tres condiciones: configuración Debug, SDK de simulador y `USE_EMULATORS=true` en `DART_DEFINES` (decodificado de base64). En cualquier otro caso no hace nada.
+- Se toca `ios/` solo para esto. La comprobación del `.ipa` (CA-14, `scripts/comprobar_ipa_sin_modo_prueba.sh`) se amplía para fallar si el plist del `.ipa` tiene `demo-elena`.
+- Criterio nuevo: con la bandera, en el simulador, la app arranca, muestra la franja, inicia sesión con `completa@elena.test` contra el emulador y el emulador registra la sesión; sin la bandera, el plist del `.app` es el de producción sin cambios.

@@ -307,3 +307,20 @@ flutter test
 ./scripts/validar.sh --reglas
 ./scripts/release_ios.sh
 ```
+
+## Ampliación aprobada por Carlos (3-dic-2026), tras ciencia-coherencia (COHERENTE CON OBSERVACIONES) y qa-auditor (APROBADO CON OBSERVACIONES)
+Entra en el build 96. Textos revisados por ciencia-coherencia; se implementan letra por letra.
+- **A1.** Tour, paso 2 (`app_tour_notifier.dart:112-114`): "Mientras ayunas, la insulina baja y tu cuerpo va usando más grasa como energía, poco a poco. Inicia tu ayuno con el botón verde de la tarjeta de abajo." (bloqueante para enlazar a la ficha).
+- **A2.** Reloj (`fasting_hero_display.dart:200-204`): con la duración en la meta o por encima, el subtítulo dice "Meta cumplida" (igual que Hoy) y no anuncia el hito siguiente. Seguridad: quien tiene tope 14:10 no ve "Llegas a 18 horas en…".
+- **A3.** Alerta de Hoy (`fasting_status.dart:297`): "Faltan menos de 3 horas para dormir: buen momento para cerrar tu ventana de comida. Cenar muy cerca de dormir empeora la glucosa de la noche. · Gu, 2020" (fuente `gu2020` ya en el catálogo; la cita debe resolverse en citation_coverage_test). Sale de las excepciones del barrido de CA-13.
+- **A4.** Leyenda del Reloj (`clock_explainer_sheet.dart:125`): "Tú solo sigue con tu día."
+- **A5.** Beneficios del diálogo (`fasting_benefits.dart:35`): "Tu cuerpo va usando más grasa como energía"; (`:43`): "Es probable que la grasa ya sea una de tus principales fuentes de energía".
+- **A6.** Pie del onboarding (`intro_screens.dart:387, 396`): "Elena puede avisarte cuando llegues a tu meta."
+- **A7.** `scientific_source.dart`, entrada `anton2018`: `matchTerms: ['anton 2018']` (la cita "Anton, 2018 — Obesity" debe seguir resolviéndose).
+
+Ajustes de auditoría en el mismo trabajo:
+- Prueba del subtítulo del Reloj a escala de texto 3,1 con un reloj de 327 pt (ancho 375 − 48) sin desborde; si desborda, ajustar el diseño sin bajar de 14 pt.
+- Registrar aquí las excepciones exactas del barrido de CA-13 que queden tras A3 ("…se asocia a más autofagia" en fasting_benefits.dart:49 y "🌙 Modo reparación activado", aviso 105, bloqueado por la política).
+- Comentarios desfasados: `fasting_status.dart:12-13`, `fasting_hero_display.dart:~303-311`, `fasting_ring_painter.dart:145-146`.
+- Anotar el cambio de contrato de `LiveActivityPhase.name` (`live_activity_service.dart:101`) para cuando exista la extensión nativa.
+Fuera de alcance (SPEC-315, 1.0.2): Análisis › Ejercicio, Metas (`goal_suggestion_engine.dart:402, 497`), `pillar_constants.dart:92-93, 111`, `fasting_prompt_sheet.dart:179`.
