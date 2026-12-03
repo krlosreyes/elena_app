@@ -63,3 +63,7 @@ android/key.properties
 
 # Copias de seguridad de seed_demo_reviewer.js (datos de salud de la cuenta demo)
 functions/scripts/backups/
+
+# SPEC-330: datos de los emuladores locales y clave de la cuenta de prueba
+.emuladores/
+scripts/emuladores/cuenta_prueba.local
