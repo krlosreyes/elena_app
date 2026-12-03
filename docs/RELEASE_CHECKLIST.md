@@ -227,7 +227,8 @@ SPECs: todo lo del 94 + SPEC-325 (diabetes medicada con supervisión → 16:8; I
                                        ☑ SPEC-327 y rango 32d2ef0..e0ddef7 APROBADO CON OBSERVACIONES 3-dic (sin bloqueantes)
    ciencia-coherencia (si aplica):   ☑ SPEC-325 COHERENTE 3-dic (texto del motivo y evidencia); SPEC-327 COHERENTE 3-dic.
                                        Textos implementados idénticos a los aprobados (verificado literal: health_disclaimer.dart:180-184).
-4. validar.sh / release_ios.sh:      ☐
+4. validar.sh / release_ios.sh:      ☑ release_ios.sh: bump 400a415, build/ios/ipa/elena_app.ipa 3-dic 09:24, push hecho.
+                                       (Xcode 27.2 tocó project.pbxproj y Runner.xcscheme al compilar: solo LastUpgradeVersion y listas vacías; descartados.)
 5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
    Incluye (SPEC-327, CA-9 manual): «Antes de comenzar» con diabetes → Diagnósticos "Ninguna" → aparece "Esto no quita…
    Eso sigue limitando tu ayuno." → atrás: la marca sigue y "Siguiente" activo → al terminar, tope 14:10.
