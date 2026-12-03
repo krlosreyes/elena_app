@@ -242,7 +242,7 @@ abstract final class ScientificSources {
     category: SourceCategory.fasting,
     supports: 'El cuerpo va usando más grasa como energía con las horas de '
         'ayuno, sin una hora exacta igual para todos.',
-    matchTerms: ['anton'],
+    matchTerms: ['anton 2018'],
   );
 
   static const sutton2018 = ScientificSource(

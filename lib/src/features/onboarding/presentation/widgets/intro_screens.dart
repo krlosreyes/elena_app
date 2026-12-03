@@ -384,7 +384,7 @@ class IntroInsightStep extends StatelessWidget {
       case '14:10':
         return 'Estos eventos son automáticos. $notaAutofagia'
             '14/10 es el protocolo ideal para construir el hábito. '
-            'Elena te avisa en cada hito.';
+            'Elena puede avisarte cuando llegues a tu meta.';
       case '18:6':
         return 'Estos eventos son automáticos. $notaAutofagia'
             '18/6 requiere que tu sistema digestivo esté adaptado. '
@@ -393,7 +393,7 @@ class IntroInsightStep extends StatelessWidget {
       default:
         return 'Estos eventos son automáticos. $notaAutofagia'
             'Tu trabajo es darle el tiempo necesario. '
-            'Elena te avisa en cada hito.';
+            'Elena puede avisarte cuando llegues a tu meta.';
     }
   }
 

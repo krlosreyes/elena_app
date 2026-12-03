@@ -7,11 +7,11 @@
 /// [orchestratorBand] para mapear a las 4 bandas del orchestrator.
 enum FastingPhase {
   none, // Estado inicial/Alimentación
-  postAbsorption, // 0-12h: Descenso de insulina
-  transition, // 12-18h: Gluconeogénesis
-  fatBurning, // 18-24h: Cetosis nutricional
-  autophagy, // 24-48h: Reciclaje celular
-  survival; // 48h+: Conservación profunda
+  postAbsorption, // 0-12h: "Primeras horas"
+  transition, // 12-18h: "Más de 12 horas"
+  fatBurning, // 18-24h: "Más de 18 horas"
+  autophagy, // 24-48h: "Ayuno prolongado"
+  survival; // 48h+: "Ayuno muy prolongado" (solo con supervisión médica)
 
   /// Nombre para UI del dashboard y notificaciones.
   ///
@@ -294,7 +294,9 @@ class FastingState {
   /// COMUNICACIÓN SEMÁNTICA DE ALERTA
   String? get metabolicAlert {
     if (nearSleepWarning && !isActive) {
-      return "CIERRE DE VENTANA OBLIGATORIO: < 3H PARA REPARACIÓN";
+      return 'Faltan menos de 3 horas para dormir: buen momento para cerrar '
+          'tu ventana de comida. Cenar muy cerca de dormir empeora la glucosa '
+          'de la noche. · Gu, 2020';
     }
     return null;
   }

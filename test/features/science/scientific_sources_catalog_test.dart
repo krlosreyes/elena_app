@@ -201,6 +201,6 @@ void main() {
     expect(ScientificSources.anton2018.category, SourceCategory.fasting);
     expect(ScientificSources.anton2018.url,
         'https://pubmed.ncbi.nlm.nih.gov/29086496/');
-    expect(ScientificSources.anton2018.matchTerms, contains('anton'));
+    expect(ScientificSources.anton2018.matchTerms, contains('anton 2018'));
   });
 }

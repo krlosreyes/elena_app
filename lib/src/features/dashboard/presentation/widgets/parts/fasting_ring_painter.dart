@@ -141,9 +141,11 @@ class FastingRingPainter extends CustomPainter {
   void _drawFastingMilestones(Canvas canvas, Offset center, double radius,
       double fullWidth, double startAngle, double fastingStrokeWidth) {
     final milestones = {
-      12: Icons.water_drop_outlined, // Descenso de Insulina (12h)
-      18: Icons.local_fire_department_rounded, // Quema de Grasa (18h)
-      24: Icons.published_with_changes_rounded, // Autofagia (24h)
+      // SPEC-329: marcan tiempo (12, 18 y 24 h), no un efecto. Los íconos
+      // quedan como estaban (hallazgo H3, a decidir con diseño).
+      12: Icons.water_drop_outlined,
+      18: Icons.local_fire_department_rounded,
+      24: Icons.published_with_changes_rounded,
     };
 
     final double iconSize = fullWidth * 0.05;

@@ -122,7 +122,7 @@ class _ClockExplainerSheet extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'No tienes que mirarlo todo el tiempo: el reloj te avisa '
-                      'cuándo aprovechar cada fase. Tú solo segui tu día.',
+                      'cuándo aprovechar cada fase. Tú solo sigue con tu día.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 13,

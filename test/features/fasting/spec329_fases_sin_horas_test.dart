@@ -19,12 +19,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 // ── Dominio ────────────────────────────────────────────────────────────
 
-FastingState _stateAt(Duration d) => FastingState(
+FastingState _stateAt(Duration d, {String protocolo = '16:8'}) => FastingState(
       startTime: DateTime.now().subtract(d + const Duration(seconds: 30)),
       duration: d,
       phase: FastingState.determinePhase(d),
       isActive: true,
-      fastingProtocol: '16:8',
+      fastingProtocol: protocolo,
     );
 
 Widget _hero(FastingState s, {double size = 300, double textScale = 1}) =>
@@ -139,10 +139,13 @@ void main() {
         (const Duration(hours: 2, minutes: 5), 'Llegas a 12 horas en 9h 55m'),
         (const Duration(hours: 13), 'Llegas a 18 horas en 5h 0m'),
         (const Duration(hours: 19), 'Llegas a 24 horas en 5h 0m'),
-        (const Duration(hours: 25), 'Ayuno prolongado'),
-        (const Duration(hours: 50), 'Ayuno muy prolongado'),
+        // A2: por encima de la meta ya no se anuncia nada más.
+        (const Duration(hours: 25), 'Meta cumplida'),
+        (const Duration(hours: 50), 'Meta cumplida'),
       ]) {
-        await tester.pumpWidget(_hero(_stateAt(d)));
+        // A2 (ampliación): a partir de la meta el Reloj dice "Meta cumplida".
+        // Para ver el hito de 24 h hace falta una meta mayor (20:4).
+        await tester.pumpWidget(_hero(_stateAt(d, protocolo: '20:4')));
         expect(find.text(texto), findsOneWidget, reason: '$d');
         await tester.pumpWidget(const SizedBox());
       }
@@ -168,7 +171,7 @@ void main() {
           'Ayuno en curso: 2 horas 5 minutos. Llegas a 12 horas en 9 horas 55 minutos');
       await tester.pumpWidget(_hero(_stateAt(const Duration(hours: 25))));
       expect(_vozDelReloj(tester),
-          'Ayuno en curso: 25 horas 0 minutos. Ayuno prolongado');
+          'Ayuno en curso: 25 horas 0 minutos. Meta cumplida');
       await tester.pumpWidget(const SizedBox());
     });
   });

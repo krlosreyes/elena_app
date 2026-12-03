@@ -121,20 +121,24 @@ void main() {
       'regeneración',
       'cambió de marcha',
     ];
-    // Excepciones EXACTAS. Las dos primeras son las de la SPEC; las demás
-    // son textos que la SPEC deja fuera de alcance (H2 y SPEC-309) o que no
-    // son del ayuno (aviso de sueño).
+    // Excepciones EXACTAS (registradas en la ampliación de SPEC-329). Las
+    // dos primeras son las de la SPEC; las otras dos son textos fuera de
+    // alcance: la lista de beneficios (SPEC-309) y el aviso del modo de sueño,
+    // bloqueado por la política y que no es de las fases del ayuno. La alerta
+    // "< 3H PARA REPARACIÓN" salió de la lista con A3.
     const excepciones = <String>[
       'ohsumi 2016 · mecanismos de la autofagia (nobel de medicina)',
       'en personas todavía no se sabe cuántas horas de ayuno hacen falta '
           'para la autofagia.',
-      // H2: alerta del horario de sueño.
-      'cierre de ventana obligatorio: < 3h para reparación',
       // SPEC-309 (lista de beneficios del diálogo), fuera de alcance.
       'ayuno prolongado: en estudios se asocia a más autofagia',
       // Aviso del modo de sueño, no de las fases del ayuno.
       '🌙 modo reparación activado',
     ];
+
+    test('la lista de excepciones es exactamente la registrada en la SPEC', () {
+      expect(excepciones.length, 4);
+    });
 
     for (final ruta in archivos) {
       test(ruta, () {
