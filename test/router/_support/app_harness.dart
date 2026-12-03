@@ -31,6 +31,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:logger/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:elena_app/src/core/widgets/franja_modo_prueba.dart';
 import 'package:elena_app/src/core/accessibility/min_size_text_scaler.dart';
 import 'package:elena_app/src/core/data/app_state_repository.dart';
 import 'package:elena_app/src/core/providers/notification_provider.dart';
@@ -544,7 +545,7 @@ class _AppDePrueba extends StatelessWidget {
             data: mq.copyWith(textScaler: MinSizeTextScaler(mq.textScaler)),
             child: Stack(
               children: [
-                child ?? const SizedBox.shrink(),
+                ConFranjaModoPrueba(child: child ?? const SizedBox.shrink()),
                 const AppTourOverlay(),
               ],
             ),

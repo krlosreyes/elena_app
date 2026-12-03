@@ -17,7 +17,10 @@
 // marca de Google exigen su asset exacto y todavía no está en el
 // proyecto. Cuando se añada, se cambia solo aquí.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/config/modo_emulador.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/core/theme/app_theme.dart';
@@ -37,6 +40,14 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
 
   Future<void> _entrar() async {
     if (_cargando) return;
+    // SPEC-330 (CA-10): en modo de prueba no se abre el proveedor. `kDebugMode`
+    // es constante falsa en Release y Profile.
+    if (kDebugMode && modoEmuladorActivo) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(kMensajeEntradaEnModoPrueba)),
+      );
+      return;
+    }
     setState(() => _cargando = true);
 
     try {
