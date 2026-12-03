@@ -20,3 +20,5 @@
 - (3-dic-2026) Una SPEC en una rama debe revisar hotfix paralelos que tocan los mismos archivos (SPEC-325 vs SPEC-317: "14/10" vs "14:10").
 - (3-dic-2026, SPEC-317) Al usar la "supervisión" de un ensayo como referencia para una casilla autodeclarada, leer los Methods: en Pavlou 2023 el monitor continuo fue solo en periodos de 10 días (glucometría diaria y llamadas semanales el resto).
 - (3-dic-2026) Las frases históricas en "Decisiones" (ideas de Carlos, notas viejas) también se revisan contra "no insinuar desbloqueo": quien implementa puede copiarlas.
+- (3-dic-2026, SPEC-327) Las "marcas del paso 0" se reconocen por texto, no por pantalla: tres textos son idénticos en "Diagnósticos"; un mensaje "lo que marcaste en X" y las reglas de borrado de cualquiera de las dos pantallas afectan a ambas.
+- (3-dic-2026) Una frase como "sigue limitando tu ayuno" se comprueba con efectoSobreElAyuno: renal y sarcopenia todavía no limitan nada (hasta SPEC-317).
