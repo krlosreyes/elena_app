@@ -1,0 +1,49 @@
+{
+  "correo": "diabetes@elena.test",
+  "nombre": "Cuenta de prueba con diabetes",
+  "perfil": {
+    "id": "$UID",
+    "name": "Cuenta de prueba con diabetes",
+    "age": 61,
+    "gender": "M",
+    "weight": 84.0,
+    "height": 172.0,
+    "waistCircumference": 98.0,
+    "neckCircumference": 39.0,
+    "hipCircumference": null,
+    "bodyFatPercentage": 27.0,
+    "pantSize": 34,
+    "shirtSize": "L",
+    "isMeasurementEstimated": false,
+    "imrStdDev": 0.0,
+    "confidenceLevel": "ALTA",
+    "mealsPerDay": 3,
+    "fastingProtocol": "14:10",
+    "pathologies": ["Diabetes con insulina o sulfonilureas"],
+    "activityLevel": 1.2,
+    "weeklyAdherence": 0.85,
+    "exerciseGoalMinutes": 20,
+    "healthDisclaimerAccepted": true,
+    "healthDisclaimerAcceptedAt": "$HOY-1D",
+    "healthDisclaimerVersion": 2,
+    "nervousSystem": "unknown",
+    "nervousSystemDeclared": false,
+    "nervousSystemScore": {},
+    "protocolWarningAccepted": null,
+    "profile": {
+      "wakeUpTime": "$HOY@06:30",
+      "sleepTime": "$HOY@22:30",
+      "firstMealGoal": "$HOY@08:30",
+      "lastMealGoal": "$HOY@18:30"
+    },
+    "email": "diabetes@elena.test",
+    "displayName": "Cuenta de prueba con diabetes",
+    "genderCanonical": "male"
+  },
+  "app_state": {
+    "onboarding": { "completed": true }
+  },
+  "claims": {
+    "trialExpiresAt": "$HOY+14D"
+  }
+}

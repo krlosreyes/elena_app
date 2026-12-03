@@ -1,0 +1,9 @@
+{
+  "correo": "nueva@elena.test",
+  "nombre": "Cuenta nueva",
+  "perfil": null,
+  "app_state": {},
+  "claims": {
+    "trialExpiresAt": "$HOY+14D"
+  }
+}

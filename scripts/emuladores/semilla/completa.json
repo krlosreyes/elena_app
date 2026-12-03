@@ -1,0 +1,49 @@
+{
+  "correo": "completa@elena.test",
+  "nombre": "Cuenta de prueba",
+  "perfil": {
+    "id": "$UID",
+    "name": "Cuenta de prueba",
+    "age": 58,
+    "gender": "F",
+    "weight": 72.5,
+    "height": 162.0,
+    "waistCircumference": 88.0,
+    "neckCircumference": 33.5,
+    "hipCircumference": 103.0,
+    "bodyFatPercentage": 38.0,
+    "pantSize": 32,
+    "shirtSize": "M",
+    "isMeasurementEstimated": false,
+    "imrStdDev": 0.0,
+    "confidenceLevel": "ALTA",
+    "mealsPerDay": 2,
+    "fastingProtocol": "16:8",
+    "pathologies": ["Ninguna"],
+    "activityLevel": 1.2,
+    "weeklyAdherence": 0.85,
+    "exerciseGoalMinutes": 20,
+    "healthDisclaimerAccepted": true,
+    "healthDisclaimerAcceptedAt": "$HOY-1D",
+    "healthDisclaimerVersion": 2,
+    "nervousSystem": "unknown",
+    "nervousSystemDeclared": false,
+    "nervousSystemScore": {},
+    "protocolWarningAccepted": null,
+    "profile": {
+      "wakeUpTime": "$HOY@06:30",
+      "sleepTime": "$HOY@22:30",
+      "firstMealGoal": "$HOY@12:00",
+      "lastMealGoal": "$HOY@20:00"
+    },
+    "email": "completa@elena.test",
+    "displayName": "Cuenta de prueba",
+    "genderCanonical": "female"
+  },
+  "app_state": {
+    "onboarding": { "completed": true }
+  },
+  "claims": {
+    "trialExpiresAt": "$HOY+14D"
+  }
+}
