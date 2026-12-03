@@ -324,3 +324,20 @@ Ajustes de auditoría en el mismo trabajo:
 - Comentarios desfasados: `fasting_status.dart:12-13`, `fasting_hero_display.dart:~303-311`, `fasting_ring_painter.dart:145-146`.
 - Anotar el cambio de contrato de `LiveActivityPhase.name` (`live_activity_service.dart:101`) para cuando exista la extensión nativa.
 Fuera de alcance (SPEC-315, 1.0.2): Análisis › Ejercicio, Metas (`goal_suggestion_engine.dart:402, 497`), `pillar_constants.dart:92-93, 111`, `fasting_prompt_sheet.dart:179`.
+
+### Registro de la ampliación (implementada el 3-dic-2026)
+**Excepciones exactas del barrido de CA-13** (`test/core/services/spec329_textos_sin_efectos_test.dart`; la prueba fija además que son cuatro). Tras A3 la alerta "< 3H PARA REPARACIÓN" salió de la lista:
+1. `ohsumi 2016 · mecanismos de la autofagia (nobel de medicina)` (`intro_screens.dart:121`; dice qué es, sin hora).
+2. `en personas todavía no se sabe cuántas horas de ayuno hacen falta para la autofagia.` (V18).
+3. `ayuno prolongado: en estudios se asocia a más autofagia` (`fasting_benefits.dart:49`; SPEC-309, fuera de alcance).
+4. `🌙 modo reparación activado` (aviso 105; bloqueado por la política; es del modo de sueño, no de las fases del ayuno).
+
+**Consecuencias de A2 que conviene que Carlos conozca**
+- Con A2, el subtítulo del Reloj ya no puede decir "Ayuno prolongado" ni "Ayuno muy prolongado" durante un ayuno activo: toda meta del catálogo es de 22 h o menos, y a partir de la meta el Reloj dice "Meta cumplida". Esos nombres siguen en el dominio (`currentStateName`), en el diálogo de terminar antes y en la Live Activity. El caso "25 h → Ayuno prolongado" de CA-1 y CA-2 pasa a "Meta cumplida" (las pruebas se ajustaron).
+- El mismo corte aplica a VoiceOver ("Ayuno en curso: 14 horas 0 minutos. Meta cumplida").
+
+**Ajuste de diseño por la prueba a escala 3,1** (reloj de 327 pt): con el texto más grande del sistema el bloque central desbordaba por 0,188 px. El subtítulo conserva su tamaño de letra (14 pt o más, sin recorte) y es el bloque completo (`_Layout`, solo con `legibleSub`) el que se reduce con `FittedBox(scaleDown)`. A escala normal no cambia nada (el golden de reposo no se toca).
+
+**Contrato de `LiveActivityPhase.name` (`live_activity_service.dart:101`)**: el canal envía `currentPhase: phase.name` (`digestion`, `reserves`, `ketosis`, `deepCleaning`), nombres que hablan de efecto y que no cambian en Dart. Cuando exista la extensión nativa, esa extensión (Swift) no debe mostrar `currentPhase`: debe mostrar `phaseName` (ya en nombres de tiempo) o los nombres de la enumeración deben renombrarse antes de escribir el lado nativo. Hoy no hay consumidor.
+
+**Pruebas nuevas de la ampliación** (`test/features/fasting/spec329_ampliacion_test.dart`): fallaban 12 de 21 antes del cambio (A1, A2 en 3 pruebas, A3, A4, A5, A6 en 3 protocolos, A7 y las dos de escala 3,1); pasan después.
