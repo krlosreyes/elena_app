@@ -5,6 +5,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:elena_app/src/features/home_widget/application/home_widget_analytics.dart';
 import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:elena_app/src/features/home_widget/domain/home_widget_bridge.dart';
 import 'package:elena_app/src/features/home_widget/domain/widget_kind.dart';
@@ -13,11 +14,17 @@ import 'package:elena_app/src/features/home_widget/domain/widget_kind.dart';
 /// (al crearse), al volver a primer plano, al abrir Perfil y al tocar "Ya lo
 /// puse".
 class InstalledWidgetsNotifier extends StateNotifier<InstalledWidgets> {
-  InstalledWidgetsNotifier(this._bridge) : super(InstalledWidgets.unsupported) {
+  InstalledWidgetsNotifier(this._bridge, this._analytics)
+      : super(InstalledWidgets.unsupported) {
     refresh();
   }
 
   final HomeWidgetBridge _bridge;
+  final HomeWidgetAnalytics _analytics;
+
+  /// Widgets de la última consulta que iOS respondió bien. Null hasta la
+  /// primera: sin esa línea de base no se puede decir qué es "nuevo".
+  Set<WidgetKind>? _baseline;
 
   /// Evita que dos consultas seguidas (p. ej. resumed + abrir Perfil)
   /// pisen la respuesta de la otra.
@@ -28,12 +35,36 @@ class InstalledWidgetsNotifier extends StateNotifier<InstalledWidgets> {
     final next = await _bridge.installedWidgets();
     if (!mounted || generation != _generation) return;
     state = next;
+    _report(next);
+  }
+
+  /// `widget_installed` / `widget_removed` al comparar con la consulta
+  /// anterior, y la propiedad `has_widget`. Una consulta fallida o en un
+  /// teléfono sin widgets no cuenta como "no hay widgets".
+  void _report(InstalledWidgets next) {
+    if (!next.supported || next.queryFailed) return;
+    final previous = _baseline;
+    _baseline = {...next.kinds};
+    if (previous != null) {
+      for (final kind in WidgetKind.values) {
+        final before = previous.contains(kind);
+        final now = next.kinds.contains(kind);
+        if (now && !before) _analytics.installed(kind);
+        if (!now && before) _analytics.removed(kind);
+      }
+    }
+    if (previous == null || previous.isEmpty != next.kinds.isEmpty) {
+      _analytics.hasWidget(next.kinds.isNotEmpty);
+    }
   }
 }
 
 final installedWidgetsProvider =
     StateNotifierProvider<InstalledWidgetsNotifier, InstalledWidgets>(
-  (ref) => InstalledWidgetsNotifier(ref.watch(homeWidgetBridgeProvider)),
+  (ref) => InstalledWidgetsNotifier(
+    ref.watch(homeWidgetBridgeProvider),
+    ref.watch(homeWidgetAnalyticsProvider),
+  ),
 );
 
 /// ¿Se ve la fila "Pon a Elena en tu pantalla" en Perfil? (CA-20)

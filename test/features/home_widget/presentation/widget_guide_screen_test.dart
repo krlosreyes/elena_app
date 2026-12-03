@@ -3,6 +3,7 @@
 // botones de al menos 44 pt, ningún texto menor de 16 pt ni con opacidad
 // menor al 85 %.
 
+import 'package:elena_app/src/features/home_widget/application/home_widget_analytics.dart';
 import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:elena_app/src/features/home_widget/presentation/widget_guide_screen.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,21 @@ import 'package:go_router/go_router.dart';
 
 import '../support/fake_home_widget_bridge.dart';
 
+final List<(String, Map<String, Object>?)> _events = [];
+
+/// `nombre` o `nombre:clave=valor`: los mapas no se comparan por valor.
+List<String> _shown() => [
+      for (final e in _events)
+        e.$2 == null
+            ? e.$1
+            : '${e.$1}:${e.$2!.entries.map((x) => '${x.key}=${x.value}').join(',')}',
+    ];
+
 Future<FakeHomeWidgetBridge> _pump(
   WidgetTester tester, {
   double textScale = 1.0,
 }) async {
+  _events.clear();
   final bridge = FakeHomeWidgetBridge();
   final router = GoRouter(
     initialLocation: '/',
@@ -38,7 +50,13 @@ Future<FakeHomeWidgetBridge> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [homeWidgetBridgeProvider.overrideWithValue(bridge)],
+      overrides: [
+        homeWidgetBridgeProvider.overrideWithValue(bridge),
+        homeWidgetAnalyticsProvider.overrideWithValue(HomeWidgetAnalytics(
+          logEvent: (name, {params}) async => _events.add((name, params)),
+          setUserProperty: (_, __) async {},
+        )),
+      ],
       child: MaterialApp.router(
         routerConfig: router,
         builder: (context, child) => MediaQuery(
@@ -188,5 +206,45 @@ void main() {
     expect(find.text('PERFIL'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(bridge.supports, isTrue);
+  });
+
+  group('Analytics de la guía (CA-22)', () {
+    testWidgets('al abrirla: widget_guide_shown', (tester) async {
+      await _pump(tester);
+      expect(_shown(), ['widget_guide_shown']);
+    });
+
+    testWidgets('"Ya lo puse": widget_guide_closed con outcome done',
+        (tester) async {
+      await _pump(tester);
+      final scrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('guide-done')), 300,
+          scrollable: scrollable);
+      await tester.tap(find.byKey(const ValueKey('guide-done')));
+      await tester.pumpAndSettle();
+      expect(_shown().last, 'widget_guide_closed:outcome=done');
+      expect(_events.where((e) => e.$1 == 'widget_guide_closed'), hasLength(1));
+    });
+
+    testWidgets('"Ahora no": outcome later', (tester) async {
+      await _pump(tester);
+      final scrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('guide-later')), 300,
+          scrollable: scrollable);
+      await tester.tap(find.byKey(const ValueKey('guide-later')));
+      await tester.pumpAndSettle();
+      expect(_shown().last, 'widget_guide_closed:outcome=later');
+      expect(_events.where((e) => e.$1 == 'widget_guide_closed'), hasLength(1));
+    });
+
+    testWidgets('el gesto de volver también es later', (tester) async {
+      await _pump(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(_shown().last, 'widget_guide_closed:outcome=later');
+      expect(find.text('PERFIL'), findsOneWidget);
+    });
   });
 }

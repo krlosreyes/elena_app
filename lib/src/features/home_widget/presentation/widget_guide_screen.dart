@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:elena_app/src/features/home_widget/application/home_widget_analytics.dart';
 import 'package:elena_app/src/features/home_widget/application/widget_install_providers.dart';
 
 /// Ruta de la guía. Solo la usa `WidgetGuideRow` (CA-27).
@@ -63,17 +64,42 @@ class WidgetGuideScreen extends ConsumerStatefulWidget {
 }
 
 class _WidgetGuideScreenState extends ConsumerState<WidgetGuideScreen> {
+  /// Cómo se cierra la guía. Si la persona vuelve con el gesto o la flecha,
+  /// cuenta como "Ahora no" (`later`).
+  WidgetGuideOutcome _outcome = WidgetGuideOutcome.later;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(homeWidgetAnalyticsProvider).guideShown();
+  }
+
   Future<void> _done() async {
+    _outcome = WidgetGuideOutcome.done;
     // Consulta de inmediato si hay un widget puesto; si lo hay, la fila de
     // Perfil desaparece. Sin widget no se muestra ningún error.
     await ref.read(installedWidgetsProvider.notifier).refresh();
     if (mounted) context.pop();
   }
 
-  void _later() => context.pop();
+  void _later() {
+    _outcome = WidgetGuideOutcome.later;
+    context.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          ref.read(homeWidgetAnalyticsProvider).guideClosed(_outcome);
+        }
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(

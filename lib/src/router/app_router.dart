@@ -64,6 +64,7 @@ import 'package:elena_app/src/features/challenges/presentation/challenges_screen
 import 'package:elena_app/src/features/challenges/presentation/challenge_detail_screen.dart';
 import 'package:elena_app/src/features/science/presentation/scientific_sources_screen.dart';
 import 'package:elena_app/src/core/config/feature_flags.dart';
+import 'package:elena_app/src/features/home_widget/application/home_widget_analytics.dart';
 import 'package:elena_app/src/features/home_widget/domain/widget_deep_link.dart';
 import 'package:elena_app/src/features/home_widget/presentation/widget_guide_screen.dart';
 
@@ -117,7 +118,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       // perfil completo al onboarding y con la sesión cargando al splash.
       // go_router no vuelve a evaluar este redirect sobre el destino, así
       // que sin esto una persona sin sesión vería Hoy.
-      if (parseWidgetOpen(state.uri) != null) {
+      final widgetOpen = parseWidgetOpen(state.uri);
+      if (widgetOpen != null) {
+        ref.read(homeWidgetAnalyticsProvider).opened(widgetOpen.kind);
         return computeRedirect(
               authState: authState,
               location: kWidgetOpenTarget,

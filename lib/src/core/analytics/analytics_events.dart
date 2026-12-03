@@ -62,6 +62,24 @@ class AnalyticsEvents {
   /// El usuario desbloqueó una insignia nueva (ver BadgeEngine/BadgeCatalog).
   static const String badgeUnlocked = 'badge_unlocked';
 
+  // ── Widget del iPhone (SPEC-326) ─────────────────────────────────────────
+  /// Al consultar a iOS aparece un widget de Elena que antes no estaba.
+  /// Parámetro: [AnalyticsParams.widgetKind].
+  static const String widgetInstalled = 'widget_installed';
+
+  /// Al consultar a iOS desapareció un widget de Elena que estaba.
+  /// Parámetro: [AnalyticsParams.widgetKind].
+  static const String widgetRemoved = 'widget_removed';
+
+  /// Se abrió la app tocando el widget. Parámetro: [AnalyticsParams.widgetKind].
+  static const String widgetOpened = 'widget_opened';
+
+  /// Se abrió la guía "Pon a Elena en tu pantalla" desde Perfil.
+  static const String widgetGuideShown = 'widget_guide_shown';
+
+  /// Se cerró la guía. Parámetro: [AnalyticsParams.outcome] (`done` o `later`).
+  static const String widgetGuideClosed = 'widget_guide_closed';
+
   /// Lista completa para tests de unicidad (SPEC-193 §6).
   static const List<String> all = [
     appOpen,
@@ -91,6 +109,11 @@ class AnalyticsEvents {
     streakFreezeUsed,
     streakExplainerOpened,
     badgeUnlocked,
+    widgetInstalled,
+    widgetRemoved,
+    widgetOpened,
+    widgetGuideShown,
+    widgetGuideClosed,
   ];
 }
 
@@ -133,4 +156,16 @@ class AnalyticsParams {
 
   /// Insignias: categoría de la insignia (ver BadgeCategory.all).
   static const String badgeCategory = 'badge_category';
+
+  /// SPEC-326: tipo de widget. Lista cerrada: `lock_rect`, `lock_circular`
+  /// o `home_small` (ver `WidgetKind.analytics`).
+  static const String widgetKind = 'widget_kind';
+}
+
+/// Propiedades de usuario (sin PII).
+class AnalyticsUserProperties {
+  AnalyticsUserProperties._();
+
+  /// SPEC-326: `yes` o `no`, según haya o no un widget de Elena puesto.
+  static const String hasWidget = 'has_widget';
 }

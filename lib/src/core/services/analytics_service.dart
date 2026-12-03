@@ -73,6 +73,17 @@ class AnalyticsService {
     }
   }
 
+  /// Propiedad de usuario (sin PII). `name` pertenece a
+  /// [AnalyticsUserProperties].
+  static Future<void> setUserProperty(String name, String? value) async {
+    if (kIsWeb) return;
+    try {
+      await _instance?.setUserProperty(name: name, value: value);
+    } catch (e) {
+      AppLogger.warning('[AnalyticsService] setUserProperty($name) falló: $e');
+    }
+  }
+
   /// Marca la pantalla actual (embudo de navegación).
   static Future<void> setCurrentScreen(String screenName) async {
     if (kIsWeb) return;

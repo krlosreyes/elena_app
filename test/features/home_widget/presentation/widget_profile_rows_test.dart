@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:elena_app/src/features/home_widget/application/home_widget_analytics.dart';
 import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:elena_app/src/features/home_widget/domain/widget_kind.dart';
 import 'package:elena_app/src/features/home_widget/presentation/widget_guide_screen.dart';
@@ -39,7 +40,10 @@ Future<String?> _pumpRows(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [homeWidgetBridgeProvider.overrideWithValue(bridge)],
+      overrides: [
+        homeWidgetBridgeProvider.overrideWithValue(bridge),
+        homeWidgetAnalyticsProvider.overrideWithValue(_quiet),
+      ],
       child: MaterialApp.router(
         routerConfig: router,
         builder: (context, child) => MediaQuery(
@@ -53,6 +57,12 @@ Future<String?> _pumpRows(
   await tester.pumpAndSettle();
   return pushed;
 }
+
+/// Analytics mudo: estas pruebas no miden eventos.
+final _quiet = HomeWidgetAnalytics(
+  logEvent: (name, {params}) async {},
+  setUserProperty: (name, value) async {},
+);
 
 void main() {
   const rowKey = ValueKey('profile-row-widget-guia');

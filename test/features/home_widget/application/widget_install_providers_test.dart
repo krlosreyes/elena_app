@@ -2,6 +2,7 @@
 // CA-14 (ajuste desactivado por defecto), CA-15 (se conserva al cerrar
 // sesión), CA-20 (visibilidad de la fila) y CA-21 (iOS 15).
 
+import 'package:elena_app/src/features/home_widget/application/home_widget_analytics.dart';
 import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:elena_app/src/features/home_widget/application/widget_install_providers.dart';
 import 'package:elena_app/src/features/home_widget/domain/widget_kind.dart';
@@ -10,6 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_home_widget_bridge.dart';
 
+/// Analytics mudo: estas pruebas no miden eventos.
+final _quiet = HomeWidgetAnalytics(
+  logEvent: (name, {params}) async {},
+  setUserProperty: (name, value) async {},
+);
+
 void main() {
   late FakeHomeWidgetBridge bridge;
   late ProviderContainer container;
@@ -17,6 +24,7 @@ void main() {
   ProviderContainer make() {
     final c = ProviderContainer(overrides: [
       homeWidgetBridgeProvider.overrideWithValue(bridge),
+      homeWidgetAnalyticsProvider.overrideWithValue(_quiet),
     ]);
     addTearDown(c.dispose);
     return c;
