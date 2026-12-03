@@ -195,4 +195,12 @@ void main() {
       expect(ScientificSources.mentionsForbidden('Huberman 2021'), isTrue);
     });
   });
+  // SPEC-329 CA-15: la línea de tiempo del onboarding cita "Anton, 2018".
+  test('anton2018 está en el catálogo, categoría Ayuno', () {
+    expect(ScientificSources.all, contains(ScientificSources.anton2018));
+    expect(ScientificSources.anton2018.category, SourceCategory.fasting);
+    expect(ScientificSources.anton2018.url,
+        'https://pubmed.ncbi.nlm.nih.gov/29086496/');
+    expect(ScientificSources.anton2018.matchTerms, contains('anton'));
+  });
 }
