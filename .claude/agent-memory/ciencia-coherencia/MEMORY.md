@@ -12,3 +12,6 @@
 - (2-dic-2026) Los textos de check-in existen dos veces (scheduleCheckInMilestones y PredictiveTriggerEngine); las pruebas de coherencia deben cubrir ambas copias.
 - (2-dic-2026) Al cambiar el motivo de un hito, buscar sus comentarios también en notification_service_mobile.dart y notification_service_web.dart.
 - (2-dic-2026) Pendiente para la SPEC de 24 h: check-ins de 12 h y 16 h hablan de cetosis antes de fatBurning (18 h); aviso 202 presupone "limpieza"; señal de alarma del aviso 203 ("mareo o temblor") vs resto de la app ("mareo, temblor o palpitaciones").
+- (3-dic-2026, SPEC-325) Un motivo de bloqueo se lee en la tarjeta del protocolo bloqueado: no puede insinuar que algo lo desbloquea si la regla no lo permite.
+- (3-dic-2026) La casilla diabetesMedicada agrupa tipo 1 e insulina/sulfonilureas ("Tipo 1 / insulinodependiente" en el aviso): la evidencia de DM2 no se aplica tal cual a ese grupo.
+- (3-dic-2026) Al cambiar un tope de assess(), revisar también efectoSobreElAyuno y los comentarios de las reglas vecinas.
