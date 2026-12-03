@@ -179,7 +179,7 @@ Los pasos de la guía dependen de la versión de iOS. Se verifican en la versió
 - **Widget puesto sin pasar por la guía:** la fila desaparece igual, porque depende de lo que informa iOS, no de la guía.
 - **"Ya lo puse" sin widget puesto:** la guía se cierra y la fila sigue visible. No se muestra ningún mensaje de error.
 - **La persona quita el widget:** la fila vuelve a aparecer al volver a la app o al abrir Perfil (CA-20).
-- **Solo un tipo de widget puesto** (por ejemplo, el de inicio): la fila desaparece igual (ver PN-1).
+- **Solo un tipo de widget puesto** (por ejemplo, el de inicio): la fila desaparece igual (ver PN-1 (respondida por Carlos el 3-dic-2026: por defecto)).
 - **iOS no responde a la consulta de widgets:** la fila se muestra (CA-20).
 - **Actualización de iOS 15 a 16:** la fila, el ajuste y el widget aparecen la siguiente vez que se abre la app, sin reinstalar.
 - **App desinstalada:** iOS quita los widgets y borra el almacenamiento compartido y el ajuste. Al reinstalar, el ajuste vuelve a desactivado, la fila vuelve a aparecer y hay que poner el widget otra vez.

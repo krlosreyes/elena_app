@@ -95,6 +95,8 @@ Lista de partida = lo marcado en el paso 0; luego se toca "Ninguna" en "Diagnós
 Build 1.0.1+95 desde `fix/apple-1-4-1-fuentes`, junto con SPEC-325, con docs/RELEASE_CHECKLIST.md completo (qa-auditor y ciencia-coherencia; esta última revisa la línea de P1). Commits con prefijo `SPEC-327:`. Al fusionar con la rama de SPEC-317, el caso borde de su `:260` y H4/P14 quedan resueltos por esta SPEC (lo anota quien fusione).
 
 ## Preguntas abiertas
+
+**Respondidas por Carlos el 3-dic-2026: P1, P2 y P3 con la respuesta por defecto.** Comentario de Carlos: "debemos blindarnos; las decisiones las toma el usuario". Se atiende en una SPEC aparte (registro y confirmación de las decisiones de salud del usuario), fuera de este hotfix.
 - **P1.** ¿Se muestra la línea "Lo que marcaste en «Antes de comenzar» se mantiene." debajo de "Ninguna" cuando hay marcas del paso 0? → Por defecto: **sí, con ese texto**, tras revisión de ciencia-coherencia.
 - **P2.** Desmarcar a propósito en "Diagnósticos" una condición del paso 0 (p. ej. "Diabetes con insulina o sulfonilureas") hoy la borra y quita su tope. ¿Se bloquea en este hotfix? → Por defecto: **no, se deja como hoy** (es una acción explícita sobre esa condición, no un borrado oculto); se anota para SPEC-317.
 - **P3.** Con diabetes medicada del paso 0 y supervisión marcada en "Diagnósticos", "Ninguna" quita la supervisión y el tope pasa de 16:8 a 14:10. ¿Correcto? → Por defecto: **sí**; la supervisión es una opción de "Diagnósticos" y el resultado es más restrictivo.
