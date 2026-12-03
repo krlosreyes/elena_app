@@ -247,12 +247,12 @@ class PredictiveTriggerEngine {
       message: 'El glucógeno se está agotando.',
     ),
     12: _CheckInCopy(
-      title: 'Tu cuerpo cambió de marcha. ¿Cómo vas?',
-      message: 'La cetosis temprana está en marcha.',
+      title: 'Llevas 12 horas. ¿Cómo vas?',
+      message: 'Con las horas, tu cuerpo va usando más grasa como energía.',
     ),
     16: _CheckInCopy(
       title: 'Llevas 16 horas. ¿Cómo te sientes?',
-      message: 'La cetosis se afianza y tu energía viene de tus reservas.',
+      message: 'A esta altura tu cuerpo usa más grasa como energía.',
     ),
   };
 
