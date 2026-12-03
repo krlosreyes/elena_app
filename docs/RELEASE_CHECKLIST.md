@@ -46,7 +46,8 @@ flutter test                                         # todo en verde
 ```
 
 `release_ios.sh` también corre `./scripts/comprobar_ipa_sin_modo_prueba.sh` sobre el .ipa
-(SPEC-330, CA-14): si el binario trae `demo-elena`, `Modo de prueba` o `9099`, aborta
+(SPEC-330, CA-14): si el binario trae `demo-elena`, `Modo de prueba` o `9099`, o si el
+`GoogleService-Info.plist` del `.app` es el de demostración (`demo-elena`), aborta
 antes de commitear el bump. Anota el resultado ("OK: el binario de Release no contiene el
 modo de prueba.") en el registro del build.
 
