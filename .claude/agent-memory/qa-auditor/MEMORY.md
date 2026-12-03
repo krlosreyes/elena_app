@@ -21,3 +21,6 @@
 - (3-dic-2026, SPEC-327) Si la prueba nueva no compila contra la base (símbolo inexistente), el rojo es débil: confirmarlo también con una mutación de comportamiento sobre el commit final.
 - (3-dic-2026) Al extraer un diálogo a un widget, verificar que los estilos se copien igual y que el cableado setModalState + setState no cambie; esa parte queda fuera de la prueba del widget.
 - (3-dic-2026) Un git archive de un commit viejo no trae los directorios de pruebas añadidos después: crearlos antes de superponer test/.
+- (3-dic-2026, SPEC-326) Para un redirect de go_router con efecto secundario o esquema propio, la prueba que vale es la del router real en todos los estados de sesión (todas_las_pantallas_test); la función pura sola no demuestra el destino.
+- (3-dic-2026, SPEC-326) Con defensas duplicadas (listener de auth + clear() explícito) la mutación sobrevive: decirlo y no dar por probado el cableado redundante.
+- (3-dic-2026, SPEC-326) Verificar la caracterización contra el árbol de su propio commit (git archive <hash>): que pase antes de la extracción y no se toque después es lo que la hace red de seguridad.
