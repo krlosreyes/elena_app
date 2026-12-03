@@ -24,3 +24,6 @@
 - (3-dic-2026, SPEC-326) Para un redirect de go_router con efecto secundario o esquema propio, la prueba que vale es la del router real en todos los estados de sesión (todas_las_pantallas_test); la función pura sola no demuestra el destino.
 - (3-dic-2026, SPEC-326) Con defensas duplicadas (listener de auth + clear() explícito) la mutación sobrevive: decirlo y no dar por probado el cableado redundante.
 - (3-dic-2026, SPEC-326) Verificar la caracterización contra el árbol de su propio commit (git archive <hash>): que pase antes de la extracción y no se toque después es lo que la hace red de seguridad.
+- (3-dic-2026, SPEC-329) Un barrido de CA que incluye archivos fuera de alcance necesita excepciones exactas registradas en la SPEC, no solo en el test.
+- (3-dic-2026, SPEC-329) Pasar de una línea con elipsis a maxLines: null puede ir bien a escala 2,0 y desbordar a 3,1: probar el extremo con el tamaño real del reloj (ancho − 48 pt).
+- (3-dic-2026, SPEC-329) Al renombrar un enum que se serializa con .name (LiveActivityPhase), anotar el cambio de contrato aunque el lado nativo aún no exista.
