@@ -10,6 +10,7 @@ import 'package:elena_app/src/features/progress/application/biometric_history_se
 import 'package:elena_app/src/features/progress/domain/biometric_delta.dart';
 import 'package:elena_app/src/features/profile/application/biometric_lock_provider.dart';
 import 'package:elena_app/src/features/profile/domain/biometric_lock_service.dart';
+import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:elena_app/src/features/profile/domain/biometry_recalc.dart';
 import 'package:elena_app/src/shared/data/user_profile_repository_impl.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
@@ -261,6 +262,8 @@ class ProfileController extends StateNotifier<ProfileEditState> {
   Future<void> signOut() async {
     state = state.copyWith(isSaving: true);
     try {
+      // SPEC-326 CA-15: el widget pasa a E0 antes de que termine el flujo.
+      await ref.read(homeWidgetWriterProvider).clear();
       await ref.read(authRepositoryProvider).signOut();
     } catch (_) {
       state = state.copyWith(isSaving: false);
@@ -307,6 +310,8 @@ class ProfileController extends StateNotifier<ProfileEditState> {
         await ref.read(appleAuthServiceProvider).revokeBeforeDelete();
       }
       await ref.read(authRepositoryProvider).deleteAccount().timeout(timeout);
+      // SPEC-326 CA-15: sin datos de la cuenta en el almacenamiento del widget.
+      await ref.read(homeWidgetWriterProvider).clear();
       ref.invalidate(authStateProvider);
       state = state.copyWith(isSaving: false);
     } on TimeoutException {

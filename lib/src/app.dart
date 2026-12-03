@@ -14,6 +14,7 @@ import 'package:elena_app/src/features/auth/domain/app_account.dart';
 import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/billing/application/billing_providers.dart';
 import 'package:elena_app/src/features/billing/application/feature_gate.dart';
+import 'package:elena_app/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:elena_app/src/features/onboarding/presentation/app_tour_overlay.dart';
 import 'package:elena_app/src/features/coaching/application/coaching_action_router.dart';
 import 'package:elena_app/src/core/services/daily_reset_service.dart';
@@ -97,6 +98,11 @@ class _ElenaAppState extends ConsumerState<ElenaApp>
     // Carlos reportó ejercicio en 0 — probable que el debounce evitara
     // el sync. `runNow` ignora el debounce; el flag `state.isRunning`
     // sigue previniendo runs concurrentes.
+    // SPEC-326 CA-13: al pasar a segundo plano se escribe el estado actual
+    // para el widget del iPhone (solo si cambió) y se pide redibujar.
+    if (state == AppLifecycleState.paused) {
+      ref.read(homeWidgetSyncProvider).onPaused();
+    }
     if (state == AppLifecycleState.resumed) {
       // SPEC-222: flush pending notification deeplink al volver a foreground.
       final navContext = rootNavigatorKey.currentContext;
@@ -123,6 +129,10 @@ class _ElenaAppState extends ConsumerState<ElenaApp>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(goRouterProvider);
+
+    // SPEC-326: mantiene al día el widget del iPhone (App Group). No
+    // afecta a Hoy ni a los avisos: solo escribe un resumen en el teléfono.
+    ref.watch(homeWidgetSyncProvider);
 
     // SPEC-05: Mantener vivo el scheduler. Al leer el provider aquí,
     // Riverpod garantiza que vive durante toda la sesión de la app.
