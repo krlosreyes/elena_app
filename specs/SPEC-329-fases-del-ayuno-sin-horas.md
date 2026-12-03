@@ -1,6 +1,6 @@
 # SPEC-329 — Fases del ayuno sin horas: el tiempo se nombra, el efecto no se promete
 
-Estado: BORRADOR — decisión de Carlos tomada el 3-dic-2026, pendiente de visto bueno final · Prioridad: ALTA (bloquea marketing: captura 2 de la App Store y enlaces a la ficha) · Versión: 1.0.1, build 96 (ver P1) · Revisión de ciencia-coherencia: obligatoria (textos de salud)
+Estado: APROBADA por Carlos el 3-dic-2026 (P1–P3 por defecto: build 96, etiquetas de Live Activity/reloj en Dart, líneas a 14 pt o más sin gris; excepción al congelamiento) · Prioridad: ALTA (bloquea marketing: captura 2 de la App Store y enlaces a la ficha) · Versión: 1.0.1, build 96 (ver P1) · Revisión de ciencia-coherencia: obligatoria (textos de salud)
 
 Rama: `fix/apple-1-4-1-fuentes` (HEAD 58b87d1, `pubspec.yaml` en 1.0.1+95). Relacionadas: SPEC-323 (aviso de 16 h; su P2 dejó la etiqueta de la Live Activity "para la SPEC de 24 h", que es esta), SPEC-309 (beneficios del ayuno y legibilidad 55+), SPEC-321 (política de avisos), SPEC-326 (widget; deja la Live Activity fuera), SPEC-315 (textos de salud sin fuente), revisión de ciencia-coherencia `../marketing/diagnosticos/marketing/revision_salud_2026-12-03.md` (§0 y captura 2).
 

@@ -1,6 +1,6 @@
 # SPEC-330 — Modo emulador local y cuenta de prueba: usar la app en el simulador sin tocar producción
 
-Estado: BORRADOR — decisión de Carlos tomada el 3-dic-2026, pendiente de visto bueno final · Prioridad: MEDIA (herramienta de desarrollo; no cambia nada de lo que ve el usuario de la App Store) · Versión: ninguna propia (ver P2) · Congelamiento hasta la 1.0.2: **requiere excepción explícita de Carlos** (ver P1) · Revisión de ciencia-coherencia: no aplica (no hay textos ni cálculos de salud; los datos de la semilla son ficticios)
+Estado: APROBADA por Carlos el 3-dic-2026 (P1–P3 por defecto: excepción al congelamiento en fix/apple-1-4-1-fuentes, código inactivo en Release, perfil extra diabetes@elena.test) · Prioridad: MEDIA (herramienta de desarrollo; no cambia nada de lo que ve el usuario de la App Store) · Versión: ninguna propia (ver P2) · Congelamiento hasta la 1.0.2: **requiere excepción explícita de Carlos** (ver P1) · Revisión de ciencia-coherencia: no aplica (no hay textos ni cálculos de salud; los datos de la semilla son ficticios)
 
 Rama: `fix/apple-1-4-1-fuentes` (HEAD c38ed82, `pubspec.yaml` en 1.0.1+95). Relacionadas: SPEC-308 (cambio de cuenta), SPEC-207/250 (eliminar cuenta), SPEC-325/327/328 (cribado de diabetes medicada; candidatas a perfil extra, P3), SPEC-196/197 (cobro en debug), regla 5 de `CLAUDE.md`.
 
