@@ -18,3 +18,6 @@
 - (3-dic-2026, SPEC-325) Si los mensajes de commit no coinciden con su contenido, verificar con `git show --stat` antes de elegir la base de una mutación; la base real es el último commit sin el cambio.
 - (3-dic-2026) Reordenar reglas en una cascada de if exige una tabla exhaustiva de combinaciones comparada entre commits (aquí: 6 de 192 filas cambian, ninguna de bloqueo).
 - (3-dic-2026) Una prueba de widget que cuenta "NO DISPONIBLE" protege el tope, no el texto del motivo; el texto lo protegen pruebas de dominio con comparación literal.
+- (3-dic-2026, SPEC-327) Si la prueba nueva no compila contra la base (símbolo inexistente), el rojo es débil: confirmarlo también con una mutación de comportamiento sobre el commit final.
+- (3-dic-2026) Al extraer un diálogo a un widget, verificar que los estilos se copien igual y que el cableado setModalState + setState no cambie; esa parte queda fuera de la prueba del widget.
+- (3-dic-2026) Un git archive de un commit viejo no trae los directorios de pruebas añadidos después: crearlos antes de superponer test/.

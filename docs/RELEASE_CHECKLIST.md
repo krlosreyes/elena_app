@@ -213,3 +213,28 @@ Manual de Carlos antes de enviar (SPEC-324):
   ☐ firebase deploy --only hosting (public/privacy.html).
 Riesgo aceptado (P1 de SPEC-323): quien esté en ayuno al actualizar con el aviso de 16 h activo puede recibirlo una vez con el texto viejo.
 ```
+
+### 1.0.1+95 (SPEC-325, SPEC-327) — hotfix de seguridad del cribado; reemplaza al 94 si este no se envió
+
+```
+Build: 1.0.1+95   Fecha: 3-dic-2026   Rama/commit: fix/apple-1-4-1-fuentes (bump lo crea release_ios.sh)
+Último build compilado: 1.0.1+94 (32d2ef0)   Último enviado: 1.0.1+90 (498651e)   Rango nuevo: 32d2ef0..HEAD
+SPECs: todo lo del 94 + SPEC-325 (diabetes medicada con supervisión → 16:8; IMC 18,5–20 con diabetes usa el tope de la diabetes)
+       + SPEC-327 ("Ninguna" en Diagnósticos no borra lo declarado en el paso 0). Ambas aprobadas 3-dic (excepción al congelamiento, seguridad).
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3081 pruebas
+2. Prueba de todas las pantallas:    ☑ en verde dentro de la corrida completa
+3. qa-auditor (veredicto, fecha):    ☑ SPEC-325 APROBADO CON OBSERVACIONES 3-dic (524cac2..0785e6b; tabla de 192 casos, cambian 6)
+                                       ☑ SPEC-327 y rango 32d2ef0..e0ddef7 APROBADO CON OBSERVACIONES 3-dic (sin bloqueantes)
+   ciencia-coherencia (si aplica):   ☑ SPEC-325 COHERENTE 3-dic (texto del motivo y evidencia); SPEC-327 COHERENTE 3-dic.
+                                       Textos implementados idénticos a los aprobados (verificado literal: health_disclaimer.dart:180-184).
+4. validar.sh / release_ios.sh:      ☐
+5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+   Incluye (SPEC-327, CA-9 manual): «Antes de comenzar» con diabetes → Diagnósticos "Ninguna" → aparece "Esto no quita…
+   Eso sigue limitando tu ayuno." → atrás: la marca sigue y "Siguiente" activo → al terminar, tope 14:10.
+   Incluye (SPEC-325): con diabetes + supervisión, el selector muestra 18:6, 20:4, 22:2 y OMAD como no disponibles.
+   Más lo pendiente del 94 (aviso de 16 h con texto grande, Privacidad/Términos con dominio y correo nuevos).
+6. Crashlytics sin fatales nuevos:   ☐
+Manual de Carlos (SPEC-324, del 94): URL de privacidad en App Store Connect, correo, firebase deploy --only hosting.
+Antes de publicar (SPEC-325): contar en Firestore cuántas personas tienen diabetes medicada + supervisión y protocolo guardado por encima de 16:8.
+Nota de trazabilidad: mensajes de 4ea6f16 y 0785e6b cruzados (ver SPEC-325). Lo borrado por "Ninguna" antes del 95 no se puede recuperar ni identificar (SPEC-327).
+```
