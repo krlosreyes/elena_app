@@ -62,6 +62,34 @@ void main() {
     });
   });
 
+  group('Detección del simulador (CA-3)', () {
+    test('simulador: variable SIMULATOR_* o ruta de CoreSimulator', () {
+      expect(
+        pareceSimuladorIos(
+            entorno: {'SIMULATOR_DEVICE_NAME': 'iPhone 17 Pro'},
+            ejecutable: '/private/var/Runner.app/Runner'),
+        isTrue,
+      );
+      expect(
+        pareceSimuladorIos(
+            entorno: const {},
+            ejecutable:
+                '/Users/x/Library/Developer/CoreSimulator/Devices/ABC/data/Containers/Bundle/Application/1/Runner.app/Runner'),
+        isTrue,
+      );
+    });
+
+    test('iPhone físico: ninguna de las dos', () {
+      expect(
+        pareceSimuladorIos(
+            entorno: {'HOME': '/var/mobile', 'TMPDIR': '/var/tmp'},
+            ejecutable:
+                '/private/var/containers/Bundle/Application/1/Runner.app/Runner'),
+        isFalse,
+      );
+    });
+  });
+
   group('CA-4 / CA-5 / CA-7 — conexión', () {
     test('modo local: demo-elena, persistencia y emuladores antes de seguir',
         () async {

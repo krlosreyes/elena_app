@@ -46,11 +46,25 @@ bool decidirModoEmulador({
 const String kMensajeEntradaEnModoPrueba =
     'En modo de prueba entra con la cuenta de prueba (correo y clave).';
 
+/// Pura: ¿el entorno y la ruta del ejecutable son los de un simulador de iOS?
+/// En el simulador la app vive bajo `CoreSimulator/Devices/…` y el entorno
+/// trae variables `SIMULATOR_*` (no siempre llegan al proceso de la app, por
+/// eso se miran las dos cosas). Un iPhone físico no tiene ninguna.
+bool pareceSimuladorIos({
+  required Map<String, String> entorno,
+  required String ejecutable,
+}) =>
+    entorno.keys.any((k) => k.startsWith('SIMULATOR_')) ||
+    ejecutable.contains('/CoreSimulator/');
+
 /// Verdadero si el proceso corre dentro del simulador de iOS.
 bool esSimuladorIos() =>
     !kIsWeb &&
     Platform.isIOS &&
-    Platform.environment.containsKey('SIMULATOR_DEVICE_NAME');
+    pareceSimuladorIos(
+      entorno: Platform.environment,
+      ejecutable: Platform.resolvedExecutable,
+    );
 
 bool _modoActivo = false;
 
