@@ -25,3 +25,6 @@
 - (3-dic-2026, marketing) Las fuentes citadas de memoria fallan en el detalle (edad de riesgo NIDDK 35, no 45; DiPietro 2013 exagerado; Mitchell 2019 en ratones). Abrir siempre el resumen en PubMed o la página oficial antes de aprobar.
 - (3-dic-2026, marketing) Las afirmaciones de ASO sobre funciones se comprueban en el código (pesos del IMR en score_engine.dart, etiquetas en meal_quality_card.dart, reglas de assess()), no en LAUNCH_LISTINGS.md.
 - (3-dic-2026, marketing) La app aún no es fuente limpia de fases del ayuno (milestoneName/displayName con horas, aviso de 24 h): revisarlo en toda pieza que enlace a la app o muestre su pantalla de ayuno.
+- (3-dic-2026, SPEC-329) Antes de decidir sobre enlaces a la ficha, revisar todo el primer recorrido (onboarding, tour de app_tour_notifier.dart y Hoy), no solo los archivos con hora fija.
+- (3-dic-2026, SPEC-329) matchTerms solo con el apellido (['anton']) da por buena una cita de otro año del mismo autor: incluir el año cuando hay varios trabajos (Anton 2018 y 2019).
+- (3-dic-2026, SPEC-329) "Llegas a X horas" no promete efecto, pero tras cumplir la meta se lee como nuevo objetivo: revisarlo frente a los topes del cribado.
