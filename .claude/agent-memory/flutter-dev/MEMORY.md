@@ -1,1 +1,2 @@
 - [Pruebas de layout en Flutter](pruebas-de-layout-flutter.md) — trampas de RenderParagraph, AnimatedCrossFade, iconos y --plain-name
+- [Entorno y scripts](entorno-y-scripts.md) — Java 21 en el PATH para validar.sh, sed BSD, desborde del reloj a escala 3,1
