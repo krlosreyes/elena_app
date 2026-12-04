@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:elena_app/src/core/providers/ticker_providers.dart';
 import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
+import 'package:elena_app/src/features/streak/domain/fasting_eligibility.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,6 +103,51 @@ void main() {
     test('la alerta se apaga al pasar la hora de dormir', () async {
       expect(await alertaCon(const Duration(minutes: 5)), isTrue);
       expect(await alertaCon(const Duration(minutes: -5)), isFalse);
+    });
+  });
+
+  group('B4 — sin alerta si el cribado bloquea el ayuno', () {
+    // 1 h antes de dormir: dentro de la ventana para cualquiera.
+    const faltan = Duration(hours: 1);
+
+    test('referencia: sin restricciones, con alerta', () async {
+      await montar(_usuario());
+      expect(await alertaCon(faltan), isTrue);
+    });
+
+    for (final (nombre, flag) in [
+      ('trastorno alimentario', FastingPathologyFlags.trastornoAlimentario),
+      ('embarazo o lactancia', FastingPathologyFlags.embarazoLactancia),
+    ]) {
+      test('$nombre: nunca hay alerta', () async {
+        await montar(_usuario(pathologies: [flag]));
+        expect(FastingEligibility.assess(_usuario(pathologies: [flag])).blocked,
+            isTrue);
+        expect(await alertaCon(faltan), isFalse);
+        expect(container.read(fastingProvider).metabolicAlert, isNull);
+      });
+    }
+
+    test('menor de edad: nunca hay alerta', () async {
+      await montar(UserModel(
+        age: 16,
+        gender: 'F',
+        weight: 60,
+        height: 165,
+        profile: CircadianProfile(
+          wakeUpTime: DateTime(2026, 1, 1, 6),
+          sleepTime: DateTime(2026, 1, 1, 22, 30),
+        ),
+      ));
+      expect(await alertaCon(faltan), isFalse);
+    });
+
+    test('con un tope (no bloqueo), la alerta sigue', () async {
+      // Diabetes medicada: tope 14:10, pero el ayuno NO está bloqueado.
+      final u = _usuario(pathologies: [FastingPathologyFlags.diabetesMedicada]);
+      expect(FastingEligibility.assess(u).blocked, isFalse);
+      await montar(u);
+      expect(await alertaCon(faltan), isTrue);
     });
   });
 }

@@ -24,6 +24,7 @@ import 'package:elena_app/src/core/services/notification_service.dart';
 import 'package:elena_app/src/core/services/notification_scheduler.dart';
 import '../domain/fasting_status.dart';
 import '../domain/pre_sleep_window.dart';
+import 'package:elena_app/src/features/streak/domain/fasting_eligibility.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 
 // SPEC-50.4: stream del último intervalo desde FastingIntervalRepository
@@ -669,11 +670,19 @@ class FastingNotifier extends StateNotifier<FastingState> {
     // 3h previas a la hora que el usuario eligió como hora de dormir.
     // NO define el día metabólico (eso lo hace el ciclo).
     // Ver METABOLIC_DAY_CONSTITUTION.md §9 — Test ácido.
+    //
+    // SPEC-329 (B4): no se muestra a quien el cribado le bloquea el ayuno
+    // (embarazo, trastorno alimentario, bajo peso, menor de edad): decirle
+    // "buen momento para cerrar tu ventana de comida" sería empujarla hacia
+    // un ayuno que la app no le permite. Misma fuente de verdad que el botón
+    // de iniciar: `FastingEligibility.assess(user).blocked`.
     // SPEC-329 (B5): la ventana se mide con la duración completa (0 < faltan
     // < 3 h); `inHours` truncaba y dejaba la alerta viva hasta 59 min
     // después de la hora de dormir.
     bool shouldShowPreSleepWarning = false;
-    if (user != null && !state.isActive) {
+    if (user != null &&
+        !state.isActive &&
+        !FastingEligibility.assess(user).blocked) {
       final sleepToday = DateTime(now.year, now.month, now.day,
           user.profile.sleepTime.hour, user.profile.sleepTime.minute);
       shouldShowPreSleepWarning =
