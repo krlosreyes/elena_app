@@ -34,3 +34,6 @@
 - (4-dic-2026, guion L01) "Existe en PubMed" no es "respalda la frase": los Standards de la ADA tienen resumen genérico y texto cerrado; si no se puede copiar la frase exacta, la fuente no se cita.
 - (4-dic-2026) Comparar palabra por palabra cada cita de MedlinePlus/NIDDK con el texto aprobado: "nuca", "a menudo" y "durante años" se colaron por paráfrasis del artículo al guion.
 - (4-dic-2026) La calculadora del sitio usa una sola cintura para la fórmula de la Marina y para el índice de NICE, que miden en sitios distintos; cambiar la instrucción cambia el % de grasa y requiere SPEC en Web_Site.
+- (4-dic-2026, SPEC-329 ampliación 2) Una prueba "A coincide con B" debe darle a cada pantalla lo que recibe en producción (Hoy recibe state.targetHours sin tope), no la misma meta a las dos.
+- (4-dic-2026) El tope del cribado solo se aplica al protocolo en el onboarding; si una regla cambia después (SPEC-325) o cambia el IMC, queda guardado un protocolo más largo que el tope: revisar todo lo que lee targetHours (Hoy, celebraciones de circadian_clock, etiqueta del protocolo).
+- (4-dic-2026) La evidencia sobre cenar tarde (Gu 2020, voluntarios sanos) no se aplica tal cual al grupo con insulina o sulfonilureas.
