@@ -28,3 +28,6 @@
 - (3-dic-2026, SPEC-329) Antes de decidir sobre enlaces a la ficha, revisar todo el primer recorrido (onboarding, tour de app_tour_notifier.dart y Hoy), no solo los archivos con hora fija.
 - (3-dic-2026, SPEC-329) matchTerms solo con el apellido (['anton']) da por buena una cita de otro año del mismo autor: incluir el año cuando hay varios trabajos (Anton 2018 y 2019).
 - (3-dic-2026, SPEC-329) "Llegas a X horas" no promete efecto, pero tras cumplir la meta se lee como nuevo objetivo: revisarlo frente a los topes del cribado.
+- (4-dic-2026, SPEC-329 ampliación) Una regla de seguridad "a partir de la meta" no cubre lo que se anuncia antes: revisar el tramo entre el último corte y la meta, y que Reloj y Hoy usen el mismo filtro (stagesForTarget).
+- (4-dic-2026) Cuando un texto crece dentro de un widget existente, revisar el estilo del widget (banner a 9 pt), no solo el texto.
+- (4-dic-2026) Duration.inHours redondea hacia cero: una condición >= 0 acepta hasta 59 minutos negativos.
