@@ -303,3 +303,8 @@ En el simulador, iOS ignoró el projectId `demo-elena` y mantuvo `elena-app-2026
 **Pruebas nuevas** (fallan sin el cambio: el script, el plist y la comprobación no existían): `test/scripts/plist_demo_ios_test.dart` (9), `test/scripts/comprobar_ipa_test.dart` (6) y una en `arranque_caracterizacion_test.dart`.
 
 **Hallazgo (deuda fuera de alcance)**: `ios/` tiene tres archivos versionados por error en la raíz: `-iE`, `grep` y `App Check Debug Token|debug token|appcheck` (restos de un comando mal escrito). No son parte del proyecto.
+
+## Ampliación 2 (aprobada por Carlos el 4-dic-2026): B6 y B7
+Sale de la auditoría de qa-auditor. Entra en el build 96. Los otros puntos (B1–B5, B8, B9) están en SPEC-329.
+- **B6.** Una prueba (en `test/scripts/`) asegura que `scripts/release_ios.sh` sigue llamando a `scripts/comprobar_ipa_sin_modo_prueba.sh` después de construir el .ipa y antes del commit del bump o la subida.
+- **B7.** Si el sembrado de cuentas de prueba del emulador falla a medias, el mensaje de error sugiere volver a correrlo con `--reiniciar`.
