@@ -23,6 +23,7 @@ import 'package:elena_app/src/core/services/notification_router.dart';
 import 'package:elena_app/src/core/services/notification_service.dart';
 import 'package:elena_app/src/core/services/notification_scheduler.dart';
 import '../domain/fasting_status.dart';
+import '../domain/pre_sleep_window.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 
 // SPEC-50.4: stream del último intervalo desde FastingIntervalRepository
@@ -652,9 +653,13 @@ class FastingNotifier extends StateNotifier<FastingState> {
     );
   }
 
+  /// Hora actual. Las pruebas la sobrescriben para fijar el reloj (SPEC-329,
+  /// B5: la ventana de la alerta de dormir se prueba en sus bordes).
+  DateTime reloj() => DateTime.now();
+
   void _tick() {
     if (!mounted) return;
-    final now = DateTime.now();
+    final now = reloj();
     final user = _ref.read(currentUserStreamProvider).value;
 
     // 1. Alerta Pre-Sueño
@@ -664,14 +669,15 @@ class FastingNotifier extends StateNotifier<FastingState> {
     // 3h previas a la hora que el usuario eligió como hora de dormir.
     // NO define el día metabólico (eso lo hace el ciclo).
     // Ver METABOLIC_DAY_CONSTITUTION.md §9 — Test ácido.
+    // SPEC-329 (B5): la ventana se mide con la duración completa (0 < faltan
+    // < 3 h); `inHours` truncaba y dejaba la alerta viva hasta 59 min
+    // después de la hora de dormir.
     bool shouldShowPreSleepWarning = false;
     if (user != null && !state.isActive) {
       final sleepToday = DateTime(now.year, now.month, now.day,
           user.profile.sleepTime.hour, user.profile.sleepTime.minute);
-      final diffToSleep = sleepToday.difference(now);
-      if (diffToSleep.inHours >= 0 && diffToSleep.inHours < 3) {
-        shouldShowPreSleepWarning = true;
-      }
+      shouldShowPreSleepWarning =
+          isInPreSleepWindow(now: now, sleepAt: sleepToday);
     }
 
     // 2. Control de Overlays Proactivos
