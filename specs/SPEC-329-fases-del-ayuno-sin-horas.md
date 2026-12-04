@@ -123,14 +123,14 @@ Que ninguna pantalla, aviso o etiqueta de la app ponga hora fija a un efecto del
 Tiempos medidos desde el inicio del ayuno activo. "Etiqueta de Hoy" = texto bajo la cuenta atrás de `FastingCountdownPanel`.
 
 **Reloj**
-- **CA-1.** Con 2 h 5 min de ayuno (cualquier meta), el subtítulo dice exactamente "Llegas a 12 horas en 9h 55m". Con 13 h: "Llegas a 18 horas en 5h 0m". Con 19 h: "Llegas a 24 horas en 5h 0m". Con 25 h: "Ayuno prolongado". Con 50 h: "Ayuno muy prolongado".
-- **CA-2.** VoiceOver, con 2 h 5 min: "Ayuno en curso: 2 horas 5 minutos. Llegas a 12 horas en 9 horas 55 minutos". Con 25 h: "Ayuno en curso: 25 horas 0 minutos. Ayuno prolongado".
+- **CA-1.** *(Modificado por A2 y B1; ver Ampliación y Ampliación 2: con la meta cumplida el subtítulo dice "Meta cumplida" y, si el hito siguiente queda en la meta o después, "Llegas a tu meta en…". Los ejemplos de 13 h, 19 h, 25 h y 50 h de abajo solo valen con una meta mayor que el hito; con 25 h y 50 h el subtítulo es "Meta cumplida".)* Con 2 h 5 min de ayuno (cualquier meta), el subtítulo dice exactamente "Llegas a 12 horas en 9h 55m". Con 13 h: "Llegas a 18 horas en 5h 0m". Con 19 h: "Llegas a 24 horas en 5h 0m". Con 25 h: "Ayuno prolongado". Con 50 h: "Ayuno muy prolongado".
+- **CA-2.** *(Modificado por A2 y B1: igual que CA-1; con 25 h VoiceOver dice "…. Meta cumplida", y con el hito siguiente en la meta o después, "Llegas a tu meta en 1 hora 0 minutos".)* VoiceOver, con 2 h 5 min: "Ayuno en curso: 2 horas 5 minutos. Llegas a 12 horas en 9 horas 55 minutos". Con 25 h: "Ayuno en curso: 25 horas 0 minutos. Ayuno prolongado".
 - **CA-3.** La leyenda "Los íconos del aro: hitos del ayuno" dice exactamente el texto de V7.
 
 **Hoy**
 - **CA-4.** Con meta 16 h: a 1 h, etiqueta "Primeras horas" y línea "Llegas a 12 horas en 11 h 0 min"; a 13 h, etiqueta "Más de 12 horas" y sin línea (no hay otro corte antes de la meta).
 - **CA-5.** Con meta 20 h: a 13 h, línea "Llegas a 18 horas en 5 h 0 min"; a 19 h, etiqueta "Más de 18 horas". Con la meta cumplida, la etiqueta sigue diciendo "Meta cumplida", como hoy.
-- **CA-6.** Para cualquier tiempo, la etiqueta de Hoy y el nombre del estado del Reloj y del diálogo de terminar antes coinciden: "Primeras horas" (0–12 h), "Más de 12 horas" (12–18 h), "Más de 18 horas" (18–24 h), "Ayuno prolongado" (24–48 h), "Ayuno muy prolongado" (48 h o más).
+- **CA-6.** *(Modificado por A2: el subtítulo del Reloj ya no muestra "Ayuno prolongado" ni "Ayuno muy prolongado" durante un ayuno activo, porque a partir de la meta dice "Meta cumplida". Siguen coincidiendo la etiqueta de Hoy, el diálogo de terminar antes y el nombre en el dominio, `currentStateName`.)* Para cualquier tiempo, la etiqueta de Hoy y el nombre del estado del Reloj y del diálogo de terminar antes coinciden: "Primeras horas" (0–12 h), "Más de 12 horas" (12–18 h), "Más de 18 horas" (18–24 h), "Ayuno prolongado" (24–48 h), "Ayuno muy prolongado" (48 h o más).
 
 **Diálogo de terminar antes**
 - **CA-7.** Al terminar a las 5 h, 13 h y 19 h de una meta mayor, "Estado actual:" dice "Primeras horas", "Más de 12 horas" y "Más de 18 horas". La lista de beneficios no cambia.

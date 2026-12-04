@@ -306,9 +306,10 @@ class FastingState {
   /// "próximo hito" (auditoría 2026-07-27, C-01).
   ///
   /// Corrige un error de índice histórico: con el ayuno por debajo de las
-  /// 12h, el código anterior anunciaba "Descenso de insulina" como lo que
-  /// venía, cuando el descenso de insulina es la fase en la que el usuario
-  /// YA está. Lo que viene a las 12h es el inicio de cetogénesis.
+  /// 12h, el código anterior anunciaba la fase en la que el usuario YA está
+  /// como si fuera la que venía. Lo que viene a las 12h es el hito de las
+  /// "12 horas" ([FastingPhase.milestoneName]); SPEC-329: los hitos se
+  /// nombran por el tiempo, no por un efecto.
   FastingPhase? get nextPhase => isActive ? phase.next : null;
 
   String get nextMilestoneLabel {
