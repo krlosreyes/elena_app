@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/fasting/domain/eating_window_state.dart';
 import 'package:elena_app/src/features/fasting/domain/fasting_status.dart';
-import 'package:elena_app/src/features/streak/domain/fasting_eligibility.dart';
 import 'fasting_hero_display.dart';
 import 'parts/biological_cycles_painter.dart';
 import 'parts/fasting_ring_painter.dart';
@@ -226,7 +226,7 @@ class _CircadianClockState extends State<CircadianClock>
               eatingWindow: eatingWindow,
               size: size,
               // SPEC-329 (B2): la meta del Reloj no pasa del tope del cribado.
-              screeningCapHours: FastingEligibility.assess(user).maxHours,
+              screeningCapHours: clockScreeningCapHours(user),
             ),
           ],
         );

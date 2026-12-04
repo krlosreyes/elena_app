@@ -2,6 +2,9 @@
 //
 // Dominio puro: sin Flutter, Firebase ni Riverpod.
 
+import 'package:elena_app/src/features/streak/domain/fasting_eligibility.dart';
+import 'package:elena_app/src/shared/domain/models/user_model.dart';
+
 import 'fasting_status.dart';
 
 /// Meta del Reloj, en horas: la MENOR entre la del protocolo guardado y el
@@ -22,3 +25,10 @@ bool nextMilestoneReachesGoal({
   required int goalHours,
 }) =>
     next != null && next.startsAt >= Duration(hours: goalHours);
+
+/// Tope del cribado de [user], en horas, para el Reloj; `null` si no hay un
+/// tope en horas (ayuno bloqueado u OMAD). Solo decide qué meta anuncia el
+/// Reloj: la pantalla no muestra ningún resultado del cribado, por eso vive
+/// aquí y no en el widget.
+int? clockScreeningCapHours(UserModel user) =>
+    FastingEligibility.assess(user).maxHours;
