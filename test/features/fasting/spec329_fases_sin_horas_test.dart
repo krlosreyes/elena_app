@@ -138,7 +138,9 @@ void main() {
       for (final (d, texto) in [
         (const Duration(hours: 2, minutes: 5), 'Llegas a 12 horas en 9h 55m'),
         (const Duration(hours: 13), 'Llegas a 18 horas en 5h 0m'),
-        (const Duration(hours: 19), 'Llegas a 24 horas en 5h 0m'),
+        // B1 (ampliación 2): el hito de 24 h queda después de la meta de
+        // 20 h, así que el Reloj anuncia la meta, no el hito.
+        (const Duration(hours: 19), 'Llegas a tu meta en 1h 0m'),
         // A2: por encima de la meta ya no se anuncia nada más.
         (const Duration(hours: 25), 'Meta cumplida'),
         (const Duration(hours: 50), 'Meta cumplida'),

@@ -83,6 +83,17 @@ class FastingEligibility {
     return i == -1 ? ladder.length : i;
   }
 
+  /// Horas de ayuno del tope ([maxProtocol]), o `null` si no hay un tope en
+  /// horas: el ayuno está bloqueado ('Ninguno') o el tope es OMAD (sin
+  /// límite práctico; `FastingState.targetHours` ya lo lee como 16 h).
+  ///
+  /// SPEC-329 (B2): el Reloj usa el menor entre la meta del protocolo
+  /// guardado y este tope.
+  int? get maxHours {
+    if (blocked || maxProtocol == 'OMAD') return null;
+    return int.tryParse(maxProtocol.split(':').first);
+  }
+
   /// true si [protocol] está permitido bajo este gate.
   bool allows(String protocol) => _rank(protocol) <= _rank(maxProtocol);
 

@@ -66,10 +66,14 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('tope 14:10 a 13 h todavía anuncia el hito', (tester) async {
+    testWidgets('tope 14:10 a 13 h anuncia la meta, no las 18 horas (B1)',
+        (tester) async {
+      // Antes de la ampliación 2 decía "Llegas a 18 horas en 5h 0m": un hito
+      // que quien tiene 14:10 no va a alcanzar.
       await tester.pumpWidget(
           _hero(_stateAt(const Duration(hours: 13), protocolo: '14:10')));
-      expect(find.text('Llegas a 18 horas en 5h 0m'), findsOneWidget);
+      expect(find.text('Llegas a tu meta en 1h 0m'), findsOneWidget);
+      expect(find.textContaining('18 horas'), findsNothing);
       expect(find.text('Meta cumplida'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
@@ -83,11 +87,12 @@ void main() {
       }
     });
 
-    testWidgets('meta 20 h a 19 h todavía anuncia las 24 horas',
+    testWidgets('meta 20 h a 19 h anuncia la meta, no las 24 horas (B1)',
         (tester) async {
       await tester.pumpWidget(
           _hero(_stateAt(const Duration(hours: 19), protocolo: '20:4')));
-      expect(find.text('Llegas a 24 horas en 5h 0m'), findsOneWidget);
+      expect(find.text('Llegas a tu meta en 1h 0m'), findsOneWidget);
+      expect(find.textContaining('24 horas'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
   });

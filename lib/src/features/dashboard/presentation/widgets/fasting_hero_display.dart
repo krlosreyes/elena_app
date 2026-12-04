@@ -21,6 +21,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:elena_app/src/core/theme/app_theme.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/fasting/domain/eating_window_state.dart';
 import 'package:elena_app/src/features/fasting/domain/fasting_status.dart';
 
@@ -31,11 +32,17 @@ class FastingHeroDisplay extends StatefulWidget {
   /// Lado (diámetro) del reloj. Define la escala de todo el contenido.
   final double size;
 
+  /// SPEC-329 (B2): tope del cribado en horas (`FastingEligibility.maxHours`),
+  /// o `null` si no hay tope. La meta del Reloj es la menor entre este tope y
+  /// la del protocolo guardado.
+  final int? screeningCapHours;
+
   const FastingHeroDisplay({
     super.key,
     required this.fastingState,
     required this.eatingWindow,
     required this.size,
+    this.screeningCapHours,
   });
 
   @override
@@ -145,13 +152,7 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
     switch (_mode) {
       case _Mode.activeFasting:
         final elapsed = _now.difference(s.startTime ?? _now);
-        final remaining = s.timeRemainingForNextMilestone;
-        final next = _metaCumplida(elapsed)
-            ? 'Meta cumplida'
-            : remaining == Duration.zero
-                ? s.metabolicMilestone
-                : 'Llegas a ${_friendlyMilestone(s.phase)} en '
-                    '${_spokenHm(remaining)}';
+        final next = _subtitleActive(elapsed, _spokenHm);
         return 'Ayuno en curso: ${_spokenHm(elapsed)}. $next';
       case _Mode.completedToday:
         final w = widget.eatingWindow;
@@ -174,11 +175,39 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
     }
   }
 
+  /// Meta del Reloj en horas (SPEC-329, B2): la menor entre la del protocolo
+  /// guardado y el tope del cribado.
+  int get _goalHours => clockGoalHours(
+        protocolHours: widget.fastingState.targetHours,
+        capHours: widget.screeningCapHours,
+      );
+
   /// SPEC-329 (A2): con la duración en la meta del protocolo o por encima,
   /// el Reloj dice "Meta cumplida" (igual que Hoy) y no anuncia el hito
   /// siguiente: quien tiene un tope de 14:10 no debe leer "Llegas a 18 horas".
   bool _metaCumplida(Duration elapsed) =>
-      elapsed >= Duration(hours: widget.fastingState.targetHours);
+      elapsed >= Duration(hours: _goalHours);
+
+  /// Subtítulo del ayuno en curso, con la duración dada por [fmt] (formato
+  /// visual o hablado). Una sola fuente para la pantalla y VoiceOver.
+  ///
+  /// 1. En la meta o después: "Meta cumplida" (A2).
+  /// 2. Si el hito siguiente queda en la meta o después: "Llegas a tu meta
+  ///    en 1h 0m" (B1). Es lo que dice Hoy: dentro de la meta solo cuentan
+  ///    los hitos que caben antes de ella.
+  /// 3. Si no, "Llegas a 18 horas en 5h 0m".
+  String _subtitleActive(Duration elapsed, String Function(Duration) fmt) {
+    if (_metaCumplida(elapsed)) return 'Meta cumplida';
+    final s = widget.fastingState;
+    final remaining = s.timeRemainingForNextMilestone;
+    if (remaining == Duration.zero) return s.metabolicMilestone;
+    if (nextMilestoneReachesGoal(next: s.phase.next, goalHours: _goalHours)) {
+      final toGoal = Duration(hours: _goalHours) - s.duration;
+      if (toGoal <= Duration.zero) return 'Meta cumplida';
+      return 'Llegas a tu meta en ${fmt(toGoal)}';
+    }
+    return 'Llegas a ${_friendlyMilestone(s.phase)} en ${fmt(remaining)}';
+  }
 
   /// "3 horas 18 minutos" / "42 minutos" — formato hablado, sin segundos.
   String _spokenHm(Duration d) {
@@ -198,7 +227,6 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
     final s = widget.fastingState;
     final start = s.startTime ?? _now;
     final elapsed = _now.difference(start);
-    final remaining = s.timeRemainingForNextMilestone;
 
     return _Layout(
       label: 'AYUNO EN CURSO',
@@ -206,12 +234,7 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
       mainText: _fmtHms(elapsed),
       mainColor: colorBase,
       subIcon: _iconForPhase(s.phase),
-      subText: _metaCumplida(elapsed)
-          ? 'Meta cumplida'
-          : remaining == Duration.zero
-              ? s.metabolicMilestone
-              : 'Llegas a ${_friendlyMilestone(s.phase)} en '
-                  '${_fmtHmShort(remaining)}',
+      subText: _subtitleActive(elapsed, _fmtHmShort),
       subColor: AppColors.metabolicGreen,
       size: widget.size,
       // SPEC-329 (P3): regla 4 de CLAUDE.md. 14 pt o más y puede ocupar
