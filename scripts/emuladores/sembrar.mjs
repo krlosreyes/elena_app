@@ -186,6 +186,20 @@ async function sembrarCuenta(nombre, clave, ahora) {
   return true;
 }
 
+/**
+ * Mensaje cuando la siembra falla DESPUÉS de haber empezado a escribir.
+ * Una cuenta creada a medias (sin su perfil o sin sus datos) cuenta como
+ * "ya existe" en la corrida siguiente y no se completa sola: la salida es
+ * borrar los datos locales y sembrar de nuevo con `--reiniciar`.
+ */
+export function mensajeSiembraIncompleta(causa) {
+  return (
+    `${causa}\n` +
+    'La siembra pudo quedar a medias. Cierra los emuladores y vuelve a correr con:\n' +
+    '  ./scripts/emuladores.sh --reiniciar'
+  );
+}
+
 async function principal() {
   await comprobarEmuladores();
   const ahora = new Date();
@@ -200,7 +214,11 @@ async function principal() {
   // la segunda corrida usa la misma clave.
   if (nueva) escribirArchivoDeCuenta(clave, correos);
   console.log('Sembrando cuentas de prueba en los emuladores locales (demo-elena):');
-  for (const n of CUENTAS) await sembrarCuenta(n, clave, ahora);
+  try {
+    for (const n of CUENTAS) await sembrarCuenta(n, clave, ahora);
+  } catch (e) {
+    throw new Error(mensajeSiembraIncompleta(e.message));
+  }
   console.log(`Correo y clave: ${ARCHIVO_CUENTA}`);
 }
 

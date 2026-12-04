@@ -13,6 +13,7 @@ import {
   aValorFirestore,
   generarClave,
   llamar,
+  mensajeSiembraIncompleta,
   resolverArbol,
   resolverMarcador,
   urlPermitida,
@@ -66,6 +67,13 @@ const codigo = readFileSync(join(AQUI, 'sembrar.mjs'), 'utf8').split('\n').filte
 assert.ok(!/GOOGLE_APPLICATION_CREDENTIALS/.test(codigo.replace(/\/\/.*$/gm, '')));
 assert.ok(!/firebase-admin/.test(codigo));
 assert.ok(!/process\.env/.test(codigo));
+
+// B7: si la siembra falla a medias, el mensaje conserva la causa y sugiere
+// volver a correr con --reiniciar.
+const aviso = mensajeSiembraIncompleta('PATCH http://localhost:8080/x → 500');
+assert.match(aviso, /^PATCH http:\/\/localhost:8080\/x → 500\n/);
+assert.match(aviso, /a medias/);
+assert.match(aviso, /\.\/scripts\/emuladores\.sh --reiniciar/);
 
 // Sin emulador: termina con error y no escribe el archivo de cuenta.
 const local = join(AQUI, 'cuenta_prueba.local');

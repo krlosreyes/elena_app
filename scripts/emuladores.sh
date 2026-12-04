@@ -100,7 +100,7 @@ done
 [ "$LISTO" = 1 ] || { kill -INT "$PID" 2>/dev/null || true; falla "los emuladores no respondieron en 90 s."; }
 
 # ── Siembra (idempotente) ────────────────────────────────────────────────
-node scripts/emuladores/sembrar.mjs || { kill -INT "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; falla "la siembra falló; no se dejó nada a medias."; }
+node scripts/emuladores/sembrar.mjs || { kill -INT "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; falla "la siembra falló y pudo quedar a medias (una cuenta creada sin sus datos no se completa sola). Vuelve a correr con:  ./scripts/emuladores.sh --reiniciar"; }
 
 echo
 echo "Listo."
