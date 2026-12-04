@@ -27,3 +27,6 @@
 - (3-dic-2026, SPEC-329) Un barrido de CA que incluye archivos fuera de alcance necesita excepciones exactas registradas en la SPEC, no solo en el test.
 - (3-dic-2026, SPEC-329) Pasar de una línea con elipsis a maxLines: null puede ir bien a escala 2,0 y desbordar a 3,1: probar el extremo con el tamaño real del reloj (ancho − 48 pt).
 - (3-dic-2026, SPEC-329) Al renombrar un enum que se serializa con .name (LiveActivityPhase), anotar el cambio de contrato aunque el lado nativo aún no exista.
+- (4-dic-2026, SPEC-329) Un SizedBox(size,size) tight en la raíz del test anula el SizedBox(width:) interno del widget: fijar el ancho real con ConstrainedBox. Los tests usan Ahem (más ancha): miden el peor caso y no sustituyen a TestFlight.
+- (4-dic-2026, SPEC-329) Si una ampliación cambia el significado de un CA ya aprobado, anotarlo junto al CA original además del registro final.
+- (4-dic-2026, SPEC-330) Al cambiar el texto de un aviso, revisar el widget que lo pinta (metabolic_alert_banner.dart a 9 pt): la regla 4 se incumple en el widget, no en el texto.
