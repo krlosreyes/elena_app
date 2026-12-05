@@ -69,6 +69,10 @@ class SleepNotifier extends StateNotifier<SleepState> {
     _init();
   }
 
+  /// Hora actual. Las pruebas la sobrescriben para fijar el reloj (SPEC-331);
+  /// en producción es `DateTime.now()`.
+  DateTime reloj() => DateTime.now();
+
   /// Clave por día calendárico para el flag de wake-up.
   /// SPEC-228: persiste en Firestore (users/{uid}/app_state/sleep_wakeup)
   /// para que el overlay "¿Ya despertaste?" se muestre una sola vez por día
@@ -187,7 +191,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
     userAsync.whenData((user) async {
       if (user == null) return;
 
-      final now = DateTime.now();
+      final now = reloj();
 
       // SPEC-191: USO LEGÍTIMO — overlay informativo. `sleepTime` y
       // `wakeUpTime` se usan SOLO para decidir si mostrar el overlay
@@ -233,7 +237,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
   /// SPEC-234: acepta [subjectiveQuality] (1-5) opcional del overlay
   /// "¿Cómo dormiste?". Si se provee, se persiste en el SleepLog.
   Future<void> confirmManualWakeUp({int? subjectiveQuality}) async {
-    final now = DateTime.now();
+    final now = reloj();
     final userAsync = _ref.read(currentUserStreamProvider);
     final fastingState = _ref.read(fastingProvider);
     // SPEC-50: SleepRepository en lugar de UserRepository.
@@ -340,7 +344,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
     int? nightAwakenings,
     int? subjectiveQuality,
   }) async {
-    final now = DateTime.now();
+    final now = reloj();
     final userAsync = _ref.read(currentUserStreamProvider);
     final fastingState = _ref.read(fastingProvider);
     // SPEC-50: SleepRepository en lugar de UserRepository.

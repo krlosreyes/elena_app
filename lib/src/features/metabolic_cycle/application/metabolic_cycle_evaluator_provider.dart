@@ -30,6 +30,7 @@ import 'package:elena_app/src/features/metabolic_cycle/application/metabolic_cyc
 import 'package:elena_app/src/features/metabolic_cycle/data/metabolic_cycle_repository_impl.dart';
 import 'package:elena_app/src/features/metabolic_cycle/domain/closure_reason.dart';
 import 'package:elena_app/src/features/metabolic_cycle/domain/metabolic_cycle.dart';
+import 'package:elena_app/src/features/metabolic_cycle/domain/sleep_detection.dart';
 import 'package:elena_app/src/features/nutrition/application/nutrition_notifier.dart';
 import 'package:elena_app/src/features/streak/application/daily_score_provider.dart'
     show displayDailyScoreProvider;
@@ -245,10 +246,10 @@ Future<void> _evaluate(
   // garantiza semántica correcta: el usuario comió, luego se fue a dormir
   // → fin del ciclo. Si no hubo comida en el ciclo (`lastMealTime = null`),
   // el trigger queda desactivado (usuario en ayuno completo — no cerrar).
-  final lastSleepLog = sleepState.lastLog;
-  final sleepDetected = lastSleepLog != null &&
-      lastMealTime != null &&
-      lastSleepLog.fellAsleep.isAfter(lastMealTime);
+  final sleepDetected = sleepDetectedAfterLastMeal(
+    lastLog: sleepState.lastLog,
+    lastMealTime: lastMealTime,
+  );
 
   // SPEC-229 BUG-B: Guard contra fallback3hAfterWindow prematuro.
   //
