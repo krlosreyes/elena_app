@@ -360,3 +360,19 @@ Recomendado, no bloquea la construcción. Carlos las hace por su canal habitual.
 8. `SPEC-326: sección Widget en RELEASE_CHECKLIST`.
 
 **Ayuno bloqueado por el cribado (corrección, 5-dic-2026).** `ciencia-coherencia` encontró que quien quedó bloqueada después del onboarding (por ejemplo, al registrar un peso con IMC menor de 18,5) conservaba su protocolo guardado: `FastingEligibility.maxHours` da `null` y la meta caía al protocolo completo, así que el widget mostraba E5 "Toca para iniciar tu día", que invita a ayunar, o E2 "meta cumplida" con un ayuno en curso. Ahora `widgetSnapshotInputsProvider` trata `FastingEligibility.assess(user).blocked` (consultado con `clockScreeningBlocksFasting`, en `fasting/domain/clock_goal.dart`) como "sin protocolo" (E6), también con un ayuno en curso. Decisión de Carlos (5-dic-2026): el widget no muestra ni celebra un ayuno que la app ya no recomienda. Es la misma regla de SPEC-329 B4. Deuda anotada, sin corregir aquí: OMAD con supervisión, y Hoy 16 h frente a widget 23 h (`fasting_status.dart:246-249`).
+
+## Ampliación v2: diseño A (aprobada por Carlos el 5-dic-2026)
+
+Origen: Carlos vio el widget en su iPhone (build 97, TestFlight) y pidió "logo de Elena" y "una barra de estado o una barra por pilar". El diseñador entregó A, B y C en `docs/diseno/widget-v2/` (3d7cd66). **Carlos eligió A.** Las decisiones 2 y 3 del README se toman con su valor por defecto (Carlos no las cambió).
+
+Alcance (solo vistas en Swift; sin datos nuevos, sin cambiar el contrato `WidgetSnapshot` ni el ADR 0001; sin revisión de privacidad nueva):
+- **V2-1. Logo** `ElenaMark` en los tres tamaños y en todos los estados, junto al título (18 pt en el pequeño, ~15 pt en el rectangular; en el circular, en el hueco inferior del anillo). En el pequeño se tiñe con `accent`; en el bloqueo lo tiñe iOS.
+- **V2-2. Barra del ayuno** de 0 a la meta efectiva con tope (`fastTarget`, la misma de Hoy), sin marcas de fase ni horas fijas (SPEC-329), con `ProgressView(timerInterval:)` que avanza sola. En E2 queda llena y el tiempo sigue contando. Pequeño y rectangular; en el circular, como anillo.
+- **V2-3. Metas por forma:** cumplida = círculo relleno con el ícono calado; pendiente = aro con el ícono. Pequeño: "Metas · X de 4" + 4 círculos. Rectangular en E3: "Hasta las" / hora en grande y "Metas de hoy X de 4"; en E6, barra de 4 tramos.
+- **V2-4. Circular:** en E3, la hora de cierre de la ventana; en E6, anillo de 4 tramos con "X de 4".
+- **V2-5. Fondo y color de marca** en el pequeño: `bgSurface`/`accent` en oscuro; en claro, la paleta oscurecida del README (teal #00866A, índigo #4F46E5, azul #0284C7, menta #0D9488, naranja #EA580C; texto #020617 y #334155), todos ≥ 3,5:1 y texto ≥ 4,5:1.
+- **V2-6. Textos nuevos (decisión 2, por defecto aprobada):** "Meta cumplida" en E2 visible (VoiceOver sigue leyendo "Ayuno: meta cumplida") y "Metas" en lugar de "Metas de hoy" en el pequeño. Corrige el defecto visto en el build 97: "Metas de hoy" se monta sobre "2 de 4".
+- **V2-7. Texto grande:** `ViewThatFits`; con texto grande primero se quita el logo, después los círculos; el estado y "X de 4" se ven siempre. Nada de texto gris pequeño: mínimo 15 pt (13 pt solo en etiquetas del circular).
+- **V2-8. Privacidad sin cambios:** con "Ocultar" activo y el iPhone bloqueado, solo logo, "Elena" y "Desbloquea para ver tu día"; sin barras, anillos ni círculos (CA-14).
+
+Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, verificados con las maquetas `vistas-previas/propuesta-a-*` como referencia y con capturas del simulador en claro, oscuro, tintado y bloqueo, y con texto al máximo sin desbordes ni textos montados. Fuera de alcance: B (barras por pilar, tamaño mediano) y la familia "en línea".
