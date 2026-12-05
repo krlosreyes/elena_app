@@ -405,7 +405,7 @@ ciencia-coherencia lo marcó bloqueante para el build 96 y qa-auditor lo confirm
 
 **Meta 0 o protocolo desconocido (decisión cumplida):** "0:24" no celebra nada; "abc:6" cae a 16 h y celebra 12 y 16. Ambos fijados con pruebas de caracterización (`spec329_b11_meta_con_tope_test.dart`); el código de `_maybeCelebrate` no cambió.
 
-**Pruebas:** `test/features/fasting/spec329_b11_meta_con_tope_test.dart`, 26 pruebas; 14 fallan sin el cambio (meta efectiva, ayuno cerrado, aviso de meta, Live Activity, botón principal, diálogo, "Cumpliste tu meta", overlay, racha, magnitud, notificación, horas del ciclo) y 12 fijan los casos sin tope y el borde de meta 0. Suite completa: 3448 en verde (3422 antes).
+**Pruebas:** `test/features/fasting/spec329_b11_meta_con_tope_test.dart`, 26 pruebas; 15 fallan sin el cambio (meta efectiva, ayuno cerrado, aviso de meta, Live Activity, botón principal, diálogo, "Cumpliste tu meta", overlay, racha, magnitud, notificación, horas del ciclo) y 11 fijan los casos sin tope y el borde de meta 0. Suite completa: 3448 en verde (3422 antes).
 
 **Pendiente, fuera de alcance (para que Carlos decida):**
 - El overlay "¡META ALCANZADA!" ofrece "CONTINUAR AYUNANDO" (`continueFastingPastTarget`), y las notificaciones de hito de 18 h y 24 h (`scheduleFastingMilestones`) se programan sin mirar el tope: a quien tiene tope 16 le dicen "Llegaste a 18 horas". Mismo riesgo que B11 cierra en el botón, pero no es un consumidor de `targetHours`.
