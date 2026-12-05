@@ -35,3 +35,6 @@
 - (5-dic-2026, SPEC-329 B10) Al cerrar una regla de coherencia entre pantallas, listar todos los consumidores del dato antes de declarar el alcance (faltó todays_progress_section.dart con el mismo getter).
 - (5-dic-2026) Al reemplazar hitos fijos por otros derivados de la meta, probar meta 0 o desconocida: un conjunto vacío cambia el comportamiento sin que nadie lo vea.
 - (5-dic-2026) Para demostrar rojo real: git archive <base> en el scratchpad + superponer solo la prueba nueva, y comprobar que compila.
+- (5-dic-2026, SPEC-329 B11) Un rojo por fallo de compilación no demuestra comportamiento: mutar el commit final, incluido el cableado de los notifiers, no solo el dominio puro.
+- (5-dic-2026) Cuando una regla pasa a una sola fuente en el estado, cada punto que lee ese campo (racha, evaluador del ciclo, reinicio por uid, análisis) necesita su propia prueba.
+- (5-dic-2026) Si el registro dice "N fallan sin el cambio", separar cuántos fallan por compilación y cuántos por comportamiento.
