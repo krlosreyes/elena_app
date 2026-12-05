@@ -263,11 +263,12 @@ SPECs: SPEC-329 (fases del ayuno sin horas; ampliación A1–A7; ampliación 2 B
 4. validar.sh / release_ios.sh:      ☑ validar.sh VERDE sobre 3da130e (3448 pruebas, 69 reglas de Firestore). release_ios.sh: bump 8d20a09,
                                        build/ios/ipa/elena_app.ipa 5-dic 11:44 (61 MB), push hecho.
                                        "OK: el binario de Release no contiene el modo de prueba (ni el plist de demostración)."
-5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+5. Recorrido en TestFlight (Carlos): ☑  OK según Carlos, 5-dic-2026
    Incluye (SPEC-329): Reloj con tope 14:10 → 13 h "Llegas a tu meta en…", 14 h "Meta cumplida"; Hoy coincide.
    Incluye (B11): con tope, a la meta el botón de terminar no abre "fin anticipado" y el ayuno cuenta como completado.
    Incluye (B3): alerta de antes de dormir a ≥ 14 pt, sin rojo, ícono informativo, con letra al máximo. VoiceOver en el Reloj.
-6. Crashlytics sin fatales nuevos:   ☐
+6. Crashlytics sin fatales nuevos:   ☑  OK según Carlos, 5-dic-2026
+Decisión de Carlos (5-dic): el 96 NO se envía a revisión todavía; primero se prueba el widget (97, solo TestFlight).
 Deuda declarada para antes de la 1.0.2 (no bloquea el 96): hitos de 16/18/24 h y "CONTINUAR AYUNANDO" para quien tiene tope;
 _protocolHours del análisis; pruebas de cableado de racha y ciclo (qa-auditor B11); IMR con horas reales (requiere SPEC en app y sitio).
 ```
