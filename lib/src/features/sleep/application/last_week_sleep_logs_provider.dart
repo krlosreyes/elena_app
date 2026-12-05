@@ -25,8 +25,14 @@ final lastWeekSleepLogsProvider =
   // manual y Apple Health contaba dos veces en el promedio. El filtro
   // nocturno y de calidad del 17-jul (siestas y fragmentos fuera, ver
   // SleepQualityClassifier) ya viene aplicado en la resolución por noche.
+  //
+  // `limit` de `watchPorNoche` cuenta DOCUMENTOS y una noche puede traer
+  // varios (`sleep_<día>` más `hk_*`): se leen el triple y se conservan las 7
+  // noches más recientes ya resueltas, para que la tarjeta siempre promedie
+  // una semana completa y no 3 o 4 noches.
   return ref
       .watch(sleepRepositoryProvider)
-      .watchPorNoche(account.uid, limit: kSleepCardLimit)
+      .watchPorNoche(account.uid, limit: kSleepCardLimit * 3)
+      .map((noches) => noches.take(kSleepCardLimit).toList())
       .map(SleepWeeklyComputer.compute);
 });
