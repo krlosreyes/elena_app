@@ -99,9 +99,10 @@ void main() {
       expect(tarde.lastMealTime, DateTime(2026, 12, 2, 18));
     });
 
-    test('textos del horario con ceros a la izquierda', () {
+    test('textos del horario: hora sin relleno, minutos con dos cifras', () {
       expect(_noche.dormirTexto, '22:00');
-      expect(_noche.despertarTexto, '06:00');
+      expect(_noche.despertarTexto, '6:00');
+      expect(horaSinRelleno(7, 5), '7:05');
     });
   });
 

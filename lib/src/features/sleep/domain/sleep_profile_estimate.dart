@@ -25,12 +25,14 @@ class HorarioDeSueno {
   bool get esDegenerado =>
       dormirHora == despertarHora && dormirMinuto == despertarMinuto;
 
-  static String _hhmm(int h, int m) =>
-      '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
-
-  String get dormirTexto => _hhmm(dormirHora, dormirMinuto);
-  String get despertarTexto => _hhmm(despertarHora, despertarMinuto);
+  String get dormirTexto => horaSinRelleno(dormirHora, dormirMinuto);
+  String get despertarTexto => horaSinRelleno(despertarHora, despertarMinuto);
 }
+
+/// Hora para mostrar en el horario del perfil: "22:00", "6:00" (la hora sin
+/// cero a la izquierda, los minutos siempre con dos cifras).
+String horaSinRelleno(int hora, int minuto) =>
+    '$hora:${minuto.toString().padLeft(2, '0')}';
 
 /// Estimado de la noche que TERMINA hoy, con el horario del perfil.
 ///

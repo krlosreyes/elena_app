@@ -182,6 +182,7 @@ class SleepHarness {
     UserModel? user,
     DateTime? reloj,
     FakeSleepDataSource? fuente,
+    List<Override> extraOverrides = const [],
   }) async {
     final src = fuente ?? FakeSleepDataSource();
     final app = FakeAppState();
@@ -211,6 +212,7 @@ class SleepHarness {
           .overrideWithValue(CoachingCompletionService(onCompleted: (_) {})),
       if (reloj != null)
         sleepProvider.overrideWith((ref) => SleepConReloj(ref, reloj)),
+      ...extraOverrides,
     ]);
     container.listen(authStateProvider, (_, __) {});
     container.listen(currentUserStreamProvider, (_, __) {});
