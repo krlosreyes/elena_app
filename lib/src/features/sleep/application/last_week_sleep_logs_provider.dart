@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/sleep/application/sleep_weekly_computer.dart';
 import 'package:elena_app/src/features/sleep/data/sleep_repository_impl.dart';
-import 'package:elena_app/src/features/sleep/domain/sleep_quality_classifier.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_weekly_insight.dart';
 
 /// Cantidad de noches de la ventana semanal del card. Coherente con
@@ -21,14 +20,13 @@ final lastWeekSleepLogsProvider =
   if (account == null) {
     return Stream.value(SleepWeeklyInsight.empty());
   }
-  // 17-jul (Carlos: "solo tenemos en cuenta el sueño nocturno y de
-  // calidad"): mismo criterio que el anillo del Dashboard y el gráfico
-  // de Hábitos — sin esto, una siesta se cuela en el promedio semanal
-  // del card. Ver SleepQualityClassifier.
+  // SPEC-331 (CA-9): una cifra por noche — el ganador de la prioridad Apple
+  // Health > En cama > manual > estimado confirmado —. Antes una noche con
+  // manual y Apple Health contaba dos veces en el promedio. El filtro
+  // nocturno y de calidad del 17-jul (siestas y fragmentos fuera, ver
+  // SleepQualityClassifier) ya viene aplicado en la resolución por noche.
   return ref
       .watch(sleepRepositoryProvider)
-      .watchRecent(account.uid, limit: kSleepCardLimit)
-      .map((logs) =>
-          logs.where(SleepQualityClassifier.isNocturnalQualitySleep).toList())
+      .watchPorNoche(account.uid, limit: kSleepCardLimit)
       .map(SleepWeeklyComputer.compute);
 });

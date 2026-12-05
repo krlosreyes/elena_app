@@ -27,7 +27,6 @@ import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/fasting/data/fasting_interval_repository_impl.dart';
 import 'package:elena_app/src/features/hydration/data/hydration_repository_impl.dart';
 import 'package:elena_app/src/features/sleep/data/sleep_repository_impl.dart';
-import 'package:elena_app/src/features/sleep/domain/sleep_quality_classifier.dart';
 import 'package:elena_app/src/features/exercise/data/exercise_repository_impl.dart';
 import 'package:elena_app/src/features/metabolic_cycle/application/metabolic_cycle_providers.dart';
 import 'package:elena_app/src/features/nutrition/data/nutrition_repository_impl.dart';
@@ -539,16 +538,15 @@ final sleepHabitSeriesProvider =
       .watch(sleepRepositoryProvider)
       // SPEC-168.4.7: 2000 cubre ~5 años de uso diario sin egress
       // problemático y elimina el corte silencioso para rango "Todo".
-      .watchRecent(account.uid, limit: 2000)) {
-    // 17-jul (Carlos: "solo tenemos en cuenta el sueño nocturno y de
-    // calidad"): sin este filtro, una siesta y el sueño real de la
-    // misma noche caen en el mismo bucket diario y `avg` los diluye
-    // (7h reales + 0.5h de siesta = 3.75h reportadas). Ver
-    // SleepQualityClassifier.
-    final filtered = logs
-        .where((l) => !l.wokeUp.isBefore(rangeStart))
-        .where(SleepQualityClassifier.isNocturnalQualitySleep)
-        .toList();
+      //
+      // SPEC-331 (CA-9): UNA cifra por noche — el ganador de la prioridad
+      // Apple Health > En cama > manual > estimado confirmado —. Antes una
+      // noche con manual y Apple Health contaba dos veces. El filtro nocturno
+      // y de calidad (17-jul: "solo tenemos en cuenta el sueño nocturno y de
+      // calidad") ya viene aplicado en la resolución por noche, salvo al
+      // estimado confirmado. Las noches sin documento no se rellenan.
+      .watchPorNoche(account.uid, limit: 2000)) {
+    final filtered = logs.where((l) => !l.wokeUp.isBefore(rangeStart)).toList();
     final points = TemporalAggregator.aggregate(
       items: filtered,
       timestampOf: (l) => l.wokeUp,

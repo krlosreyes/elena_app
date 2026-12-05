@@ -95,4 +95,50 @@ void main() {
     expect(c.read(sleepHabitSeriesProvider).requireValue.points.length, 2);
     expect(c.read(lastWeekSleepLogsProvider).requireValue.logs.length, 2);
   });
+
+  group('SPEC-331 CA-9 — una cifra por noche', () {
+    test(
+        'manual de 7 h y Apple Health de 6 h de la misma noche: el gráfico aporta 6 h (un punto)',
+        () async {
+      final n = _noche(1, horas: 8);
+      fuente.docs.clear();
+      // Manual de 7 h: 23:00 a 6:00. Apple Health de 6 h: 0:00 a 6:00 del
+      // mismo día de despertar (misma noche de atribución).
+      final despertar = n.despertar.subtract(const Duration(hours: 1));
+      fuente.sembrar('sleep_manual',
+          fellAsleep: despertar.subtract(const Duration(hours: 7)),
+          wokeUp: despertar);
+      fuente.sembrar('hk_sleep_6h',
+          fellAsleep: despertar.subtract(const Duration(hours: 6)),
+          wokeUp: despertar,
+          source: 'device');
+      fuente.emitir();
+      await _asentar();
+
+      final serie = c.read(sleepHabitSeriesProvider).requireValue;
+      expect(serie.points.length, 1);
+      expect(serie.points.single.value, 6.0,
+          reason: 'no 6,5 h (promedio de los dos) ni dos noches');
+      final semana = c.read(lastWeekSleepLogsProvider).requireValue;
+      expect(semana.logs.length, 1);
+      expect(semana.durationAvgHours, closeTo(6.0, 0.01));
+    });
+
+    test('las noches sin documento no se rellenan con estimados', () async {
+      await _asentar();
+      // Solo existen 2 noches guardadas: el historial no inventa las otras 5.
+      expect(c.read(sleepHabitSeriesProvider).requireValue.points.length, 2);
+      expect(c.read(lastWeekSleepLogsProvider).requireValue.logs.length, 2);
+    });
+
+    test('un estimado confirmado es un documento: cuenta como su noche',
+        () async {
+      final n = _noche(3, horas: 8);
+      fuente.sembrar('sleep_confirmado',
+          fellAsleep: n.dormir, wokeUp: n.despertar, source: 'estimated');
+      fuente.emitir();
+      await _asentar();
+      expect(c.read(sleepHabitSeriesProvider).requireValue.points.length, 3);
+    });
+  });
 }
