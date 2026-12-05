@@ -382,3 +382,32 @@ ciencia-coherencia lo marcó bloqueante para el build 96 y qa-auditor lo confirm
 **Meta 0 o protocolo desconocido en `_maybeCelebrate` (decisión).** Un protocolo que no se puede leer ("abc:6", vacío) ya cae a 16 h en `FastingState.targetHours`, así que celebra como un 16:8 (12 h y 16 h). Una meta de 0 horas ("0:24") no tiene hito que celebrar: **no se celebra nada**. Es el comportamiento de hoy y el más seguro: sin meta conocida, el destello y la vibración de 12/18/24 h podrían pasar un tope que la app no conoce. Se fija con una prueba de caracterización.
 
 **Pruebas.** Con 22:2 guardado y tope 16, a las 16 h: el botón principal NO abre el diálogo de fin anticipado (va directo al selector de hora); si el diálogo se abre en otro caso, dice "de 16h"; el ayuno cuenta como completado; racha y puntaje lo cuentan; Hoy muestra "Cumpliste tu meta"; Live Activity, overlay y notificación usan 16. Los casos sin tope no cambian (regresión). Las pruebas nuevas deben fallar sin el cambio.
+
+#### Registro de B11 (implementada el 5-dic-2026)
+**Una sola fuente.** `FastingState.screeningCapHours` (`fasting_status.dart:219`) lo pone `FastingNotifier` desde `clockScreeningCapHours(user)` al cargar o cambiar el usuario (`fasting_notifier.dart:92`); `targetHours` (`fasting_status.dart:257`) es `clockGoalHours(protocolHours, screeningCapHours)` y `protocolHours` (`:246`) es el protocolo guardado. El protocolo en Firestore y la etiqueta "AYUNANDO · 22:2" no cambian. Como el usuario puede cargar después que el último ayuno cerrado, `_restoreClosedToday` (`fasting_notifier.dart:192`) se llama también al cambiar el tope. Las llamadas a `clockGoalHoursFor` que puso B10 en las pantallas quedan redundantes pero son idempotentes (`min` de un valor ya recortado); no se tocaron para no mover pruebas de B10.
+
+**Consumidores de `targetHours` y `progressPercentage` (grep de `lib/`), decisión uno por uno**
+| Consumidor | Decisión |
+|---|---|
+| `progressPercentage`, `timeUntilWindowOpens`, `eatingWindowOpensAt` (`fasting_status.dart`) | Meta efectiva, automático. |
+| `fasting_notifier.dart` `_restoreClosedToday` (`completedToday`, `closedProgressToday`), `confirmManualFastingEnd` (`reachedTarget`, `achievedFraction`), `_tick` (overlay de meta), Live Activity `start` y `update` | Meta efectiva, automático (leen `state.targetHours`). |
+| `fasting_consciousness_card.dart`: botón principal (`progressPercentage >= 1.0`), `EarlyFastingEndDialog`, aviso de ventana (`EatingWindowAdvisory`), selector de corregir hora (`maxBack`) | Meta efectiva, automático. El tope de `maxBack` sigue siendo "que el progreso no llegue al 100 %", ahora de la meta con tope. |
+| `FastingCountdownPanel` / `EatingWindowPanel`, `metabolicDayViewProvider` (B10) | Sin cambio: ya usaban `clockGoalHoursFor`; coinciden con el estado. |
+| `hoy_cards.dart` (`goalReached` de "Tu cuerpo ahora"), `dashboard_fasting_overlays.dart` ("¡META ALCANZADA!"), `todays_progress_section.dart` (anillo y "Xh de Yh · protocolo 22:2"), `dashboard_pillars_row.dart`, `daily_summary_provider.dart`, `fasting_history_provider.dart` (`hasCompletedFastingToday`), `goal_for_chart_provider.dart` (línea de meta de la gráfica), `interactive_prompt_provider.dart`, `watch_state_sync.dart` | Meta efectiva, automático. |
+| `fasting_hero_display.dart` ("Ayuno completado: Xh"), `circadian_clock.dart` | Meta efectiva; ya aplicaban el tope (B1/B2/B10), ahora coinciden con el estado. |
+| `StreakEngine.evaluateFasting` (racha, 80 % de la meta) y magnitud de ayuno de `streak_notifier.dart` (puntaje) | Meta efectiva: reciben `capHours` de `FastingState.screeningCapHours`; la meta sale de `StreakEngine.fastingTargetHours` (una sola función pura, antes la copia privada del notifier). |
+| `notification_provider.dart` → `scheduleMetabolicDayReminders` ("Cumpliste tu ayuno de X h") | Meta efectiva: `NotificationSchedulerNotifier.metabolicDayGoalHours(user)`. Sin protocolo sigue en 0. |
+| `pillar_analysis_feedback_sections.dart` (objetivo de la tarjeta de ayuno del análisis) | Meta efectiva (`clockGoalHours` con el tope del estado). Decía "Apunta a tus 22 h". |
+| `metabolic_cycle_service.dart` `_computeFastingHours` (horas de ayuno que guarda el ciclo al cerrar = magnitud × horas) | Meta efectiva, vía `MetabolicCycleEvaluationInput.fastingGoalHours`. Sin esto, 16 h de un tope de 16 quedaban guardadas como 22 h porque la magnitud ya se mide contra 16. |
+| `metabolic_cycle_service.dart` `_computeFeedingHours` (24 − protocolo) | **NO usa la meta efectiva:** describe el protocolo guardado del ciclo, que es dato persistido y compartido con el sitio; B11 no lo reescribe. |
+| `metabolic_cycle_evaluator_provider.dart:268` (guarda SPEC-229-B), `notification_scheduler.dart:165` (aviso de cierre de ventana desde el ciclo), `cycle_score_migration_service.dart` (migración histórica), `metabolic_day_reminders.dart` (recibe la meta ya calculada) | **NO usan la meta efectiva:** miden el ciclo contra su protocolo guardado; recortarlos podría cerrar un ciclo antes de tiempo y cambiar datos persistidos. Se conservan como estaban. |
+| `ayuno_feedback_card.dart` | Recibe la meta de la sección de análisis (arriba). |
+
+**Meta 0 o protocolo desconocido (decisión cumplida):** "0:24" no celebra nada; "abc:6" cae a 16 h y celebra 12 y 16. Ambos fijados con pruebas de caracterización (`spec329_b11_meta_con_tope_test.dart`); el código de `_maybeCelebrate` no cambió.
+
+**Pruebas:** `test/features/fasting/spec329_b11_meta_con_tope_test.dart`, 26 pruebas; 14 fallan sin el cambio (meta efectiva, ayuno cerrado, aviso de meta, Live Activity, botón principal, diálogo, "Cumpliste tu meta", overlay, racha, magnitud, notificación, horas del ciclo) y 12 fijan los casos sin tope y el borde de meta 0. Suite completa: 3448 en verde (3422 antes).
+
+**Pendiente, fuera de alcance (para que Carlos decida):**
+- El overlay "¡META ALCANZADA!" ofrece "CONTINUAR AYUNANDO" (`continueFastingPastTarget`), y las notificaciones de hito de 18 h y 24 h (`scheduleFastingMilestones`) se programan sin mirar el tope: a quien tiene tope 16 le dicen "Llegaste a 18 horas". Mismo riesgo que B11 cierra en el botón, pero no es un consumidor de `targetHours`.
+- `_protocolHours` del análisis (`pillar_analysis_feedback_sections.dart`) solo conoce 16:8, 18:6, 20:4 y Ninguno; 12:12, 14:10, 22:2 y OMAD caen a 16 h.
+- El recorte de la notificación del día metabólico solo se reprograma al cambiar el perfil circadiano o el ciclo; un cambio de condiciones de salud (tope) se aplica en la próxima reprogramación.
