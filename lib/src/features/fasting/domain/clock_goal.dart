@@ -33,6 +33,13 @@ bool nextMilestoneReachesGoal({
 int? clockScreeningCapHours(UserModel user) =>
     FastingEligibility.assess(user).maxHours;
 
+/// `true` si el cribado le bloquea el ayuno a [user] (embarazo, trastorno
+/// alimentario, bajo peso, menor de edad). Misma fuente que el botón de
+/// iniciar y la alerta previa al sueño; vive aquí para que la capa de
+/// aplicación del widget no consulte la elegibilidad por su cuenta.
+bool clockScreeningBlocksFasting(UserModel user) =>
+    FastingEligibility.assess(user).blocked;
+
 /// Meta, en horas, que Hoy y el Reloj anuncian para [user] (SPEC-329, B10):
 /// la menor entre el protocolo guardado ([protocolHours]) y el tope del
 /// cribado. Sin usuario cargado todavía vale el protocolo.

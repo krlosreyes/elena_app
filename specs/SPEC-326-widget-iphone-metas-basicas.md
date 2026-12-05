@@ -63,7 +63,7 @@ El tiempo de ayuno lo cuenta el propio widget a partir de la hora de inicio. As�
 | E3 Ventana abierta | Ayuno terminado, antes del fin estimado de la ventana | "Ventana abierta" · "Hasta las 8:30 p. m." | Ícono de plato |
 | E4 Día por cerrar | Desde el aviso "Cierra tu día" (fin estimado + 30 min), sin ayuno nuevo | "Tu día sigue abierto" · "Toca para cerrarlo" | Ícono de luna |
 | E5 Sin día iniciado | Protocolo con ayuno y ningún ciclo abierto | "Toca para iniciar tu día" | Logo |
-| E6 Sin ayuno | Protocolo "Ninguno" (incluye a quien el cribado bloqueó) | Sin línea de ayuno; solo metas | Logo |
+| E6 Sin ayuno | Protocolo "Ninguno", o ayuno bloqueado por el cribado aunque haya un protocolo guardado o un ayuno en curso | Sin línea de ayuno; solo metas | Logo |
 | E7 Datos vencidos | Pasaron más de 50 h desde el inicio del ciclo (`kAbsoluteCycleLimit`) sin que la app escriba | "Toca para registrar tu día" | Logo |
 | Oculto | Solo si la persona **activó** "Ocultar mis datos" y el teléfono está bloqueado | "Elena" · "Desbloquea para ver tu día" | Logo |
 
@@ -358,3 +358,5 @@ Recomendado, no bloquea la construcción. Carlos las hace por su canal habitual.
 6. `SPEC-326: guía, ajuste de privacidad y fila de Perfil`.
 7. `SPEC-326: eventos de Analytics`.
 8. `SPEC-326: sección Widget en RELEASE_CHECKLIST`.
+
+**Ayuno bloqueado por el cribado (corrección, 5-dic-2026).** `ciencia-coherencia` encontró que quien quedó bloqueada después del onboarding (por ejemplo, al registrar un peso con IMC menor de 18,5) conservaba su protocolo guardado: `FastingEligibility.maxHours` da `null` y la meta caía al protocolo completo, así que el widget mostraba E5 "Toca para iniciar tu día", que invita a ayunar, o E2 "meta cumplida" con un ayuno en curso. Ahora `widgetSnapshotInputsProvider` trata `FastingEligibility.assess(user).blocked` (consultado con `clockScreeningBlocksFasting`, en `fasting/domain/clock_goal.dart`) como "sin protocolo" (E6), también con un ayuno en curso. Decisión de Carlos (5-dic-2026): el widget no muestra ni celebra un ayuno que la app ya no recomienda. Es la misma regla de SPEC-329 B4. Deuda anotada, sin corregir aquí: OMAD con supervisión, y Hoy 16 h frente a widget 23 h (`fasting_status.dart:246-249`).

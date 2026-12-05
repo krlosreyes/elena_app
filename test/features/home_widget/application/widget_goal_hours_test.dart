@@ -39,7 +39,8 @@ UserModel _usuario(List<String> pathologies, {String protocolo = '22:2'}) =>
 
 final _inicio = DateTime(2026, 12, 3, 8);
 
-Future<WidgetSnapshotInputs> _inputs(UserModel user) async {
+Future<WidgetSnapshotInputs> _inputs(UserModel user,
+    {bool ayunando = true}) async {
   final container = ProviderContainer(overrides: [
     ...pillarOverrides(user: user),
     authStateProvider.overrideWith(
@@ -53,8 +54,8 @@ Future<WidgetSnapshotInputs> _inputs(UserModel user) async {
     currentMetabolicCycleProvider.overrideWith((ref) => Stream.value(null)),
     fastingProvider.overrideWith(
       (ref) => _FakeFasting(FastingState(
-        isActive: true,
-        startTime: _inicio,
+        isActive: ayunando,
+        startTime: ayunando ? _inicio : null,
         fastingProtocol: user.fastingProtocol,
       )),
     ),
@@ -97,6 +98,44 @@ void main() {
 
   test('protocolo "Ninguno" sigue en 0 (E6)', () async {
     final i = await _inputs(_usuario(const ['Ninguna'], protocolo: 'Ninguno'));
+    expect(i.protocolHours, 0);
+  });
+
+  test('ayuno bloqueado por el cribado, sin ayuno en curso: E6 (SPEC-326)',
+      () async {
+    final i = await _inputs(
+      _usuario(const [FastingPathologyFlags.embarazoLactancia],
+          protocolo: '16:8'),
+      ayunando: false,
+    );
+    expect(i.protocolHours, 0);
+    expect(_estadoA(i, const Duration(hours: 1)), WidgetState.e6NoFast);
+  });
+
+  test('ayuno bloqueado con un ayuno en curso: E6, no E1 ni E2', () async {
+    final i = await _inputs(_usuario(
+        const [FastingPathologyFlags.trastornoAlimentario],
+        protocolo: '16:8'));
+    expect(i.fastingActive, isTrue);
+    expect(i.protocolHours, 0);
+    expect(_estadoA(i, const Duration(hours: 2)), WidgetState.e6NoFast);
+    expect(_estadoA(i, const Duration(hours: 20)), WidgetState.e6NoFast);
+  });
+
+  test('bloqueado por IMC bajo (peso registrado después del onboarding): E6',
+      () async {
+    final u = _usuario(const ['Ninguna'], protocolo: '16:8')
+        .copyWith(weight: 48, height: 170);
+    final i = await _inputs(u, ayunando: false);
+    expect(i.protocolHours, 0);
+    expect(_estadoA(i, const Duration(hours: 1)), WidgetState.e6NoFast);
+  });
+
+  test('"Ninguno" con un tope activo sigue en 0 (E6)', () async {
+    final i = await _inputs(_usuario(
+      const [FastingPathologyFlags.diabetesMedicada],
+      protocolo: 'Ninguno',
+    ));
     expect(i.protocolHours, 0);
   });
 }

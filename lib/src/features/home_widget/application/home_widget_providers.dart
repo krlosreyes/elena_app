@@ -130,10 +130,18 @@ final widgetSnapshotInputsProvider = Provider<WidgetSnapshotInputs>((ref) {
   final protocol = user.valueOrNull?.fastingProtocol ?? fastProtocol;
   // SPEC-329 (B10/B11): la meta del widget es la meta efectiva con tope del
   // cribado, la misma de Hoy y el Reloj. Sin protocolo ("Ninguno") vale 0.
-  final goalHours = clockGoalHoursFor(
-    protocolHours: fastingHoursForProtocol(protocol) ?? 0,
-    user: user.valueOrNull,
-  );
+  // Con el ayuno bloqueado por el cribado el widget lo trata como "sin
+  // protocolo" (E6), aunque haya un protocolo guardado o un ayuno en curso:
+  // no muestra ni celebra un ayuno que la app ya no recomienda (SPEC-326,
+  // E6; misma regla que SPEC-329 B4).
+  final loaded = user.valueOrNull;
+  final blocked = loaded != null && clockScreeningBlocksFasting(loaded);
+  final goalHours = blocked
+      ? 0
+      : clockGoalHoursFor(
+          protocolHours: fastingHoursForProtocol(protocol) ?? 0,
+          user: loaded,
+        );
   return WidgetSnapshotInputs(
     authKnown: auth.hasValue,
     uid: auth.valueOrNull?.uid,
