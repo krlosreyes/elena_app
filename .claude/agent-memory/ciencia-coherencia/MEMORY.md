@@ -37,3 +37,6 @@
 - (4-dic-2026, SPEC-329 ampliación 2) Una prueba "A coincide con B" debe darle a cada pantalla lo que recibe en producción (Hoy recibe state.targetHours sin tope), no la misma meta a las dos.
 - (4-dic-2026) El tope del cribado solo se aplica al protocolo en el onboarding; si una regla cambia después (SPEC-325) o cambia el IMC, queda guardado un protocolo más largo que el tope: revisar todo lo que lee targetHours (Hoy, celebraciones de circadian_clock, etiqueta del protocolo).
 - (4-dic-2026) La evidencia sobre cenar tarde (Gu 2020, voluntarios sanos) no se aplica tal cual al grupo con insulina o sulfonilureas.
+- (5-dic-2026, SPEC-329 B10) Aplicar un tope pantalla por pantalla deja escapes: buscar todo lo que lee targetHours y progressPercentage (diálogos, overlays, Live Activity, notificaciones, racha y puntaje), no solo lo que se dibuja.
+- (5-dic-2026) "Meta cumplida" junto a un botón que abre "NO contará como completado" contradice en el momento de decidir: revisar siempre el camino de la acción.
+- (5-dic-2026) Con tope, el fin de la ventana no cambia (meta + ventana = 24 h); cambia cuándo se abre.
