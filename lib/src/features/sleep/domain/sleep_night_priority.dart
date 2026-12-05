@@ -125,6 +125,14 @@ class SuenoVigente {
 /// El estimado solo gana si no hay nada guardado de esa noche ni de una
 /// posterior; si hay un dato de esa noche (Apple Health, manual o estimado
 /// confirmado), manda ese. La noche que no terminó no tiene estimado.
+///
+/// "De esa noche" se decide por SOLAPAMIENTO de ventanas, no por la clave de
+/// noche: un dato guardado cuya ventana `[se durmió, despertó]` se cruza con
+/// la del estimado es la misma noche aunque su punto medio caiga en otro día.
+/// Ejemplo: Apple Health 19:30 a 3:30 (punto medio 23:30, noche anterior) y
+/// perfil 22:00 a 6:00 (punto medio 2:00, noche de hoy): el dato del reloj
+/// manda, porque Carlos fijó que Apple Health va primero. Respaldo: si no se
+/// cruzan, vale la comparación por clave de noche de siempre.
 SuenoVigente? suenoVigente({SleepLog? guardado, SleepLog? estimado}) {
   if (estimado == null) {
     return guardado == null
@@ -132,8 +140,13 @@ SuenoVigente? suenoVigente({SleepLog? guardado, SleepLog? estimado}) {
         : SuenoVigente(guardado, estimadoSinConfirmar: false);
   }
   if (guardado != null &&
-      nocheDeSueno(guardado).compareTo(nocheDeSueno(estimado)) >= 0) {
+      (_seSolapan(guardado, estimado) ||
+          nocheDeSueno(guardado).compareTo(nocheDeSueno(estimado)) >= 0)) {
     return SuenoVigente(guardado, estimadoSinConfirmar: false);
   }
   return SuenoVigente(estimado, estimadoSinConfirmar: true);
 }
+
+/// Las ventanas `[se durmió, despertó]` de [a] y [b] comparten algún tramo.
+bool _seSolapan(SleepLog a, SleepLog b) =>
+    a.fellAsleep.isBefore(b.wokeUp) && b.fellAsleep.isBefore(a.wokeUp);

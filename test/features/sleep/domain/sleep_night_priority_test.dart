@@ -271,5 +271,42 @@ void main() {
       final v = suenoVigente(guardado: estimado, estimado: estimado);
       expect(v?.estimadoSinConfirmar, isFalse);
     });
+
+    test(
+        'Apple Health 19:30 a 3:30 con perfil 22:00 a 6:00: el dato del reloj '
+        'gana aunque su punto medio caiga en la noche anterior', () {
+      final reloj = _log('hk_sleep_desfase',
+          dormir: DateTime(2026, 12, 2, 19, 30),
+          despertar: DateTime(2026, 12, 3, 3, 30));
+      // Precondición: son noches distintas por clave (punto medio).
+      expect(nocheDeSueno(reloj), '20261202');
+      expect(nocheDeSueno(estimado), '20261203');
+
+      final v = suenoVigente(guardado: reloj, estimado: estimado);
+      expect(v?.log.id, 'hk_sleep_desfase');
+      expect(v?.estimadoSinConfirmar, isFalse);
+    });
+
+    test('un registro manual que se cruza con el estimado también le gana', () {
+      final manual = _log('sleep_20261202',
+          source: SleepSource.manual,
+          dormir: DateTime(2026, 12, 2, 20),
+          despertar: DateTime(2026, 12, 3, 3, 30));
+      expect(nocheDeSueno(manual), '20261202');
+      final v = suenoVigente(guardado: manual, estimado: estimado);
+      expect(v?.log.id, 'sleep_20261202');
+      expect(v?.estimadoSinConfirmar, isFalse);
+    });
+
+    test(
+        'sin solape (termina antes de que empiece el estimado): manda el '
+        'estimado de la noche nueva', () {
+      final temprano = _log('hk_sleep_temprano',
+          dormir: DateTime(2026, 12, 2, 18, 30),
+          despertar: DateTime(2026, 12, 2, 21, 45));
+      final v = suenoVigente(guardado: temprano, estimado: estimado);
+      expect(v?.estimadoSinConfirmar, isTrue);
+      expect(v?.log, same(estimado));
+    });
   });
 }

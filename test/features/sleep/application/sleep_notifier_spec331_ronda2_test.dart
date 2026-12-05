@@ -100,4 +100,22 @@ void main() {
       expect(h.estado.lastLog?.id, 'hk_sleep_x');
     });
   });
+
+  group('Apple Health con desfase frente al perfil', () {
+    test(
+        'reloj 19:30 a 3:30 y perfil 22:00 a 6:00: el pilar muestra el reloj, '
+        'no el estimado', () async {
+      final fuente = FakeSleepDataSource()
+        ..sembrar('hk_sleep_desfase',
+            fellAsleep: DateTime(2026, 12, 2, 19, 30),
+            wokeUp: DateTime(2026, 12, 3, 3, 30),
+            source: 'device');
+      final h = await SleepHarness.montar(
+          reloj: DateTime(2026, 12, 3, 8, 0), fuente: fuente);
+      addTearDown(h.cerrar);
+
+      expect(h.estado.lastLog?.id, 'hk_sleep_desfase');
+      expect(h.estado.isEstimateUnconfirmed, isFalse);
+    });
+  });
 }
