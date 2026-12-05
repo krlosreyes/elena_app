@@ -325,3 +325,23 @@ Decisión de Carlos (5-dic): el 96 NO se envía a revisión todavía; primero se
 Deuda declarada para antes de la 1.0.2 (no bloquea el 96): hitos de 16/18/24 h y "CONTINUAR AYUNANDO" para quien tiene tope;
 _protocolHours del análisis; pruebas de cableado de racha y ciclo (qa-auditor B11); IMR con horas reales (requiere SPEC en app y sitio).
 ```
+
+### 1.0.1+97 (SPEC-326 widget, sobre el 96) — SOLO TESTFLIGHT INTERNO, NO SE ENVÍA
+
+```
+Build: 1.0.1+97   Fecha: 5-dic-2026   Rama/commit: spec-326-widget (bump lo crea release_ios.sh)
+Último build compilado: 1.0.1+96 (8d20a09)   Último enviado: 1.0.1+90 (498651e)   Rango nuevo: 8d20a09..HEAD (widget + merge 8531961)
+SPECs: todo lo del 96 + SPEC-326 (widget de iPhone, aprobada 3-dic; logo A y textos de privacidad aprobados 4-dic)
+       + integración con SPEC-329 B11 (8d3db32) + E6 con ayuno bloqueado (eceae6e, decisión de Carlos 5-dic).
+Decisión de Carlos (5-dic): 97 solo para probar el widget en TestFlight interno. No se envía a revisión; la SPEC-326 sale después de la 1.0.2.
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3627 pruebas (flutter-dev sobre 5a7b57d)
+2. Prueba de todas las pantallas:    ☑ todas_las_pantallas_test en verde (incluye elena://hoy?src=widget y la franja del modo de prueba)
+3. qa-auditor (veredicto, fecha):    ☑ widget hasta 46131af APROBADO (3/4-dic) · merge 8531961 + 8d3db32 APROBADO CON OBSERVACIONES 5-dic
+   ciencia-coherencia (si aplica):   ☑ meta con tope del widget COHERENTE 5-dic · hallazgo de ayuno bloqueado → eceae6e (confirmación: ver abajo)
+4. validar.sh / release_ios.sh:      ☐
+5. Recorrido en TestFlight (Carlos): ☐  4 tamaños (inicio, bloqueo, StandBy, oscuro) ☐  se actualiza con la app cerrada (CA-2 a CA-5)
+                                     ☐  tocar abre Hoy (CA-11) ☐  "Ocultar" con el iPhone bloqueado (CA-14) ☐  guía con letra grande (CA-18)
+                                     ☐  pasos de la guía en tu iOS (CA-19) ☐  Google Sign-In sigue funcionando (CA-25) ☐  widget de bloqueo detectado (CA-20)
+6. Crashlytics sin fatales nuevos:   ☐
+Antes: Signing & Capabilities en Xcode (App Group group.com.metamorfosis.elena y target ElenaWidget registrados en la cuenta de Apple).
+```
