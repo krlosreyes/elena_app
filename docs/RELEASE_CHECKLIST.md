@@ -260,7 +260,9 @@ SPECs: SPEC-329 (fases del ayuno sin horas; ampliación A1–A7; ampliación 2 B
                                        ☑ B1–B9 APROBADO CON OBSERVACIONES 4-dic · B10 APROBADO 5-dic · B11 APROBADO 5-dic (sin bloqueantes)
    ciencia-coherencia (si aplica):   ☑ A1–A7 coherente con observaciones 4-dic · B1–B9 bloqueante → cerrado con B10/B11
                                        ☑ B11 COHERENTE 5-dic. Decisión de Carlos: alerta de dormir sin cambio para diabetes medicada.
-4. validar.sh / release_ios.sh:      ☐ (anotar commit del bump, ruta y hora del .ipa, y "OK: el binario de Release no contiene el modo de prueba.")
+4. validar.sh / release_ios.sh:      ☑ validar.sh VERDE sobre 3da130e (3448 pruebas, 69 reglas de Firestore). release_ios.sh: bump 8d20a09,
+                                       build/ios/ipa/elena_app.ipa 5-dic 11:44 (61 MB), push hecho.
+                                       "OK: el binario de Release no contiene el modo de prueba (ni el plist de demostración)."
 5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
    Incluye (SPEC-329): Reloj con tope 14:10 → 13 h "Llegas a tu meta en…", 14 h "Meta cumplida"; Hoy coincide.
    Incluye (B11): con tope, a la meta el botón de terminar no abre "fin anticipado" y el ayuno cuenta como completado.
