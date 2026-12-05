@@ -4,3 +4,4 @@
 - [Presentación y cribado](leccion-presentacion-y-cribado.md) — citation_coverage vs FastingEligibility en widgets, inHours trunca, reloj() del notifier
 - [Meta efectiva B11](leccion-meta-efectiva-b11.md) — targetHours es la meta con tope; arneses de notifier, Live Activity y carreras de carga
 - [Merge del widget con la 96](leccion-merge-widget-con-fix-96.md) — conflictos del índice, pbxproj, meta con tope en el widget, xcodebuild Release
+- [Widget y ayuno bloqueado](leccion-widget-ayuno-bloqueado.md) — meta 0 (E6) si el cribado bloquea; clockScreeningBlocksFasting y cómo probarlo
