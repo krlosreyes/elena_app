@@ -54,6 +54,9 @@ class MetabolicStateBuilder {
   /// - [lastSleepLog]: SPEC-69. Último ciclo de sueño persistido. Si no es
   ///   null, alimenta dimensiones extra (gap metabólico, latencia, despertares,
   ///   percepción subjetiva) al SleepQualityCalculator.
+  /// - [sleepEstimateUnconfirmed]: SPEC-331. `true` cuando [lastSleepLog] es
+  ///   el estimado del horario del onboarding que la persona no confirmó: su
+  ///   calidad se topa en 0,7 (igual que el sitio sin dato de sueño).
   /// - [now]: SPEC-72.9. Reloj inyectado. El builder es una factory pura —
   ///   nunca llama a `DateTime.now()` internamente. El provider que lo invoca
   ///   pasa el pulso de `metabolicPulseProvider` (cada 10s); los tests pueden
@@ -71,6 +74,7 @@ class MetabolicStateBuilder {
     required DateTime now,
     double weeklyQualityScore = 0.0,
     SleepLog? lastSleepLog,
+    bool sleepEstimateUnconfirmed = false,
     MealPlan? mealPlan,
   }) {
     // ── fastingHours (normalizado via sigmoid) ───────────────────────────
@@ -105,13 +109,19 @@ class MetabolicStateBuilder {
     // gap metabólico, latencia, despertares y percepción subjetiva al
     // SleepQualityCalculator. Sin log, degrada graciosamente a la curva
     // piecewise por horas (idéntica al cálculo previo de `_normalizeSleep`).
-    final double sleepQuality = SleepQualityCalculator.calculate(
+    final double sleepQualityCalculada = SleepQualityCalculator.calculate(
       sleepHours: sleepHours,
       metabolicGapMinutes: lastSleepLog?.metabolicGap.inMinutes,
       sleepLatencyMinutes: lastSleepLog?.sleepLatencyMinutes,
       nightAwakenings: lastSleepLog?.nightAwakenings,
       subjectiveQuality: lastSleepLog?.subjectiveQuality,
     );
+    // SPEC-331 (decisión (b), pendiente de confirmar por Carlos): un estimado
+    // del horario que la persona no confirmó nunca suma más que el 0,7 que el
+    // sitio usa cuando no hay dato de sueño.
+    final double sleepQuality = sleepEstimateUnconfirmed
+        ? math.min(sleepQualityCalculada, kTopeCalidadEstimadoSinConfirmar)
+        : sleepQualityCalculada;
 
     // ── exerciseLoad ─────────────────────────────────────────────────────
     // Normalización: (minutos / 60).clamp(0, 1.0)

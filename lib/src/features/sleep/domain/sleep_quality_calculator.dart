@@ -12,6 +12,15 @@
 //
 // Función pura. Sin Flutter, sin DateTime.now(), sin estado mutable.
 
+/// SPEC-331 (decisión (b), pendiente de confirmar por Carlos): tope de la
+/// calidad de sueño que entra al IMR cuando el sueño es un estimado del
+/// horario del onboarding que la persona no confirmó. Es el mismo 0,7 que usa
+/// el sitio cuando no hay dato de sueño (`Web_Site`, `imr/engine.ts`:
+/// `sleepQuality ?? 0.7`): un horario declarado nunca suma más que una noche
+/// medida. Para volver a la lectura sin tope, basta quitar su uso en
+/// `MetabolicStateBuilder`.
+const double kTopeCalidadEstimadoSinConfirmar = 0.7;
+
 class SleepQualityCalculator {
   SleepQualityCalculator._();
 
