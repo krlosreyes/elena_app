@@ -3,3 +3,4 @@
 - [Entorno y scripts](entorno-y-scripts.md) — Java 21 en el PATH para validar.sh, sed BSD, desborde del reloj a escala 3,1
 - [Presentación y cribado](leccion-presentacion-y-cribado.md) — citation_coverage vs FastingEligibility en widgets, inHours trunca, reloj() del notifier
 - [Meta efectiva B11](leccion-meta-efectiva-b11.md) — targetHours es la meta con tope; arneses de notifier, Live Activity y carreras de carga
+- [Merge del widget con la 96](leccion-merge-widget-con-fix-96.md) — conflictos del índice, pbxproj, meta con tope en el widget, xcodebuild Release
