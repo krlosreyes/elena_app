@@ -178,9 +178,16 @@ class SleepNotifier extends StateNotifier<SleepState> {
   void _recalcular() {
     if (!mounted) return;
     final horario = _horario;
+    // La última comida real (la misma que usa el toque al confirmar): sin ella
+    // el estimado supondría 4 h entre la cena y el sueño y daría la calidad
+    // máxima, y al confirmar el IMR bajaría con los mismos datos.
     final estimado = horario == null
         ? null
-        : estimadoDelPerfil(horario: horario, now: reloj());
+        : estimadoDelPerfil(
+            horario: horario,
+            now: reloj(),
+            ultimaComida: _ref.read(fastingProvider).startTime,
+          );
     final vigente = suenoVigente(guardado: _guardado, estimado: estimado);
     final sinConfirmar = vigente?.estimadoSinConfirmar ?? false;
     if (_mismoSueno(state.lastLog, vigente?.log) &&

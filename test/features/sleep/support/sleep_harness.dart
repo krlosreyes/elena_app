@@ -133,6 +133,10 @@ class FakeAppState extends Fake implements AppStateRepository {
 
 class _AyunoQuieto extends FastingNotifier {
   _AyunoQuieto(super.ref);
+
+  /// Fija la hora de inicio del ayuno (= la última comida) como lo haría la
+  /// persona al terminar de cenar.
+  void ponerUltimaComida(DateTime t) => state = state.copyWith(startTime: t);
 }
 
 /// Notifier de sueño con el reloj fijado por la prueba (disponible desde la
@@ -182,6 +186,7 @@ class SleepHarness {
     UserModel? user,
     DateTime? reloj,
     FakeSleepDataSource? fuente,
+    DateTime? ultimaComida,
     List<Override> extraOverrides = const [],
   }) async {
     final src = fuente ?? FakeSleepDataSource();
@@ -220,6 +225,11 @@ class SleepHarness {
     container.listen(sleepProvider, (_, __) {});
     final h = SleepHarness._(container, src, app, pulso, usuario);
     await h.asentar();
+    if (ultimaComida != null) {
+      (container.read(fastingProvider.notifier) as _AyunoQuieto)
+          .ponerUltimaComida(ultimaComida);
+      await h.asentar();
+    }
     return h;
   }
 
