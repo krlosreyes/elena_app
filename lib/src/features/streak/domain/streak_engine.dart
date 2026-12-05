@@ -61,16 +61,33 @@ class StreakEngine {
   ///
   /// - Protocolo activo: ≥80% de las horas objetivo.
   /// - Sin protocolo ('Ninguno'): ≥10h (ayuno nocturno natural suficiente).
+  ///
+  /// SPEC-329 (B11): [capHours] es el tope del cribado (`null` si no hay). La
+  /// meta es la menor entre el protocolo y el tope; con 22:2 guardado y tope
+  /// de 16, el 80 % se mide sobre 16 h, no sobre 22 h.
   static bool evaluateFasting({
     required double fastingHours,
     required String fastingProtocol,
+    int? capHours,
   }) {
     if (fastingProtocol == 'Ninguno') {
       return fastingHours >= 10.0;
     }
-    final parts = fastingProtocol.split(':');
-    final targetHours = double.tryParse(parts.first) ?? 16.0;
-    return fastingHours >= targetHours * 0.8;
+    return fastingHours >=
+        fastingTargetHours(fastingProtocol, capHours: capHours) * 0.8;
+  }
+
+  /// Horas objetivo del ayuno de [protocol], con el tope del cribado
+  /// ([capHours]) si lo hay (SPEC-329, B11). Es el denominador de la
+  /// magnitud de ayuno y la base del umbral de la racha.
+  ///
+  /// - 'Ninguno' → 10 h (umbral natural de ayuno nocturno).
+  /// - 'HH:MM' (p. ej. '16:8') → el primer número, recortado al tope.
+  /// - Cualquier otra cosa → 16 h como valor seguro, recortado al tope.
+  static double fastingTargetHours(String protocol, {int? capHours}) {
+    if (protocol == 'Ninguno') return 10.0;
+    final hours = double.tryParse(protocol.split(':').first) ?? 16.0;
+    return capHours != null && capHours < hours ? capHours.toDouble() : hours;
   }
 
   /// Evalúa si el sueño cumple el mínimo restaurador.

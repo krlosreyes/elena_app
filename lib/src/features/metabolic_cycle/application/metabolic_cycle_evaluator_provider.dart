@@ -304,6 +304,8 @@ Future<void> _evaluate(
   final input = MetabolicCycleEvaluationInput(
     now: now,
     currentProtocol: user.fastingProtocol,
+    // SPEC-329 (B11): las horas de ayuno guardadas usan la meta efectiva.
+    fastingGoalHours: ref.read(fastingProvider).targetHours,
     currentDailyScore: dailyScore,
     currentMagnitudes: magnitudes,
     currentPillarsCompleted: pillarsCompleted,

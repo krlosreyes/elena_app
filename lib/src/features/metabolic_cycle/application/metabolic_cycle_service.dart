@@ -54,6 +54,13 @@ class MetabolicCycleEvaluationInput {
   /// Tz offset del usuario para crear nuevos ciclos. Defaults a 0.
   final int tzOffsetMinutes;
 
+  /// SPEC-329 (B11): meta efectiva de ayuno, en horas (el menor entre el
+  /// protocolo guardado y el tope del cribado). La magnitud de ayuno de los
+  /// pilares se mide contra ella, así que las horas de ayuno que se guardan
+  /// en el ciclo (`magnitud * horas`) deben usar la misma. Sin valor, el
+  /// protocolo ([currentProtocol]).
+  final int? fastingGoalHours;
+
   const MetabolicCycleEvaluationInput({
     required this.now,
     required this.currentProtocol,
@@ -68,6 +75,7 @@ class MetabolicCycleEvaluationInput {
     this.actualWindowClosedAt,
     this.recentInsightIds = const {},
     this.tzOffsetMinutes = 0,
+    this.fastingGoalHours,
   });
 }
 
@@ -434,9 +442,12 @@ class MetabolicCycleService {
     // reales del FastingInterval.
     final mag = input.currentMagnitudes.fastingMagnitude.clamp(0.0, 1.5);
     // SPEC-215: delegar a fuente canónica (shared/utils/fasting_protocol.dart).
-    final targetHours = fastingHoursForProtocol(input.currentProtocol);
-    if (targetHours == null) return null;
-    return mag * targetHours;
+    final protocolHours = fastingHoursForProtocol(input.currentProtocol);
+    if (protocolHours == null) return null;
+    // SPEC-329 (B11): la magnitud ya se midió contra la meta efectiva; con
+    // las horas del protocolo, 16 h de un tope de 16 quedarían guardadas
+    // como 22 h. El protocolo guardado del ciclo no cambia.
+    return mag * (input.fastingGoalHours ?? protocolHours);
   }
 
   double? _computeFeedingHours(MetabolicCycleEvaluationInput input) {
