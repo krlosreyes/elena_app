@@ -354,6 +354,60 @@ void main() {
     });
   });
 
+  group('P1 — "En cama" de Apple Health', () {
+    test('noche solo con "En cama": gana al manual y al estimado; cuenta',
+        () async {
+      final fuente = FakeSleepDataSource()
+        ..sembrar('hk_inbed_cama',
+            fellAsleep: DateTime(2026, 12, 2, 22, 40),
+            wokeUp: DateTime(2026, 12, 3, 6, 30),
+            source: 'device')
+        ..sembrar('sleep_$noche',
+            fellAsleep: DateTime(2026, 12, 2, 23),
+            wokeUp: DateTime(2026, 12, 3, 7));
+      final h = await SleepHarness.montar(
+          reloj: DateTime(2026, 12, 3, 9), fuente: fuente);
+      addTearDown(h.cerrar);
+      expect(h.estado.lastLog?.id, 'hk_inbed_cama');
+      expect(h.estado.isEstimateUnconfirmed, isFalse);
+      expect(h.estado.countedLog, isNotNull);
+    });
+
+    test('cuando llega el sueño dormido, reemplaza a "En cama"', () async {
+      final fuente = FakeSleepDataSource()
+        ..sembrar('hk_inbed_cama',
+            fellAsleep: DateTime(2026, 12, 2, 22, 40),
+            wokeUp: DateTime(2026, 12, 3, 6, 30),
+            source: 'device');
+      final h = await SleepHarness.montar(
+          reloj: DateTime(2026, 12, 3, 9), fuente: fuente);
+      addTearDown(h.cerrar);
+      fuente.sembrar('hk_sleep_reloj',
+          fellAsleep: DateTime(2026, 12, 2, 23, 10),
+          wokeUp: DateTime(2026, 12, 3, 6, 25),
+          source: 'device');
+      fuente.emitir();
+      await h.asentar();
+      expect(h.estado.lastLog?.id, 'hk_sleep_reloj');
+    });
+
+    test(
+        'el toque con "En cama" presente no crea estimado (la noche ya tiene dato)',
+        () async {
+      final fuente = FakeSleepDataSource()
+        ..sembrar('hk_inbed_cama',
+            fellAsleep: DateTime(2026, 12, 2, 22, 40),
+            wokeUp: DateTime(2026, 12, 3, 6, 30),
+            source: 'device');
+      final h = await SleepHarness.montar(
+          reloj: DateTime(2026, 12, 3, 9), fuente: fuente);
+      addTearDown(h.cerrar);
+      await h.notifier.confirmManualWakeUp();
+      await h.asentar();
+      expect(fuente.escrituras, isEmpty);
+    });
+  });
+
   group('registro escrito por la persona', () {
     test('se guarda como manual y gana sobre el estimado', () async {
       final h = await SleepHarness.montar(reloj: DateTime(2026, 12, 3, 9));

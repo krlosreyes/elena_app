@@ -28,6 +28,7 @@
 
 import 'package:elena_app/src/core/services/app_logger.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_night_priority.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_stages.dart';
 import 'package:elena_app/src/features/health_sync/application/samsung_health_service.dart'
@@ -295,7 +296,10 @@ class HealthImportService {
       // la noche (Apple Health > manual > estimado) la decide la lectura
       // (`suenoDeLaNoche`), no la escritura. El documento `sleep_<día>` ya
       // existente no se toca; los `hk_sleep_*` son idempotentes por id.
-      final id = _sleepIdFor(s);
+      // SPEC-331 (P1): tiempo "En cama" (solo noches sin sueño dormido) con
+      // su propio id; la lectura lo pone por debajo de Apple Health.
+      final id =
+          s.sleepStage == kSleepStageInBed ? _inBedIdFor(s) : _sleepIdFor(s);
       final assumedLastMeal = lastMealBefore(s.start, fastStarts) ??
           s.start.subtract(const Duration(hours: 3));
 
@@ -691,6 +695,14 @@ class HealthImportService {
       return 'hk_sleep_${s.uuid}';
     }
     return 'hk_sleep_${s.start.toIso8601String()}';
+  }
+
+  /// SPEC-331 (P1): id determinístico de una sesión "En cama".
+  String _inBedIdFor(HealthSample s) {
+    if (s.uuid != null && s.uuid!.isNotEmpty) {
+      return '$kPrefijoIdEnCama${s.uuid}';
+    }
+    return '$kPrefijoIdEnCama${s.start.toIso8601String()}';
   }
 
   static String _dateKey(DateTime dt) =>

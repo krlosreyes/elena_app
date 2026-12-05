@@ -6,6 +6,11 @@
 
 import 'health_metric.dart';
 
+/// SPEC-331 (P1): valor de `HealthSample.sleepStage` para una muestra de "En
+/// cama" (tiempo en cama de Apple Health). Nunca se mezcla con las etapas de
+/// sueño dormido: se lee, se consolida y se importa aparte.
+const String kSleepStageInBed = 'inbed';
+
 /// Una muestra individual leída del proveedor nativo de salud.
 ///
 /// Todos los campos son neutrales respecto a iOS/Android. Por ejemplo,

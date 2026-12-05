@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:elena_app/src/core/services/day_boundary_resolver.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_night_priority.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_repository.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
 import 'package:elena_app/src/features/health_sync/application/samsung_health_service.dart'
@@ -115,6 +116,7 @@ HealthSample _sleepSample({
   required DateTime fellAsleep,
   required DateTime wokeUp,
   String? uuid,
+  String? stage,
 }) =>
     HealthSample(
       metric: HealthMetric.sleepSession,
@@ -123,6 +125,7 @@ HealthSample _sleepSample({
       end: wokeUp,
       sourceName: 'iPhone',
       uuid: uuid,
+      sleepStage: stage,
     );
 
 HealthSample _stepsSample({
@@ -415,6 +418,52 @@ void main() {
       // El fake apila cada `save`; el id es el mismo: en Firestore es un
       // `set` idempotente sobre un solo documento.
       expect(sleepRepo.saved.map((l) => l.id).toSet(), {'hk_sleep_reloj'});
+    });
+
+    test(
+        'SPEC-331 (P1): una sesión "En cama" se guarda con id hk_inbed_ y sin etapas',
+        () async {
+      final summary = await service.importResult(
+        userId,
+        _resultWith({
+          HealthMetric.sleepSession: [
+            _sleepSample(
+              fellAsleep: DateTime(2026, 5, 26, 22, 40),
+              wokeUp: DateTime(2026, 5, 27, 6, 30),
+              uuid: 'cama-1',
+              stage: kSleepStageInBed,
+            ),
+          ],
+        }),
+      );
+      expect(summary.sleepSessionsImported, 1);
+      final log = sleepRepo.saved.single;
+      expect(log.id, 'hk_inbed_cama-1');
+      expect(log.source, SleepSource.device);
+      expect(log.stages, isNull);
+      expect(fuenteDeSueno(log), FuenteSueno.enCama);
+    });
+
+    test(
+        'SPEC-331 (P1): "En cama" sin uuid usa el inicio como id (idempotente)',
+        () async {
+      final muestra = _sleepSample(
+        fellAsleep: DateTime(2026, 5, 26, 22, 40),
+        wokeUp: DateTime(2026, 5, 27, 6, 30),
+        stage: kSleepStageInBed,
+      );
+      await service.importResult(
+          userId,
+          _resultWith({
+            HealthMetric.sleepSession: [muestra]
+          }));
+      await service.importResult(
+          userId,
+          _resultWith({
+            HealthMetric.sleepSession: [muestra]
+          }));
+      expect(sleepRepo.saved.map((l) => l.id).toSet().length, 1);
+      expect(sleepRepo.saved.first.id, startsWith(kPrefijoIdEnCama));
     });
 
     test(
