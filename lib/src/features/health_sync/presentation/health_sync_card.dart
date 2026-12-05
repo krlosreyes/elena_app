@@ -508,7 +508,7 @@ class _HealthSyncCardState extends ConsumerState<HealthSyncCard>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Ya sincronizaste hace un momento — esperá unos segundos.',
+            'Ya sincronizaste hace un momento. Espera unos segundos.',
           ),
         ),
       );

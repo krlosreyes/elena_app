@@ -75,6 +75,8 @@ const _voseo = <String, String>{
   'adelantá': 'adelanta',
   'Atrasá': 'Atrasa',
   'Repetí': 'Repite',
+  'Esperá': 'Espera',
+  'esperá': 'espera',
   'Enfocate': 'Enfócate',
   'Preparate': 'Prepárate',
   // Imperativos con pronombre enclítico
