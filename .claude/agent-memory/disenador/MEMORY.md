@@ -1,0 +1,1 @@
+- [Límites de espacio del widget](widget-limites-de-espacio.md) — qué cabe en cada tamaño (55+), colores del modo claro, script de maquetas
