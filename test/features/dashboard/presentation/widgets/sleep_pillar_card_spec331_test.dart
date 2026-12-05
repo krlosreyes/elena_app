@@ -79,6 +79,7 @@ Future<void> _montar(
           .overrideWith((ref) => Stream.value(usuarioDeSueno())),
       // La hoja de registro monta el SleepNotifier real, que escucha el pulso.
       metabolicPulseProvider.overrideWith((ref) => const Stream.empty()),
+      ...overridesAyunoQuieto(),
       sleepRepositoryProvider.overrideWithValue(
           SleepRepositoryImpl(source: FakeSleepDataSource())),
     ],

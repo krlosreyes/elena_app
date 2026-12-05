@@ -149,6 +149,14 @@ class SleepConReloj extends SleepNotifier {
   DateTime reloj() => ahora;
 }
 
+/// Ayuno sin Firestore, para pruebas que montan el `SleepNotifier` real (lee
+/// la última comida del ayuno al calcular el estimado).
+List<Override> overridesAyunoQuieto() => [
+      lastFastingIntervalProvider.overrideWith((ref) => Stream<Never>.empty()),
+      lastCompletedFastingProvider.overrideWith((ref) => Stream<Never>.empty()),
+      fastingProvider.overrideWith((ref) => _AyunoQuieto(ref)),
+    ];
+
 UserModel usuarioDeSueno({
   String id = 'u1',
   int dormirH = 22,
@@ -206,10 +214,8 @@ class SleepHarness {
         yield u;
         yield* usuario.stream;
       }),
-      lastFastingIntervalProvider.overrideWith((ref) => Stream<Never>.empty()),
-      lastCompletedFastingProvider.overrideWith((ref) => Stream<Never>.empty()),
+      ...overridesAyunoQuieto(),
       metabolicPulseProvider.overrideWith((ref) => pulso.stream),
-      fastingProvider.overrideWith((ref) => _AyunoQuieto(ref)),
       sleepRepositoryProvider
           .overrideWithValue(SleepRepositoryImpl(source: src)),
       appStateRepositoryProvider.overrideWithValue(app),
