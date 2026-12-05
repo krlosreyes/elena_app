@@ -1,3 +1,7 @@
+// SPEC-329 (B11): `clock_goal.dart` también importa este archivo (usa
+// `FastingPhase`); Dart admite el ciclo y evita duplicar la regla del tope.
+import 'clock_goal.dart' show clockGoalHours;
+
 /// Fases biológicas extendidas según el mapa cronológico del ayuno real.
 ///
 /// SPEC-221 (2026-06-17): este es el enum CANÓNICO de fases de ayuno.
@@ -207,6 +211,13 @@ class FastingState {
   /// campo sin crashear con `Null is not a subtype of double`.
   final double? closedProgressToday;
 
+  /// SPEC-329 (B11): tope del cribado, en horas (`clockScreeningCapHours`),
+  /// o `null` si no hay tope en horas (sin usuario cargado, ayuno bloqueado u
+  /// OMAD). Lo pone el `FastingNotifier` al cargar o cambiar el usuario. Con
+  /// él, [targetHours] es la meta efectiva y todo lo que mide contra la meta
+  /// (progreso, completado, racha, puntaje, botón, avisos) coincide.
+  final int? screeningCapHours;
+
   FastingState({
     this.startTime,
     this.duration = Duration.zero,
@@ -222,17 +233,29 @@ class FastingState {
     this.completedToday,
     this.activationSource = FastingActivationSource.none,
     this.closedProgressToday,
+    this.screeningCapHours,
   });
 
   factory FastingState.initial() => FastingState();
 
   /// --- LÓGICA DE PROGRESO Y TARGET ---
 
-  int get targetHours {
+  /// Horas del protocolo GUARDADO (22 para "22:2"), sin tope. Es lo que dice
+  /// la etiqueta del protocolo; la meta con la que se mide el ayuno es
+  /// [targetHours].
+  int get protocolHours {
     final cleanProtocol =
         fastingProtocol.contains(':') ? fastingProtocol.split(':').first : "16";
     return int.tryParse(cleanProtocol) ?? 16;
   }
+
+  /// SPEC-329 (B11): meta EFECTIVA, en horas: la menor entre el protocolo
+  /// guardado ([protocolHours]) y el tope del cribado ([screeningCapHours]).
+  /// Quien tiene guardado 22:2 y un tope de 16 (diabetes medicada) cumple su
+  /// ayuno a las 16 h, no a las 22 h. Una sola fuente para el progreso, lo
+  /// completado, la racha, el puntaje y todos los avisos.
+  int get targetHours =>
+      clockGoalHours(protocolHours: protocolHours, capHours: screeningCapHours);
 
   /// SPEC-290: cuándo abre la ventana de alimentación = fin del ayuno activo
   /// (inicio + horas objetivo). Null si no hay ayuno activo o sin startTime.
@@ -349,6 +372,11 @@ class FastingState {
     bool? completedToday,
     FastingActivationSource? activationSource,
     double? closedProgressToday,
+    int? screeningCapHours,
+    // SPEC-329 (B11): igual que `clearStartTime`, `screeningCapHours: null`
+    // no borra el tope (`??`): para quitarlo (usuario sin tope, OMAD o
+    // bloqueado) hay que pasar `clearScreeningCap: true`.
+    bool clearScreeningCap = false,
     // SPEC-308: `startTime: null` no borraba nada (`?? this.startTime`).
     // Para borrar la hora de inicio hay que pasar `clearStartTime: true`.
     bool clearStartTime = false,
@@ -370,6 +398,9 @@ class FastingState {
       completedToday: completedToday ?? this.completedToday,
       activationSource: activationSource ?? this.activationSource,
       closedProgressToday: closedProgressToday ?? this.closedProgressToday,
+      screeningCapHours: clearScreeningCap
+          ? null
+          : (screeningCapHours ?? this.screeningCapHours),
     );
   }
 }
