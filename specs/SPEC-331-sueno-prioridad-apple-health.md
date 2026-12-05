@@ -214,11 +214,11 @@ Las horas son locales del teléfono. "Perfil 22:00 a 6:00" = `profile.sleepTime`
 - No cambian: `firestore.rules`, `wake_up_quality_overlay.dart`, `sleep_quality_classifier.dart`, el sitio.
 
 **Excepciones de alcance registradas** (tocadas aunque la lista de arriba no las nombraba; cada una por una razón de esta SPEC):
-1. `lib/src/features/analysis/application/daily_summary_provider.dart`: lee `countedLog` para que el resumen del día no cuente un estimado sin confirmar (CA-10).
-2. `lib/src/features/coaching/application/interactive_prompt_provider.dart`: igual, el aviso interactivo lee `countedLog` (CA-10).
+1. `lib/src/features/analysis/application/daily_summary_provider.dart`: lee `countedLog` para que el puntaje del día no sume un estimado sin confirmar (CA-10).
+2. `lib/src/features/coaching/application/interactive_prompt_provider.dart`: `sleepLogged` lee `countedLog`, porque el estimado sin confirmar no es un registro de la persona (CA-10).
 3. `lib/src/features/dashboard/presentation/widgets/dashboard_pillars_row.dart`: el anillo de Sueño no se marca cumplido con el estimado sin confirmar (CA-10). En la ronda de correcciones el anillo salió a `sleep_pillar_ring.dart` (costura de prueba, sin cambio de comportamiento).
-4. `lib/src/features/health_sync/domain/health_sample.dart`: la muestra de "En cama" necesita distinguirse de la de sueño dormido (P1).
-5. `lib/src/features/metabolic_cycle/domain/sleep_detection.dart`: función pura de apoyo para el cierre del día con estimado confirmado o sin confirmar (CA-11).
+4. `lib/src/features/health_sync/domain/health_sample.dart`: constante `kSleepStageInBed` para distinguir la muestra de "En cama" de las de sueño dormido (P1).
+5. `lib/src/features/metabolic_cycle/domain/sleep_detection.dart` (archivo nuevo): `sleepDetectedAfterLastMeal` extraída del evaluador sin cambiar su comportamiento, para probar CA-11 sin Riverpod.
 
 **Archivos nuevos de la ronda de correcciones** (5-dic-2026):
 - `lib/src/features/dashboard/presentation/widgets/sleep_pillar_ring.dart` (anillo de Sueño extraído).
