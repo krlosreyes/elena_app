@@ -463,9 +463,13 @@ class StreakNotifier extends StateNotifier<StreakState> {
     // SPEC-65: magnitudes continuas. Calculadas una sola vez aquí — NO
     // duplicamos la lógica de los `evaluateX` (esos siguen siendo el
     // umbral binario). Las magnitudes son el "cuánto", no el "si o no".
-    final double fastingMagnitude = _fastingTargetHours(currentProtocol) > 0
-        ? fastingHours / _fastingTargetHours(currentProtocol)
-        : 0.0;
+    // SPEC-329 (B11): la meta es la menor entre el protocolo guardado y el
+    // tope del cribado (`FastingState.screeningCapHours`, una sola fuente).
+    final int? capHours = fasting.screeningCapHours;
+    final double fastingTarget =
+        StreakEngine.fastingTargetHours(currentProtocol, capHours: capHours);
+    final double fastingMagnitude =
+        fastingTarget > 0 ? fastingHours / fastingTarget : 0.0;
 
     // SPEC-257 §3.1: día de descanso programado (solo protocolos Novato,
     // 12:12/14:10). En estos días NO se penaliza el pilar Ayuno — se deja
@@ -511,6 +515,7 @@ class StreakNotifier extends StateNotifier<StreakState> {
     final rawFasting = StreakEngine.evaluateFasting(
       fastingHours: fastingHours,
       fastingProtocol: currentProtocol,
+      capHours: capHours,
     );
     final rawSleep = StreakEngine.evaluateSleep(sleepHours: sleepHours);
     final rawHydration = StreakEngine.evaluateHydration(
@@ -973,20 +978,6 @@ class StreakNotifier extends StateNotifier<StreakState> {
   }
 
   // ── Helpers privados (SPEC-65) ──────────────────────────────────────────────
-
-  /// Horas objetivo del protocolo. Espejo de la lógica de
-  /// `StreakEngine.evaluateFasting` pero retorna el valor crudo (no el
-  /// 80% del umbral), para que `fastingMagnitude` sea verdaderamente
-  /// proporcional al protocolo.
-  ///
-  /// - 'Ninguno' → 10h (umbral natural de ayuno nocturno).
-  /// - 'HH:MM' (e.g. '16:8') → primer número (16).
-  /// - Cualquier otra cosa → 16 como default seguro.
-  static double _fastingTargetHours(String protocol) {
-    if (protocol == 'Ninguno') return 10.0;
-    final parts = protocol.split(':');
-    return double.tryParse(parts.first) ?? 16.0;
-  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

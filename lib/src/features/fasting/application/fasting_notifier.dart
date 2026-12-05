@@ -23,6 +23,9 @@ import 'package:elena_app/src/core/services/notification_router.dart';
 import 'package:elena_app/src/core/services/notification_service.dart';
 import 'package:elena_app/src/core/services/notification_scheduler.dart';
 import '../domain/fasting_status.dart';
+import '../domain/pre_sleep_window.dart';
+import 'package:elena_app/src/features/streak/domain/fasting_eligibility.dart';
+import '../domain/clock_goal.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 
 // SPEC-50.4: stream del último intervalo desde FastingIntervalRepository
@@ -69,8 +72,10 @@ class FastingNotifier extends StateNotifier<FastingState> {
       authStateProvider.select((a) => a.value?.uid),
       (previous, next) {
         if (previous == next) return;
-        state = FastingState.initial()
-            .copyWith(fastingProtocol: state.fastingProtocol);
+        state = FastingState.initial().copyWith(
+          fastingProtocol: state.fastingProtocol,
+          screeningCapHours: state.screeningCapHours,
+        );
         _fastingEndConfirmedToday = false;
       },
     );
@@ -81,9 +86,21 @@ class FastingNotifier extends StateNotifier<FastingState> {
     // functions/scripts/verify_fasting_history_migration.js.
     _ref.listen(currentUserStreamProvider, (previous, next) {
       final user = next.value;
-      if (user != null && state.fastingProtocol != user.fastingProtocol) {
-        state = state.copyWith(fastingProtocol: user.fastingProtocol);
-      }
+      if (user == null) return;
+      // SPEC-329 (B11): la meta efectiva es la menor entre el protocolo
+      // guardado y el tope del cribado; el tope sale del usuario cargado.
+      final cap = clockScreeningCapHours(user);
+      final changed = state.fastingProtocol != user.fastingProtocol ||
+          state.screeningCapHours != cap;
+      if (!changed) return;
+      state = state.copyWith(
+        fastingProtocol: user.fastingProtocol,
+        screeningCapHours: cap,
+        clearScreeningCap: cap == null,
+      );
+      // Si el ayuno cerrado de hoy se leyó antes de conocer el tope, se
+      // vuelve a medir contra la meta efectiva.
+      _restoreClosedToday(_ref.read(lastCompletedFastingProvider).value);
     }, fireImmediately: true);
 
     _ref.listen(lastFastingIntervalProvider, (previous, next) {
@@ -164,31 +181,38 @@ class FastingNotifier extends StateNotifier<FastingState> {
     // `completedToday=true`. Sin esto, reiniciar la app después de
     // cerrar un ayuno hace que el satélite vuelva a 0%.
     _ref.listen(lastCompletedFastingProvider, (previous, next) {
-      final interval = next.value;
-      if (interval == null || interval.endTime == null) return;
-      final endTime = interval.endTime!;
-      final now = DateTime.now();
-      final isToday = endTime.year == now.year &&
-          endTime.month == now.month &&
-          endTime.day == now.day;
-      if (!isToday) return;
-      final durationSec = endTime.difference(interval.startTime).inSeconds;
-      final reachedTarget = durationSec >= state.targetHours * 3600;
-      if (reachedTarget && state.completedToday != true) {
-        state = state.copyWith(completedToday: true);
-      }
-      // Fix anillo (2026-06-09): restaurar el % logrado de un ayuno
-      // cerrado HOY (incl. cierre temprano) para que el anillo no
-      // vuelva a 0 al reabrir la app. Solo aplica si no hay ayuno
-      // activo en curso (no pisar el progreso en vivo).
-      if (!state.isActive && state.targetHours > 0) {
-        final achieved =
-            (durationSec / (state.targetHours * 3600)).clamp(0.0, 1.0);
-        if (state.closedProgressToday != achieved) {
-          state = state.copyWith(closedProgressToday: achieved);
-        }
-      }
+      _restoreClosedToday(next.value);
     }, fireImmediately: true);
+  }
+
+  /// Restaura `completedToday` y `closedProgressToday` desde el último ayuno
+  /// cerrado, medido contra la meta efectiva ([FastingState.targetHours]).
+  /// Se llama al llegar el ayuno cerrado y al cambiar el tope del usuario
+  /// (SPEC-329, B11: el usuario puede cargar después que el historial).
+  void _restoreClosedToday(FastingInterval? interval) {
+    if (interval == null || interval.endTime == null) return;
+    final endTime = interval.endTime!;
+    final now = DateTime.now();
+    final isToday = endTime.year == now.year &&
+        endTime.month == now.month &&
+        endTime.day == now.day;
+    if (!isToday) return;
+    final durationSec = endTime.difference(interval.startTime).inSeconds;
+    final reachedTarget = durationSec >= state.targetHours * 3600;
+    if (reachedTarget && state.completedToday != true) {
+      state = state.copyWith(completedToday: true);
+    }
+    // Fix anillo (2026-06-09): restaurar el % logrado de un ayuno
+    // cerrado HOY (incl. cierre temprano) para que el anillo no
+    // vuelva a 0 al reabrir la app. Solo aplica si no hay ayuno
+    // activo en curso (no pisar el progreso en vivo).
+    if (!state.isActive && state.targetHours > 0) {
+      final achieved =
+          (durationSec / (state.targetHours * 3600)).clamp(0.0, 1.0);
+      if (state.closedProgressToday != achieved) {
+        state = state.copyWith(closedProgressToday: achieved);
+      }
+    }
   }
 
   /// INICIO MANUAL (Viaje en el tiempo para pruebas)
@@ -652,9 +676,13 @@ class FastingNotifier extends StateNotifier<FastingState> {
     );
   }
 
+  /// Hora actual. Las pruebas la sobrescriben para fijar el reloj (SPEC-329,
+  /// B5: la ventana de la alerta de dormir se prueba en sus bordes).
+  DateTime reloj() => DateTime.now();
+
   void _tick() {
     if (!mounted) return;
-    final now = DateTime.now();
+    final now = reloj();
     final user = _ref.read(currentUserStreamProvider).value;
 
     // 1. Alerta Pre-Sueño
@@ -664,14 +692,23 @@ class FastingNotifier extends StateNotifier<FastingState> {
     // 3h previas a la hora que el usuario eligió como hora de dormir.
     // NO define el día metabólico (eso lo hace el ciclo).
     // Ver METABOLIC_DAY_CONSTITUTION.md §9 — Test ácido.
+    //
+    // SPEC-329 (B4): no se muestra a quien el cribado le bloquea el ayuno
+    // (embarazo, trastorno alimentario, bajo peso, menor de edad): decirle
+    // "buen momento para cerrar tu ventana de comida" sería empujarla hacia
+    // un ayuno que la app no le permite. Misma fuente de verdad que el botón
+    // de iniciar: `FastingEligibility.assess(user).blocked`.
+    // SPEC-329 (B5): la ventana se mide con la duración completa (0 < faltan
+    // < 3 h); `inHours` truncaba y dejaba la alerta viva hasta 59 min
+    // después de la hora de dormir.
     bool shouldShowPreSleepWarning = false;
-    if (user != null && !state.isActive) {
+    if (user != null &&
+        !state.isActive &&
+        !FastingEligibility.assess(user).blocked) {
       final sleepToday = DateTime(now.year, now.month, now.day,
           user.profile.sleepTime.hour, user.profile.sleepTime.minute);
-      final diffToSleep = sleepToday.difference(now);
-      if (diffToSleep.inHours >= 0 && diffToSleep.inHours < 3) {
-        shouldShowPreSleepWarning = true;
-      }
+      shouldShowPreSleepWarning =
+          isInPreSleepWindow(now: now, sleepAt: sleepToday);
     }
 
     // 2. Control de Overlays Proactivos

@@ -368,27 +368,23 @@ class IntroInsightStep extends StatelessWidget {
 
   /// Pie de la pantalla.
   ///
-  /// La segunda frase dice explícitamente dónde empieza la autofagia y
-  /// que este protocolo no llega. Es información que la versión anterior
-  /// no solo omitía: la contradecía, anunciando autofagia a las 16 h. Un
-  /// usuario que lee esto y luego ve "24 h autofagia" en la leyenda del
-  /// reloj encuentra el mismo número — que es justo lo que la app promete
-  /// en su primera pantalla.
+  /// SPEC-329: ya no da una hora para la autofagia. En personas todavía no
+  /// se sabe cuántas horas de ayuno hacen falta; la frase se dice solo en los
+  /// protocolos de menos de 24 h, que no la buscan.
   static String _footerFor(String protocol) {
     final horas = _horasDe(protocol);
-    final autofagia = FastingPhase.autophagy.startsAt.inHours;
 
-    final notaAutofagia = horas < autofagia
-        ? 'En personas no hay una hora exacta para la autofagia; los '
-            'estudios hablan de ayunos de $autofagia h o más. Tu protocolo no '
-            'busca eso, y no hace falta para lo que quieres lograr. '
+    final notaAutofagia = horas < FastingPhase.autophagy.startsAt.inHours
+        ? 'En personas todavía no se sabe cuántas horas de ayuno hacen falta '
+            'para la autofagia. Tu protocolo no la busca, y no hace falta '
+            'para lo que quieres lograr. '
         : '';
 
     switch (protocol) {
       case '14:10':
         return 'Estos eventos son automáticos. $notaAutofagia'
             '14/10 es el protocolo ideal para construir el hábito. '
-            'Elena te avisa en cada hito.';
+            'Elena puede avisarte cuando llegues a tu meta.';
       case '18:6':
         return 'Estos eventos son automáticos. $notaAutofagia'
             '18/6 requiere que tu sistema digestivo esté adaptado. '
@@ -397,7 +393,7 @@ class IntroInsightStep extends StatelessWidget {
       default:
         return 'Estos eventos son automáticos. $notaAutofagia'
             'Tu trabajo es darle el tiempo necesario. '
-            'Elena te avisa en cada hito.';
+            'Elena puede avisarte cuando llegues a tu meta.';
     }
   }
 
@@ -405,88 +401,46 @@ class IntroInsightStep extends StatelessWidget {
   static int _horasDe(String protocol) =>
       int.tryParse(protocol.split(RegExp(r'[:/]')).first) ?? 16;
 
-  /// Línea de tiempo del ayuno, DERIVADA de `FastingPhase`.
+  /// Línea de tiempo del ayuno: cuatro filas fijas (SPEC-329).
   ///
-  /// POR QUÉ SE REESCRIBIÓ (recorrido en Simulador, 27-jul-2026)
-  /// -----------------------------------------------------------
-  /// Antes eran tres tablas de umbrales escritos a mano, una por
-  /// protocolo, y no coincidían ni con el motor ni entre sí:
+  /// Antes se derivaba de `FastingPhase` y ponía un efecto a una hora fija
+  /// ("Hora 12 · Inicio de cetogénesis", "Hora 18 · Quema de grasa"). En
+  /// personas no hay una hora exacta, igual para todos: con las horas el
+  /// cuerpo va usando más grasa como energía (Anton, 2018). Por eso la fila
+  /// del medio es un tramo ("Con las horas"), no un instante.
   ///
-  ///     evento           14:10   16:8   18:6   enum canónico
-  ///     insulina baja      h6      h8    h10   h0
-  ///     quema de grasa    h12     h12    h10   h18
-  ///     autofagia          —      h16    h16   h24
-  ///
-  /// La biología no sabe qué protocolo eligió el usuario. Que el umbral
-  /// se moviera con la elección delata que los números se ajustaron para
-  /// que cada protocolo "llegara" a un hito: diseño motivacional, no
-  /// fisiología. Y encima iba firmado — Ohsumi bajo "autofagia a las
-  /// 16 h" (su Nobel fue por el mecanismo en levaduras, no por un umbral
-  /// humano) y Cahill citado tres veces para el mismo fenómeno en tres
-  /// horas distintas. Todo ello en el flujo que abre diciendo "No te
-  /// pedimos fe — te damos las fuentes".
-  ///
-  /// Ahora las filas salen de `FastingPhase.startsAt`, así que mover un
-  /// umbral se propaga solo. La consecuencia incómoda —y correcta— es
-  /// que ningún protocolo de la app llega a la autofagia: empieza a las
-  /// 24 h y el más largo es de 18. El pie de pantalla lo dice en vez de
-  /// esconderlo. Prometer autofagia diaria a un usuario de 16:8 era una
-  /// promesa que el Dashboard le iba a desmentir cada día.
-  ///
-  /// Lo vigila `check_in_copy_coherence_test.dart`.
+  /// Lo vigilan `check_in_copy_coherence_test.dart` y
+  /// `spec329_fases_sin_horas_test.dart`.
   static List<_TimelineData> _timelineFor(String protocol) {
     final horas = _horasDe(protocol);
-    final meta = Duration(hours: horas);
 
-    final filas = <_TimelineData>[
+    return [
       const _TimelineData(
         hour: 'Hora 0',
         icon: '🔒',
         text: 'Cierras la ventana. Tu cuerpo usa la energía de lo que comiste.',
       ),
       // `postAbsorption` arranca en 0 y dura hasta las 12 h: es un tramo,
-      // no un instante. Ponerle una hora concreta fue justo el origen del
-      // problema (h6/h8/h10 según el protocolo), así que se nombra como
-      // lo que es.
+      // no un instante.
       const _TimelineData(
         hour: 'Primeras horas',
         icon: '🔥',
         text: 'La insulina baja y tu cuerpo empieza a tirar de reservas.',
         citation: '· Cahill, 1966 — J Clin Invest',
       ),
+      const _TimelineData(
+        hour: 'Con las horas',
+        icon: '⚡',
+        text: 'Tu cuerpo va usando más grasa como energía, poco a poco. '
+            'No pasa a la misma hora en todas las personas.',
+        citation: '· Anton, 2018 — Obesity',
+      ),
+      _TimelineData(
+        hour: 'Hora $horas',
+        icon: '✓',
+        text: 'Meta alcanzada.',
+      ),
     ];
-
-    for (final fase in FastingPhase.values) {
-      if (fase == FastingPhase.none || fase == FastingPhase.postAbsorption) {
-        continue;
-      }
-      // No se alcanza dentro del protocolo: no se anuncia.
-      if (fase.startsAt >= meta) break;
-      filas.add(_TimelineData(
-        hour: 'Hora ${fase.startsAt.inHours}',
-        icon: fase == FastingPhase.transition ? '⚡' : '💪',
-        text: '${fase.milestoneName}. ${fase.description}',
-      ));
-    }
-
-    // Si la meta coincide con el umbral de una fase, se nombran juntas.
-    FastingPhase? faseEnMeta;
-    for (final fase in FastingPhase.values) {
-      if (fase != FastingPhase.none && fase.startsAt == meta) {
-        faseEnMeta = fase;
-        break;
-      }
-    }
-    filas.add(_TimelineData(
-      hour: 'Hora $horas',
-      icon: '✓',
-      text: faseEnMeta == null
-          ? 'Meta alcanzada.'
-          : 'Meta alcanzada. Entras en '
-              '${faseEnMeta.milestoneName.toLowerCase()}.',
-    ));
-
-    return filas;
   }
 }
 

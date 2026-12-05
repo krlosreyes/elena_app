@@ -229,6 +229,22 @@ abstract final class ScientificSources {
     matchTerms: ['mattson'],
   );
 
+  static const anton2018 = ScientificSource(
+    id: 'anton_2018',
+    shortLabel: 'Anton et al., 2018',
+    authors: 'Anton SD, Moehl K, Donahoo WT, Marosi K, Lee SA, Mainous AG 3rd, '
+        'Leeuwenburgh C, Mattson MP',
+    year: 2018,
+    title: 'Flipping the Metabolic Switch: Understanding and Applying the '
+        'Health Benefits of Fasting',
+    venue: 'Obesity (Silver Spring)',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/29086496/',
+    category: SourceCategory.fasting,
+    supports: 'El cuerpo va usando más grasa como energía con las horas de '
+        'ayuno, sin una hora exacta igual para todos.',
+    matchTerms: ['anton 2018'],
+  );
+
   static const sutton2018 = ScientificSource(
     id: 'sutton_2018',
     shortLabel: 'Sutton et al., 2018',
@@ -698,6 +714,7 @@ abstract final class ScientificSources {
     gallagher2000,
     deCabo2019,
     mattson2017,
+    anton2018,
     sutton2018,
     cahill1966,
     ohsumi2016,

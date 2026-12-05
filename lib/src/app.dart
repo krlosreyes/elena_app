@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:elena_app/src/core/config/modo_emulador.dart';
+import 'package:elena_app/src/core/widgets/franja_modo_prueba.dart';
 import 'package:elena_app/src/core/accessibility/min_size_text_scaler.dart';
 import 'package:elena_app/src/router/app_router.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
@@ -307,7 +309,12 @@ class _ElenaAppState extends ConsumerState<ElenaApp>
               ),
               child: Stack(
                 children: [
-                  child ?? const SizedBox.shrink(),
+                  // SPEC-330: franja del modo de prueba (inexistente sin él).
+                  // Constante falsa en Release: la franja no llega al .ipa.
+                  kModoEmuladorPosible
+                      ? ConFranjaModoPrueba(
+                          child: child ?? const SizedBox.shrink())
+                      : child ?? const SizedBox.shrink(),
                   const AppTourOverlay(),
                 ],
               ),

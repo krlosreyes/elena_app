@@ -384,9 +384,10 @@ class NotificationScheduler {
       // SPEC-241: hitos accionables — "¿Cómo te sientes? Bien 😊 / Mal 😔"
       await NotificationService.scheduleAt(
         id: NotificationIds.fasting12h,
-        title: '⚡ 12 horas',
-        body: 'Tu cuerpo ya cambió de marcha, y tú llegaste hasta aquí. '
-            '¿Cómo te sientes?',
+        title: '⏳ 12 horas de ayuno',
+        body: 'Llegaste a 12 horas. Con las horas, tu cuerpo va usando más '
+            'grasa como energía. ¿Cómo te sientes? Si sientes mareo o '
+            'temblor, termina el ayuno.',
         scheduledTime: m12h,
         repeatsDaily: false,
         actionableMilestone: true,
@@ -407,9 +408,10 @@ class NotificationScheduler {
 
       await NotificationService.scheduleAt(
         id: NotificationIds.fasting18h,
-        title: '🔥 18 horas de ayuno',
-        body: 'A esta altura tu cuerpo usa más grasa como energía. '
-            '¿Cómo te sientes?',
+        title: '⏳ 18 horas de ayuno',
+        body: 'Llegaste a 18 horas. A esta altura tu cuerpo usa más grasa '
+            'como energía. ¿Cómo te sientes? Si sientes mareo o temblor, '
+            'termina el ayuno.',
         scheduledTime: m18h,
         repeatsDaily: false,
         actionableMilestone: true,
@@ -418,9 +420,10 @@ class NotificationScheduler {
 
       await NotificationService.scheduleAt(
         id: NotificationIds.fasting24h,
-        title: '✨ 24 horas — Reparación profunda',
-        body: 'La limpieza llegó a su punto más alto. Trabajo profundo del '
-            'que pocas veces te das cuenta. ¿Cómo te sientes?',
+        title: '⏳ 24 horas de ayuno',
+        body: 'Llegaste a 24 horas. Es un ayuno largo: escucha a tu cuerpo. '
+            '¿Cómo te sientes? Si sientes mareo, temblor o palpitaciones, '
+            'termina el ayuno.',
         scheduledTime: m24h,
         repeatsDaily: false,
         actionableMilestone: true,
@@ -462,8 +465,9 @@ class NotificationScheduler {
         ),
         12: _CheckInMilestone(
           id: NotificationIds.checkIn12h,
-          title: 'Tu cuerpo cambió de marcha',
-          body: 'La cetosis temprana está en marcha. ¿Cómo vas?',
+          title: 'Llevas 12 horas',
+          body: 'Con las horas, tu cuerpo va usando más grasa como energía. '
+              '¿Cómo vas? Si sientes mareo o temblor, termina el ayuno.',
         ),
         // 27-jul-2026: decía "Limpieza profunda activa / Tu cuerpo inició
         // la autofagia". A las 16 h el usuario está en `transition`
@@ -476,8 +480,8 @@ class NotificationScheduler {
         16: _CheckInMilestone(
           id: NotificationIds.checkIn16h,
           title: 'Llevas 16 horas',
-          body: 'La cetosis se afianza y tu energía viene de tus reservas. '
-              '¿Cómo estás?',
+          body: 'A esta altura tu cuerpo usa más grasa como energía. '
+              '¿Cómo estás? Si sientes mareo o temblor, termina el ayuno.',
         ),
       };
 

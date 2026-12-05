@@ -6,6 +6,7 @@ import 'package:elena_app/src/core/services/notification_scheduler.dart';
 import 'package:elena_app/src/core/services/notification_service.dart';
 import 'package:elena_app/src/core/services/app_logger.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/glucose/application/glucose_providers.dart';
 import 'package:elena_app/src/features/goals/application/goal_notifier.dart';
 import 'package:elena_app/src/features/goals/application/pillar_goal_resolver.dart';
@@ -192,10 +193,21 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     await NotificationScheduler.scheduleMetabolicDayReminders(
       isFasting: fasting.isActive,
       anchor: fasting.startTime,
-      targetHours: fastingHoursForProtocol(user.fastingProtocol) ?? 0,
+      // SPEC-329 (B11): "Cumpliste tu ayuno de X h" usa la meta con tope.
+      // Sin protocolo ("Ninguno") sigue en 0: no programa nada.
+      targetHours: metabolicDayGoalHours(user),
       wakeHour: user.profile.wakeUpTime.hour,
       wakeMinute: user.profile.wakeUpTime.minute,
     );
+  }
+
+  /// Meta, en horas, de "Cumpliste tu ayuno de X h" y de los avisos del día
+  /// metabólico (SPEC-329, B11): la menor entre el protocolo guardado y el
+  /// tope del cribado. 0 sin protocolo ("Ninguno"): no se programa nada.
+  static int metabolicDayGoalHours(UserModel user) {
+    final protocolHours = fastingHoursForProtocol(user.fastingProtocol);
+    if (protocolHours == null) return 0;
+    return clockGoalHoursFor(protocolHours: protocolHours, user: user);
   }
 
   /// Fix notificaciones (2026-10-30): la pantalla de ajustes llama esto al

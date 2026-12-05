@@ -21,3 +21,20 @@
 - (3-dic-2026, SPEC-327) Si la prueba nueva no compila contra la base (símbolo inexistente), el rojo es débil: confirmarlo también con una mutación de comportamiento sobre el commit final.
 - (3-dic-2026) Al extraer un diálogo a un widget, verificar que los estilos se copien igual y que el cableado setModalState + setState no cambie; esa parte queda fuera de la prueba del widget.
 - (3-dic-2026) Un git archive de un commit viejo no trae los directorios de pruebas añadidos después: crearlos antes de superponer test/.
+- (3-dic-2026, SPEC-326) Para un redirect de go_router con efecto secundario o esquema propio, la prueba que vale es la del router real en todos los estados de sesión (todas_las_pantallas_test); la función pura sola no demuestra el destino.
+- (3-dic-2026, SPEC-326) Con defensas duplicadas (listener de auth + clear() explícito) la mutación sobrevive: decirlo y no dar por probado el cableado redundante.
+- (3-dic-2026, SPEC-326) Verificar la caracterización contra el árbol de su propio commit (git archive <hash>): que pase antes de la extracción y no se toque después es lo que la hace red de seguridad.
+- (3-dic-2026, SPEC-329) Un barrido de CA que incluye archivos fuera de alcance necesita excepciones exactas registradas en la SPEC, no solo en el test.
+- (3-dic-2026, SPEC-329) Pasar de una línea con elipsis a maxLines: null puede ir bien a escala 2,0 y desbordar a 3,1: probar el extremo con el tamaño real del reloj (ancho − 48 pt).
+- (3-dic-2026, SPEC-329) Al renombrar un enum que se serializa con .name (LiveActivityPhase), anotar el cambio de contrato aunque el lado nativo aún no exista.
+- (4-dic-2026, SPEC-329) Un SizedBox(size,size) tight en la raíz del test anula el SizedBox(width:) interno del widget: fijar el ancho real con ConstrainedBox. Los tests usan Ahem (más ancha): miden el peor caso y no sustituyen a TestFlight.
+- (4-dic-2026, SPEC-329) Si una ampliación cambia el significado de un CA ya aprobado, anotarlo junto al CA original además del registro final.
+- (4-dic-2026, SPEC-330) Al cambiar el texto de un aviso, revisar el widget que lo pinta (metabolic_alert_banner.dart a 9 pt): la regla 4 se incumple en el widget, no en el texto.
+- (4-dic-2026, SPEC-329 ampliación 2) Si una regla de coherencia entre pantallas ("Reloj y Hoy dicen lo mismo") cambia en una sola, la prueba debe cubrir la entrada nueva (el tope); barrer solo el caso sin tope no demuestra coherencia.
+- (4-dic-2026) Una prueba que solo lee el texto de un script protege el orden y la presencia de la llamada, no su comportamiento; decirlo así en el informe.
+- (5-dic-2026, SPEC-329 B10) Al cerrar una regla de coherencia entre pantallas, listar todos los consumidores del dato antes de declarar el alcance (faltó todays_progress_section.dart con el mismo getter).
+- (5-dic-2026) Al reemplazar hitos fijos por otros derivados de la meta, probar meta 0 o desconocida: un conjunto vacío cambia el comportamiento sin que nadie lo vea.
+- (5-dic-2026) Para demostrar rojo real: git archive <base> en el scratchpad + superponer solo la prueba nueva, y comprobar que compila.
+- (5-dic-2026, SPEC-329 B11) Un rojo por fallo de compilación no demuestra comportamiento: mutar el commit final, incluido el cableado de los notifiers, no solo el dominio puro.
+- (5-dic-2026) Cuando una regla pasa a una sola fuente en el estado, cada punto que lee ese campo (racha, evaluador del ciclo, reinicio por uid, análisis) necesita su propia prueba.
+- (5-dic-2026) Si el registro dice "N fallan sin el cambio", separar cuántos fallan por compilación y cuántos por comportamiento.

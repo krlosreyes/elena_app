@@ -219,30 +219,30 @@ void main() {
       }
     });
 
-    testWidgets('el pie dice dónde empieza la autofagia de verdad',
+    testWidgets('el pie no da una hora para la autofagia (SPEC-329)',
         (tester) async {
-      // La contrapartida honesta de no prometerla: decir el número. Que
-      // coincida con el de la leyenda del reloj es justo lo que la app
-      // promete en su primera pantalla ("te damos las fuentes").
-      final texto = await textoCompleto(tester, '16:8');
-      expect(
-        texto.contains('${FastingPhase.autophagy.startsAt.inHours} h'),
-        isTrue,
-        reason: 'El pie debería nombrar las 24 h de la autofagia',
-      );
-    });
-
-    testWidgets('el mismo evento cae a la misma hora en los tres protocolos',
-        (tester) async {
-      // El síntoma que delató que los números estaban ajustados a mano:
-      // "quema de grasa" aparecía a las 12 h en 14:10 y 16:8, pero a las
-      // 10 h en 18:6. La biología no sabe qué protocolo se eligió.
-      final cetogenesis = FastingPhase.transition.startsAt.inHours;
+      // En personas todavía no se sabe cuántas horas de ayuno hacen falta:
+      // el pie lo dice y no nombra "24 h".
       for (final protocolo in protocolos.keys) {
         final texto = await textoCompleto(tester, protocolo);
-        expect(texto, contains('Hora $cetogenesis'),
-            reason: '$protocolo debería situar la cetogénesis en la misma '
-                'hora que los demás');
+        expect(texto, isNot(contains('24 h')), reason: protocolo);
+        expect(
+          texto,
+          contains('En personas todavía no se sabe cuántas horas de ayuno '
+              'hacen falta para la autofagia.'),
+          reason: protocolo,
+        );
+      }
+    });
+
+    testWidgets('los tres protocolos tienen la misma fila "Con las horas"',
+        (tester) async {
+      // La biología no sabe qué protocolo se eligió: el mismo texto, sin
+      // hora de efecto, en los tres (SPEC-329).
+      for (final protocolo in protocolos.keys) {
+        final texto = await textoCompleto(tester, protocolo);
+        expect(texto, contains('Con las horas'), reason: protocolo);
+        expect(texto, isNot(contains('Hora 12')), reason: protocolo);
       }
     });
   });

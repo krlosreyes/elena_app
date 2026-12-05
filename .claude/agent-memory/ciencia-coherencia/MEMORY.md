@@ -22,3 +22,24 @@
 - (3-dic-2026) Las frases históricas en "Decisiones" (ideas de Carlos, notas viejas) también se revisan contra "no insinuar desbloqueo": quien implementa puede copiarlas.
 - (3-dic-2026, SPEC-327) Las "marcas del paso 0" se reconocen por texto, no por pantalla: tres textos son idénticos en "Diagnósticos"; un mensaje "lo que marcaste en X" y las reglas de borrado de cualquiera de las dos pantallas afectan a ambas.
 - (3-dic-2026) Una frase como "sigue limitando tu ayuno" se comprueba con efectoSobreElAyuno: renal y sarcopenia todavía no limitan nada (hasta SPEC-317).
+- (3-dic-2026, marketing) Las fuentes citadas de memoria fallan en el detalle (edad de riesgo NIDDK 35, no 45; DiPietro 2013 exagerado; Mitchell 2019 en ratones). Abrir siempre el resumen en PubMed o la página oficial antes de aprobar.
+- (3-dic-2026, marketing) Las afirmaciones de ASO sobre funciones se comprueban en el código (pesos del IMR en score_engine.dart, etiquetas en meal_quality_card.dart, reglas de assess()), no en LAUNCH_LISTINGS.md.
+- (3-dic-2026, marketing) La app aún no es fuente limpia de fases del ayuno (milestoneName/displayName con horas, aviso de 24 h): revisarlo en toda pieza que enlace a la app o muestre su pantalla de ayuno.
+- (3-dic-2026, SPEC-329) Antes de decidir sobre enlaces a la ficha, revisar todo el primer recorrido (onboarding, tour de app_tour_notifier.dart y Hoy), no solo los archivos con hora fija.
+- (3-dic-2026, SPEC-329) matchTerms solo con el apellido (['anton']) da por buena una cita de otro año del mismo autor: incluir el año cuando hay varios trabajos (Anton 2018 y 2019).
+- (3-dic-2026, SPEC-329) "Llegas a X horas" no promete efecto, pero tras cumplir la meta se lee como nuevo objetivo: revisarlo frente a los topes del cribado.
+- (4-dic-2026, SPEC-329 ampliación) Una regla de seguridad "a partir de la meta" no cubre lo que se anuncia antes: revisar el tramo entre el último corte y la meta, y que Reloj y Hoy usen el mismo filtro (stagesForTarget).
+- (4-dic-2026) Cuando un texto crece dentro de un widget existente, revisar el estilo del widget (banner a 9 pt), no solo el texto.
+- (4-dic-2026) Duration.inHours redondea hacia cero: una condición >= 0 acepta hasta 59 minutos negativos.
+- (4-dic-2026, guion L01) "Existe en PubMed" no es "respalda la frase": los Standards de la ADA tienen resumen genérico y texto cerrado; si no se puede copiar la frase exacta, la fuente no se cita.
+- (4-dic-2026) Comparar palabra por palabra cada cita de MedlinePlus/NIDDK con el texto aprobado: "nuca", "a menudo" y "durante años" se colaron por paráfrasis del artículo al guion.
+- (4-dic-2026) La calculadora del sitio usa una sola cintura para la fórmula de la Marina y para el índice de NICE, que miden en sitios distintos; cambiar la instrucción cambia el % de grasa y requiere SPEC en Web_Site.
+- (4-dic-2026, SPEC-329 ampliación 2) Una prueba "A coincide con B" debe darle a cada pantalla lo que recibe en producción (Hoy recibe state.targetHours sin tope), no la misma meta a las dos.
+- (4-dic-2026) El tope del cribado solo se aplica al protocolo en el onboarding; si una regla cambia después (SPEC-325) o cambia el IMC, queda guardado un protocolo más largo que el tope: revisar todo lo que lee targetHours (Hoy, celebraciones de circadian_clock, etiqueta del protocolo).
+- (4-dic-2026) La evidencia sobre cenar tarde (Gu 2020, voluntarios sanos) no se aplica tal cual al grupo con insulina o sulfonilureas.
+- (5-dic-2026, SPEC-329 B10) Aplicar un tope pantalla por pantalla deja escapes: buscar todo lo que lee targetHours y progressPercentage (diálogos, overlays, Live Activity, notificaciones, racha y puntaje), no solo lo que se dibuja.
+- (5-dic-2026) "Meta cumplida" junto a un botón que abre "NO contará como completado" contradice en el momento de decidir: revisar siempre el camino de la acción.
+- (5-dic-2026) Con tope, el fin de la ventana no cambia (meta + ventana = 24 h); cambia cuándo se abre.
+- (5-dic-2026, SPEC-329 B11) Revisar una meta con tope no termina en lo que lee targetHours: los hitos fijos de 16/18/24 h (notification_scheduler.dart:397-431) y el IMR (score_engine.dart, habits.fastingHours) premian horas reales y no ven el tope.
+- (5-dic-2026) FastingState (sin ":" cae a 16), fastingHoursForProtocol (OMAD 23, desconocido null) y StreakEngine (Ninguno 10) interpretan distinto el mismo protocolo: cruzar los tres con OMAD, Ninguno y datos corruptos.
+- (5-dic-2026) El sitio solo lee la existencia de streak_history y el IMR desde habits.fastingHours; racha y puntaje son solo de la app.

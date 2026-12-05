@@ -184,18 +184,17 @@ void main() {
       expect(find.textContaining('Cahill'), findsWidgets);
     });
 
-    testWidgets('protocolo 18:6 llega a quema de grasa, no a autofagia',
+    testWidgets('protocolo 18:6 llega a su meta sin prometer un efecto',
         (tester) async {
       _bigViewport(tester);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _wrap(const IntroInsightStep(isDark: true, protocol: '18:6')),
       );
-      // 18 h coincide con el umbral de `fatBurning`, así que la meta y la
-      // fase se anuncian juntas. Es el único protocolo que alcanza una
-      // fase más allá de la cetogénesis.
+      // SPEC-329: la meta se nombra sin efecto ni hora de efecto.
       expect(find.textContaining('Hora 18'), findsWidgets);
-      expect(find.textContaining('quema de grasa'), findsWidgets);
+      expect(find.text('Meta alcanzada.'), findsOneWidget);
+      expect(find.textContaining('quema de grasa'), findsNothing);
       expect(find.textContaining('Ohsumi'), findsNothing);
     });
 

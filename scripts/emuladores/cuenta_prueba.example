@@ -1,0 +1,6 @@
+# Formato de scripts/emuladores/cuenta_prueba.local (ese archivo NO se versiona).
+# ./scripts/emuladores.sh lo crea la primera vez y genera la clave.
+CORREO_COMPLETA=completa@elena.test
+CORREO_NUEVA=nueva@elena.test
+CORREO_DIABETES=diabetes@elena.test
+CLAVE=<se genera al primer arranque>

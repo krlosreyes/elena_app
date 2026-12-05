@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/fasting/domain/eating_window_state.dart';
 import 'package:elena_app/src/features/fasting/domain/fasting_status.dart';
 import 'fasting_hero_display.dart';
@@ -115,8 +116,19 @@ class _CircadianClockState extends State<CircadianClock>
     if (newDur <= oldDur) return;
     final oldSecs = oldDur.inSeconds;
     final newSecs = newDur.inSeconds;
-    final target = widget.fastingState.targetHours;
-    final milestones = <int>{12, 18, 24, if (target > 0) target};
+    // SPEC-329 (B10): solo se celebran los hitos que caben en la meta con
+    // tope (la menor entre el protocolo y el cribado), y la meta misma. Si
+    // no, quien tiene tope de 14:10 vibraba a las 18 y 24 h, hitos que su
+    // Reloj ya no anuncia.
+    final goal = clockGoalHoursFor(
+      protocolHours: widget.fastingState.targetHours,
+      user: widget.user,
+    );
+    final milestones = <int>{
+      for (final h in const [12, 18, 24])
+        if (h <= goal) h,
+      if (goal > 0) goal,
+    };
 
     for (final h in milestones) {
       final threshold = h * 3600;
@@ -224,6 +236,8 @@ class _CircadianClockState extends State<CircadianClock>
               fastingState: fastingState,
               eatingWindow: eatingWindow,
               size: size,
+              // SPEC-329 (B2): la meta del Reloj no pasa del tope del cribado.
+              screeningCapHours: clockScreeningCapHours(user),
             ),
           ],
         );

@@ -32,7 +32,7 @@ class FastingBenefits {
 
       case FastingPhase.transition:
         return const [
-          'Tu cuerpo empieza a usar más grasa como energía',
+          'Tu cuerpo va usando más grasa como energía',
           'El cambio es gradual: glucosa y grasa se combinan',
           'La hormona de crecimiento tiende a subir en ayunas',
         ];
@@ -40,7 +40,7 @@ class FastingBenefits {
       case FastingPhase.fatBurning:
         return const [
           'Es probable que estés produciendo cuerpos cetónicos',
-          'La grasa es ya una fuente principal de energía',
+          'Es probable que la grasa ya sea una de tus principales fuentes de energía',
           'Ayunos así, repetidos, se asocian a mejor sensibilidad a la insulina',
         ];
 
@@ -62,20 +62,6 @@ class FastingBenefits {
 
   /// Etiqueta corta del estado metabólico actual (para mostrar al
   /// usuario en el diálogo). Equivale al "milestone" alcanzado.
-  static String milestoneLabel(FastingPhase phase) {
-    switch (phase) {
-      case FastingPhase.none:
-        return 'Ayuno iniciado';
-      case FastingPhase.postAbsorption:
-        return 'Post-absorción';
-      case FastingPhase.transition:
-        return 'Transición a grasa';
-      case FastingPhase.fatBurning:
-        return 'Más grasa como energía';
-      case FastingPhase.autophagy:
-        return 'Ayuno prolongado';
-      case FastingPhase.survival:
-        return 'Ayuno muy prolongado';
-    }
-  }
+  static String milestoneLabel(FastingPhase phase) =>
+      phase == FastingPhase.none ? 'Ayuno iniciado' : phase.currentStateName;
 }

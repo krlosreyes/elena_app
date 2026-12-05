@@ -16,10 +16,12 @@
 // aunque la fuente del sistema sea ligeramente más ancha.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import 'package:elena_app/src/core/theme/app_theme.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/fasting/domain/eating_window_state.dart';
 import 'package:elena_app/src/features/fasting/domain/fasting_status.dart';
 
@@ -30,11 +32,17 @@ class FastingHeroDisplay extends StatefulWidget {
   /// Lado (diámetro) del reloj. Define la escala de todo el contenido.
   final double size;
 
+  /// SPEC-329 (B2): tope del cribado en horas (`FastingEligibility.maxHours`),
+  /// o `null` si no hay tope. La meta del Reloj es la menor entre este tope y
+  /// la del protocolo guardado.
+  final int? screeningCapHours;
+
   const FastingHeroDisplay({
     super.key,
     required this.fastingState,
     required this.eatingWindow,
     required this.size,
+    this.screeningCapHours,
   });
 
   @override
@@ -144,11 +152,8 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
     switch (_mode) {
       case _Mode.activeFasting:
         final elapsed = _now.difference(s.startTime ?? _now);
-        final remaining = s.timeRemainingForNextMilestone;
-        final next = remaining == Duration.zero
-            ? s.metabolicMilestone
-            : '${_friendlyMilestone(s.phase)} en ${_spokenHm(remaining)}';
-        return 'Ayuno en curso: ${_spokenHm(elapsed)}. Próximo: $next';
+        final next = _subtitleActive(elapsed, _spokenHm);
+        return 'Ayuno en curso: ${_spokenHm(elapsed)}. $next';
       case _Mode.completedToday:
         final w = widget.eatingWindow;
         final next = w != null
@@ -170,6 +175,40 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
     }
   }
 
+  /// Meta del Reloj en horas (SPEC-329, B2): la menor entre la del protocolo
+  /// guardado y el tope del cribado.
+  int get _goalHours => clockGoalHours(
+        protocolHours: widget.fastingState.targetHours,
+        capHours: widget.screeningCapHours,
+      );
+
+  /// SPEC-329 (A2): con la duración en la meta del protocolo o por encima,
+  /// el Reloj dice "Meta cumplida" (igual que Hoy) y no anuncia el hito
+  /// siguiente: quien tiene un tope de 14:10 no debe leer "Llegas a 18 horas".
+  bool _metaCumplida(Duration elapsed) =>
+      elapsed >= Duration(hours: _goalHours);
+
+  /// Subtítulo del ayuno en curso, con la duración dada por [fmt] (formato
+  /// visual o hablado). Una sola fuente para la pantalla y VoiceOver.
+  ///
+  /// 1. En la meta o después: "Meta cumplida" (A2).
+  /// 2. Si el hito siguiente queda en la meta o después: "Llegas a tu meta
+  ///    en 1h 0m" (B1). Es lo que dice Hoy: dentro de la meta solo cuentan
+  ///    los hitos que caben antes de ella.
+  /// 3. Si no, "Llegas a 18 horas en 5h 0m".
+  String _subtitleActive(Duration elapsed, String Function(Duration) fmt) {
+    if (_metaCumplida(elapsed)) return 'Meta cumplida';
+    final s = widget.fastingState;
+    final remaining = s.timeRemainingForNextMilestone;
+    if (remaining == Duration.zero) return s.metabolicMilestone;
+    if (nextMilestoneReachesGoal(next: s.phase.next, goalHours: _goalHours)) {
+      final toGoal = Duration(hours: _goalHours) - s.duration;
+      if (toGoal <= Duration.zero) return 'Meta cumplida';
+      return 'Llegas a tu meta en ${fmt(toGoal)}';
+    }
+    return 'Llegas a ${_friendlyMilestone(s.phase)} en ${fmt(remaining)}';
+  }
+
   /// "3 horas 18 minutos" / "42 minutos" — formato hablado, sin segundos.
   String _spokenHm(Duration d) {
     final h = d.inHours;
@@ -188,7 +227,6 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
     final s = widget.fastingState;
     final start = s.startTime ?? _now;
     final elapsed = _now.difference(start);
-    final remaining = s.timeRemainingForNextMilestone;
 
     return _Layout(
       label: 'AYUNO EN CURSO',
@@ -196,11 +234,12 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
       mainText: _fmtHms(elapsed),
       mainColor: colorBase,
       subIcon: _iconForPhase(s.phase),
-      subText: remaining == Duration.zero
-          ? s.metabolicMilestone
-          : '${_friendlyMilestone(s.phase)} en ${_fmtHmShort(remaining)}',
+      subText: _subtitleActive(elapsed, _fmtHmShort),
       subColor: AppColors.metabolicGreen,
       size: widget.size,
+      // SPEC-329 (P3): regla 4 de CLAUDE.md. 14 pt o más y puede ocupar
+      // más de una línea con el texto grande del sistema.
+      legibleSub: true,
     );
   }
 
@@ -300,13 +339,13 @@ class _FastingHeroDisplayState extends State<FastingHeroDisplay> {
   String _fmtClock(DateTime t) =>
       '${_twoDigits(t.hour)}:${_twoDigits(t.minute)}';
 
-  /// Nombre del hito que viene DESPUÉS de [phase].
+  /// Tiempo del hito que viene DESPUÉS de [phase] ("12 horas").
   ///
   /// Auditoría 2026-07-27 (C-01): esta función tenía su propia tabla de
   /// nombres, que adelantaba una fase respecto del enum canónico —
-  /// anunciaba "Quema de grasa" a un usuario en post-absorción (menos de
-  /// 12h de ayuno) cuando la cetosis nutricional empieza a las 18h. El
-  /// mapeo vive ahora en `FastingPhase.next` + `milestoneName`, compartido
+  /// anunciaba un hito de efecto a un usuario con menos de 12h de ayuno,
+  /// dos fases por delante del enum canónico (SPEC-329: hoy los hitos se
+  /// nombran solo por el tiempo, "18 horas"). El mapeo vive ahora en `FastingPhase.next` + `milestoneName`, compartido
   /// con la tarjeta Ayuno Consciente, de modo que ambas vistas no pueden
   /// volver a divergir.
   String _friendlyMilestone(FastingPhase phase) =>
@@ -350,6 +389,9 @@ class _Layout extends StatelessWidget {
   final Color subColor;
   final double size;
 
+  /// SPEC-329: subtítulo a 14 pt o más, sin recorte (varias líneas).
+  final bool legibleSub;
+
   const _Layout({
     required this.label,
     required this.labelColor,
@@ -359,6 +401,7 @@ class _Layout extends StatelessWidget {
     required this.subText,
     required this.subColor,
     required this.size,
+    this.legibleSub = false,
   });
 
   @override
@@ -368,12 +411,12 @@ class _Layout extends StatelessWidget {
     // diámetro) con respiración a cada lado.
     final labelFs = size * 0.030;
     final mainFs = size * 0.135;
-    final subFs = size * 0.028;
+    final subFs = legibleSub ? math.max(size * 0.028, 14.0) : size * 0.028;
     final iconSize = size * 0.034;
     final gapLabel = size * 0.012;
     final gapSub = size * 0.022;
 
-    return Column(
+    final contenido = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
@@ -417,8 +460,10 @@ class _Layout extends StatelessWidget {
             Flexible(
               child: Text(
                 subText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: legibleSub ? TextAlign.center : null,
+                maxLines: legibleSub ? null : 1,
+                overflow:
+                    legibleSub ? TextOverflow.visible : TextOverflow.ellipsis,
                 style: TextStyle(
                   color: subColor,
                   fontSize: subFs,
@@ -431,6 +476,19 @@ class _Layout extends StatelessWidget {
           ],
         ),
       ],
+    );
+
+    if (!legibleSub) return contenido;
+    // SPEC-329 (ajuste de auditoría): con el texto más grande del sistema
+    // (escala 3,1) el bloque no cabe en el alto del reloj. El subtítulo
+    // conserva su tamaño de letra (14 pt o más, sin recorte) y es el bloque
+    // completo el que se reduce, sin desbordar. A escala normal no cambia.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: size * 0.55),
+        child: contenido,
+      ),
     );
   }
 }

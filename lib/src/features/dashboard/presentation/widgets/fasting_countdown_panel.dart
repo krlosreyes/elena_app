@@ -2,7 +2,7 @@
 //
 // - La barra se corta en las etapas fisiológicas que caben en la meta del
 //   protocolo (umbrales de FastingPhase.startsAt: 0, 12, 18, 24 h). En 16:8
-//   son dos tramos; en 18:6 o más aparece "Quema de grasa".
+//   son dos tramos; en 20:4 o más aparece el de "Más de 18 horas".
 // - El color avanza de ámbar a verde según el % de la meta. Sin rojo: el
 //   rojo al inicio castiga justo cuando el usuario está haciendo lo correcto.
 // - Al cumplir la meta, el reloj cuenta hacia arriba (+HH:MM:SS).
@@ -26,14 +26,8 @@ Color fastingProgressColor(double p) {
   return Color.lerp(lime, green, (t - 0.6) / 0.4)!;
 }
 
-/// Nombre corto y sin jerga de cada etapa, para la barra.
-String fastingStageLabel(FastingPhase phase) => switch (phase) {
-      FastingPhase.none || FastingPhase.postAbsorption => 'Bajando insulina',
-      FastingPhase.transition => 'Transición',
-      FastingPhase.fatBurning => 'Quema de grasa',
-      FastingPhase.autophagy => 'Autofagia',
-      FastingPhase.survival => 'Conservación',
-    };
+/// Nombre corto de cada etapa (SPEC-329: por el tiempo, no por un efecto).
+String fastingStageLabel(FastingPhase phase) => phase.currentStateName;
 
 /// Etapas (inicio en horas) que caben antes de la meta [targetHours].
 List<(FastingPhase, int)> stagesForTarget(int targetHours) {
@@ -136,14 +130,14 @@ class _FastingCountdownPanelState extends State<FastingCountdownPanel> {
     }
     final stageText = done ? 'Meta cumplida' : fastingStageLabel(current);
 
-    // Próxima etapa dentro de la meta: "Siguiente: Transición en 2 h 10 min".
+    // Próxima etapa dentro de la meta: "Llegas a 12 horas en 2 h 10 min".
     String? nextText;
     for (final st in stages) {
       if (st.$2 > elapsedH) {
         final falta = Duration(seconds: ((st.$2 - elapsedH) * 3600).round());
         final fh = falta.inHours;
         final fm = falta.inMinutes.remainder(60);
-        nextText = 'Siguiente: ${fastingStageLabel(st.$1)} en '
+        nextText = 'Llegas a ${st.$1.milestoneName} en '
             '${fh > 0 ? '$fh h ' : ''}$fm min';
         break;
       }
@@ -253,8 +247,9 @@ class _FastingCountdownPanelState extends State<FastingCountdownPanel> {
             nextText,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 12.5,
+              color: Colors.white.withValues(alpha: 0.85),
+              // SPEC-329 (P3): regla 4 de CLAUDE.md, 14 pt o más.
+              fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
           ),

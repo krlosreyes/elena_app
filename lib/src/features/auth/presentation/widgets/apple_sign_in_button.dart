@@ -7,7 +7,10 @@
 // Al entrar bien, `authStateChanges` mueve el router. Cancelar no es un
 // error: no se muestra nada.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'package:elena_app/src/core/config/modo_emulador.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/features/auth/data/apple_auth_service.dart';
@@ -24,6 +27,14 @@ class _AppleSignInButtonState extends ConsumerState<AppleSignInButton> {
 
   Future<void> _entrar() async {
     if (_cargando) return;
+    // SPEC-330 (CA-10): en modo de prueba no se abre el proveedor. `kDebugMode`
+    // es constante falsa en Release y Profile.
+    if (kDebugMode && modoEmuladorActivo) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(kMensajeEntradaEnModoPrueba)),
+      );
+      return;
+    }
     setState(() => _cargando = true);
     try {
       await ref.read(appleAuthServiceProvider).signIn();

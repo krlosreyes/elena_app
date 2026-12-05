@@ -13,7 +13,7 @@ void main() {
     expect(s.last.$1, FastingPhase.transition);
   });
 
-  test('20:4 → aparece quema de grasa a las 18 h', () {
+  test('20:4 → aparece el tramo de más de 18 horas', () {
     expect(stagesForTarget(20).map((e) => e.$2), [0, 12, 18]);
   });
 
@@ -35,7 +35,7 @@ void main() {
     ));
     expect(find.text('Tu ventana abre en'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^1[45]:\d\d:\d\d$')), findsOneWidget);
-    expect(find.text('Bajando insulina'), findsOneWidget);
+    expect(find.text('Primeras horas'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

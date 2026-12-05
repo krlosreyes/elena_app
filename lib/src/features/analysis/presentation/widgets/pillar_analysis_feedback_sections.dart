@@ -9,6 +9,9 @@ import 'package:elena_app/src/features/analysis/domain/chart_metric.dart';
 import 'package:elena_app/src/features/analysis/presentation/widgets/ayuno_feedback_card.dart';
 import 'package:elena_app/src/features/analysis/presentation/widgets/imr_pillar_feedback_card.dart';
 import 'package:elena_app/src/features/analysis/presentation/widgets/pillar_feedback_card.dart';
+import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart'
+    show fastingProvider;
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 
 /// SPEC-119: extraído de `_imrFeedbackCard`, `_ayunoFeedbackCard`,
@@ -73,7 +76,12 @@ class AyunoPillarFeedbackSection extends ConsumerWidget {
     // ese campo puntual en vez de observar el AsyncValue<UserModel> entero.
     final protocol = ref.watch(currentUserStreamProvider
         .select((asyncUser) => asyncUser.valueOrNull?.fastingProtocol));
-    final targetHours = _protocolHours(protocol ?? '16:8');
+    // SPEC-329 (B11): el objetivo que se muestra es la meta con tope.
+    final cap = ref.watch(fastingProvider.select((s) => s.screeningCapHours));
+    final targetHours = clockGoalHours(
+      protocolHours: _protocolHours(protocol ?? '16:8').round(),
+      capHours: cap,
+    ).toDouble();
     return AyunoFeedbackCard(series: series, targetHours: targetHours);
   }
 }

@@ -21,6 +21,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:elena_app/src/core/config/feature_flags.dart';
+import 'package:elena_app/src/core/config/modo_emulador.dart';
+import 'package:elena_app/src/core/widgets/franja_modo_prueba.dart';
 import 'package:elena_app/src/features/analysis/domain/chart_metric.dart';
 import 'package:elena_app/src/router/app_router.dart';
 
@@ -391,6 +393,40 @@ void main() {
       );
       expect(v, isNull, reason: v);
     });
+  });
+
+  // SPEC-330 (CA-8): con el modo de prueba, TODAS las rutas muestran la
+  // franja fija. Se recorren los tres perfiles de sesión que cambian de
+  // pantalla (sin sesión, onboarding y perfil completo).
+  group('Modo de prueba: franja en todas las rutas', () {
+    setUp(() => fijarModoEmuladorActivo(true));
+    tearDown(() => fijarModoEmuladorActivo(false));
+
+    for (final estado in const [
+      EstadoPrueba.s0,
+      EstadoPrueba.s1,
+      EstadoPrueba.c,
+    ]) {
+      for (final caso in _casosDe(estado)) {
+        testWidgets('[M-${estado.etiqueta}] ${caso.ruta}', (tester) async {
+          final m = await montar(tester, estado: estado, ruta: caso.ruta);
+          final fallos = await m.detector.inspeccionar(
+            tester,
+            router: m.router,
+            ubicacionEsperada: caso.esperada,
+          );
+          expect(find.text(ConFranjaModoPrueba.texto), findsOneWidget,
+              reason: 'Falta la franja en ${caso.nombre}');
+          await m.desmontar();
+          final v = veredicto(
+            clave: caso.clave,
+            fallos: fallos,
+            excepciones: excepciones,
+          );
+          expect(v, isNull, reason: v);
+        });
+      }
+    }
   });
 
   for (final estado in _estados) {

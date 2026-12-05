@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:elena_app/src/core/services/metabolic_day_reminders.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/metabolic_cycle/application/metabolic_cycle_providers.dart';
 import 'package:elena_app/src/features/nutrition/application/nutrition_notifier.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
@@ -53,9 +54,14 @@ final metabolicDayViewProvider = Provider<MetabolicDayView>((ref) {
   final user = ref.watch(currentUserStreamProvider).valueOrNull;
   // Se recalcula con el pulso del ayuno (el notifier emite cada tick).
   final now = DateTime.now();
-  final target = fastingHoursForProtocol(
-          user?.fastingProtocol ?? fasting.fastingProtocol) ??
-      0;
+  // SPEC-329 (B10): la meta del día metabólico es la misma con tope que usa
+  // el Reloj (el menor entre el protocolo y el tope del cribado).
+  final target = clockGoalHoursFor(
+    protocolHours: fastingHoursForProtocol(
+            user?.fastingProtocol ?? fasting.fastingProtocol) ??
+        0,
+    user: user,
+  );
 
   final windowEnd = MetabolicDayReminders.estimatedWindowEnd(
     isFasting: fasting.isActive,

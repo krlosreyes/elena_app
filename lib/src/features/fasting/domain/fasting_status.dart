@@ -1,3 +1,7 @@
+// SPEC-329 (B11): `clock_goal.dart` también importa este archivo (usa
+// `FastingPhase`); Dart admite el ciclo y evita duplicar la regla del tope.
+import 'clock_goal.dart' show clockGoalHours;
+
 /// Fases biológicas extendidas según el mapa cronológico del ayuno real.
 ///
 /// SPEC-221 (2026-06-17): este es el enum CANÓNICO de fases de ayuno.
@@ -7,21 +11,19 @@
 /// [orchestratorBand] para mapear a las 4 bandas del orchestrator.
 enum FastingPhase {
   none, // Estado inicial/Alimentación
-  postAbsorption, // 0-12h: Descenso de insulina
-  transition, // 12-18h: Gluconeogénesis
-  fatBurning, // 18-24h: Cetosis nutricional
-  autophagy, // 24-48h: Reciclaje celular
-  survival; // 48h+: Conservación profunda
+  postAbsorption, // 0-12h: "Primeras horas"
+  transition, // 12-18h: "Más de 12 horas"
+  fatBurning, // 18-24h: "Más de 18 horas"
+  autophagy, // 24-48h: "Ayuno prolongado"
+  survival; // 48h+: "Ayuno muy prolongado" (solo con supervisión médica)
 
   /// Nombre para UI del dashboard y notificaciones.
-  String get displayName => switch (this) {
-        none => 'Alimentación',
-        postAbsorption => 'Post-absorción',
-        transition => 'Transición',
-        fatBurning => 'Quema de grasa',
-        autophagy => 'Autofagia',
-        survival => 'Conservación',
-      };
+  ///
+  /// SPEC-329: las fases se nombran por el tiempo que lleva el ayuno, no por
+  /// un efecto fisiológico: en personas no hay una hora exacta, igual para
+  /// todos, a la que empiece la cetosis, la quema de grasa o la autofagia.
+  String get displayName =>
+      this == FastingPhase.none ? 'Alimentación' : currentStateName;
 
   /// Descripción breve para tooltips o cards de coaching.
   String get description => switch (this) {
@@ -29,10 +31,11 @@ enum FastingPhase {
         postAbsorption =>
           'La insulina baja, tu cuerpo empieza a usar reservas.',
         transition =>
-          'Tu hígado produce glucosa; la oxidación de grasa aumenta.',
-        fatBurning => 'Cetosis nutricional: la grasa es tu fuente principal.',
-        autophagy => 'Reciclaje celular profundo. Tu cuerpo se repara.',
-        survival => 'Conservación profunda. Solo con supervisión médica.',
+          'Tu cuerpo va usando más grasa como energía, poco a poco.',
+        fatBurning => 'Tu cuerpo sigue usando más grasa como energía.',
+        autophagy => 'Ayuno prolongado. Escucha a tu cuerpo: si sientes mareo '
+            'o temblor, termina el ayuno.',
+        survival => 'Ayuno muy prolongado. Solo con supervisión médica.',
       };
 
   /// SPEC-221: Banda simplificada que mapea al OrchestratorEngine.
@@ -103,31 +106,30 @@ enum FastingPhase {
 
   /// Nombre del hito con el que se ANUNCIA la entrada a esta fase.
   ///
-  /// Se usa siempre en construcciones del tipo "«X» en 3h 20m", es decir
-  /// hablando de una fase que el usuario todavía NO alcanzó. Para nombrar
-  /// la fase en la que ya está, usar [currentStateName].
+  /// Se usa en construcciones del tipo "Llegas a {X} en 3h 20m", es decir
+  /// hablando de un tiempo que el usuario todavía NO alcanzó. SPEC-329: solo
+  /// el tiempo, nunca un efecto. `none` y `postAbsorption` no se anuncian
+  /// (la cuenta atrás es cero) pero deben ser distintos entre sí.
+  /// Para nombrar la fase en la que ya está, usar [currentStateName].
   String get milestoneName => switch (this) {
-        none => 'Estado anabólico',
-        postAbsorption => 'Descenso de insulina',
-        transition => 'Inicio de cetogénesis',
-        fatBurning => 'Quema de grasa',
-        autophagy => 'Autofagia',
-        survival => 'Regeneración celular',
+        none => 'Inicio del ayuno',
+        postAbsorption => 'Primeras horas',
+        transition => '12 horas',
+        fatBurning => '18 horas',
+        autophagy => '24 horas',
+        survival => '48 horas',
       };
 
   /// Nombre de la fase EN CURSO, para construcciones del tipo "estás en X".
   ///
-  /// Difiere de [milestoneName] en el matiz temporal: "Autofagia" es el
-  /// hito que se alcanza, "Autofagia Activa" es el estado en el que se
-  /// está. Mantiene la capitalización histórica porque hay tests que la
-  /// afirman literalmente (fasting_e2e_temporal_test.dart).
+  /// SPEC-329: fuente única de los nombres que ve la persona en Hoy, el
+  /// Reloj, el diálogo de terminar antes y la Live Activity.
   String get currentStateName => switch (this) {
-        none => 'Estado Anabólico',
-        postAbsorption => 'Descenso de Insulina',
-        transition => 'Inicio de Cetogénesis',
-        fatBurning => 'Quema de Grasa',
-        autophagy => 'Autofagia Activa',
-        survival => 'Regeneración Celular',
+        none || postAbsorption => 'Primeras horas',
+        transition => 'Más de 12 horas',
+        fatBurning => 'Más de 18 horas',
+        autophagy => 'Ayuno prolongado',
+        survival => 'Ayuno muy prolongado',
       };
 }
 
@@ -209,6 +211,13 @@ class FastingState {
   /// campo sin crashear con `Null is not a subtype of double`.
   final double? closedProgressToday;
 
+  /// SPEC-329 (B11): tope del cribado, en horas (`clockScreeningCapHours`),
+  /// o `null` si no hay tope en horas (sin usuario cargado, ayuno bloqueado u
+  /// OMAD). Lo pone el `FastingNotifier` al cargar o cambiar el usuario. Con
+  /// él, [targetHours] es la meta efectiva y todo lo que mide contra la meta
+  /// (progreso, completado, racha, puntaje, botón, avisos) coincide.
+  final int? screeningCapHours;
+
   FastingState({
     this.startTime,
     this.duration = Duration.zero,
@@ -224,17 +233,29 @@ class FastingState {
     this.completedToday,
     this.activationSource = FastingActivationSource.none,
     this.closedProgressToday,
+    this.screeningCapHours,
   });
 
   factory FastingState.initial() => FastingState();
 
   /// --- LÓGICA DE PROGRESO Y TARGET ---
 
-  int get targetHours {
+  /// Horas del protocolo GUARDADO (22 para "22:2"), sin tope. Es lo que dice
+  /// la etiqueta del protocolo; la meta con la que se mide el ayuno es
+  /// [targetHours].
+  int get protocolHours {
     final cleanProtocol =
         fastingProtocol.contains(':') ? fastingProtocol.split(':').first : "16";
     return int.tryParse(cleanProtocol) ?? 16;
   }
+
+  /// SPEC-329 (B11): meta EFECTIVA, en horas: la menor entre el protocolo
+  /// guardado ([protocolHours]) y el tope del cribado ([screeningCapHours]).
+  /// Quien tiene guardado 22:2 y un tope de 16 (diabetes medicada) cumple su
+  /// ayuno a las 16 h, no a las 22 h. Una sola fuente para el progreso, lo
+  /// completado, la racha, el puntaje y todos los avisos.
+  int get targetHours =>
+      clockGoalHours(protocolHours: protocolHours, capHours: screeningCapHours);
 
   /// SPEC-290: cuándo abre la ventana de alimentación = fin del ayuno activo
   /// (inicio + horas objetivo). Null si no hay ayuno activo o sin startTime.
@@ -296,7 +317,9 @@ class FastingState {
   /// COMUNICACIÓN SEMÁNTICA DE ALERTA
   String? get metabolicAlert {
     if (nearSleepWarning && !isActive) {
-      return "CIERRE DE VENTANA OBLIGATORIO: < 3H PARA REPARACIÓN";
+      return 'Faltan menos de 3 horas para dormir: buen momento para cerrar '
+          'tu ventana de comida. Cenar muy cerca de dormir empeora la glucosa '
+          'de la noche. · Gu, 2020';
     }
     return null;
   }
@@ -306,9 +329,10 @@ class FastingState {
   /// "próximo hito" (auditoría 2026-07-27, C-01).
   ///
   /// Corrige un error de índice histórico: con el ayuno por debajo de las
-  /// 12h, el código anterior anunciaba "Descenso de insulina" como lo que
-  /// venía, cuando el descenso de insulina es la fase en la que el usuario
-  /// YA está. Lo que viene a las 12h es el inicio de cetogénesis.
+  /// 12h, el código anterior anunciaba la fase en la que el usuario YA está
+  /// como si fuera la que venía. Lo que viene a las 12h es el hito de las
+  /// "12 horas" ([FastingPhase.milestoneName]); SPEC-329: los hitos se
+  /// nombran por el tiempo, no por un efecto.
   FastingPhase? get nextPhase => isActive ? phase.next : null;
 
   String get nextMilestoneLabel {
@@ -319,8 +343,7 @@ class FastingState {
     }
     final next = nextPhase;
     if (next == null) return "AYUNO PROLONGADO";
-    return "SIGUIENTE ETAPA: ${next.milestoneName.toUpperCase()} "
-        "(${next.startsAt.inHours}H)";
+    return "SIGUIENTE ETAPA: ${next.milestoneName.toUpperCase()}";
   }
 
   Duration get timeRemainingForNextMilestone {
@@ -349,6 +372,11 @@ class FastingState {
     bool? completedToday,
     FastingActivationSource? activationSource,
     double? closedProgressToday,
+    int? screeningCapHours,
+    // SPEC-329 (B11): igual que `clearStartTime`, `screeningCapHours: null`
+    // no borra el tope (`??`): para quitarlo (usuario sin tope, OMAD o
+    // bloqueado) hay que pasar `clearScreeningCap: true`.
+    bool clearScreeningCap = false,
     // SPEC-308: `startTime: null` no borraba nada (`?? this.startTime`).
     // Para borrar la hora de inicio hay que pasar `clearStartTime: true`.
     bool clearStartTime = false,
@@ -370,6 +398,9 @@ class FastingState {
       completedToday: completedToday ?? this.completedToday,
       activationSource: activationSource ?? this.activationSource,
       closedProgressToday: closedProgressToday ?? this.closedProgressToday,
+      screeningCapHours: clearScreeningCap
+          ? null
+          : (screeningCapHours ?? this.screeningCapHours),
     );
   }
 }

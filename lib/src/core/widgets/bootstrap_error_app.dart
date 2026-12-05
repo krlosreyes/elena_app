@@ -29,7 +29,12 @@ class BootstrapErrorApp extends StatelessWidget {
     super.key,
     required this.onRetry,
     this.technicalDetail,
+    this.mensaje,
   });
+
+  /// SPEC-330: mensaje propio cuando el fallo no es de conexión (modo de
+  /// prueba mal usado). Si es null se muestra el texto de siempre.
+  final String? mensaje;
 
   final Future<void> Function() onRetry;
 
@@ -75,11 +80,14 @@ class BootstrapErrorApp extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Algo falló al preparar la app. Suele ser la conexión: '
-                    'revisa tu internet y vuelve a intentarlo.',
+                  Text(
+                    mensaje ??
+                        'Algo falló al preparar la app. Suele ser la '
+                            'conexión: revisa tu internet y vuelve a '
+                            'intentarlo.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _tenue, fontSize: 15, height: 1.45),
+                    style: const TextStyle(
+                        color: _tenue, fontSize: 15, height: 1.45),
                   ),
                   const SizedBox(height: 32),
                   _BotonReintentar(onRetry: onRetry),

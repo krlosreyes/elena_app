@@ -18,27 +18,30 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:elena_app/src/core/services/app_logger.dart';
+import 'package:elena_app/src/features/fasting/domain/fasting_status.dart';
 
-/// Fases visuales del ayuno para la Live Activity.
+/// Fases visuales del ayuno para la Live Activity y el reloj de Apple.
+///
+/// SPEC-329: se nombran por el tiempo, igual que en Hoy y en el Reloj (la
+/// etiqueta sale de `FastingPhase.currentStateName`), y los umbrales son los
+/// de `FastingPhase.startsAt` (12, 18, 24 y 48 h).
 enum LiveActivityPhase {
-  digestion,
-  fatBurning,
-  ketosis,
-  autophagy;
+  early(FastingPhase.postAbsorption),
+  over12h(FastingPhase.transition),
+  over18h(FastingPhase.fatBurning),
+  extended(FastingPhase.autophagy),
+  veryExtended(FastingPhase.survival);
 
-  String get displayName => switch (this) {
-        digestion => 'Digestión',
-        fatBurning => 'Quemando reservas',
-        ketosis => 'Cetosis activa',
-        autophagy => 'Limpieza profunda',
-      };
+  const LiveActivityPhase(this._phase);
+
+  final FastingPhase _phase;
+
+  String get displayName => _phase.currentStateName;
 
   /// Determina la fase según minutos transcurridos.
   static LiveActivityPhase fromElapsedMinutes(int minutes) {
-    if (minutes >= 960) return autophagy; // 16h+
-    if (minutes >= 720) return ketosis; // 12h+
-    if (minutes >= 240) return fatBurning; // 4h+
-    return digestion; // 0-4h
+    final fase = FastingState.determinePhase(Duration(minutes: minutes));
+    return values.firstWhere((p) => p._phase == fase);
   }
 }
 

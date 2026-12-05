@@ -93,9 +93,9 @@ class _ClockExplainerSheet extends StatelessWidget {
               marker: const Icon(Icons.local_fire_department_rounded,
                   color: Color(0xFFFB923C), size: 22),
               title: 'Los íconos del aro: hitos del ayuno',
-              body: '12 h la insulina ya bajó, 18 h usas más grasa como '
-                  'energía, 24 h ayuno prolongado. Son referencias '
-                  'aproximadas: cada cuerpo va a su ritmo.',
+              body: 'Marcan 12, 18 y 24 horas de ayuno. Con las horas, tu '
+                  'cuerpo va usando más grasa como energía, poco a poco y a '
+                  'su propio ritmo.',
             ),
             _LegendRow(
               marker: const Icon(Icons.schedule_rounded,
@@ -122,7 +122,7 @@ class _ClockExplainerSheet extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'No tienes que mirarlo todo el tiempo: el reloj te avisa '
-                      'cuándo aprovechar cada fase. Tú solo segui tu día.',
+                      'cuándo aprovechar cada fase. Tú solo sigue con tu día.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 13,

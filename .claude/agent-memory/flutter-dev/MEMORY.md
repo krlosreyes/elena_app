@@ -1,2 +1,5 @@
 - [Pruebas de layout en Flutter](pruebas-de-layout-flutter.md) — trampas de RenderParagraph, AnimatedCrossFade, iconos y --plain-name
 - [iOS, simulador, widgets y router](ios-simulador-widgets-y-router.md) — Xcode 27, App Group en simulador, WidgetKit, go_router, records en pruebas
+- [Entorno y scripts](entorno-y-scripts.md) — Java 21 en el PATH para validar.sh, sed BSD, desborde del reloj a escala 3,1
+- [Presentación y cribado](leccion-presentacion-y-cribado.md) — citation_coverage vs FastingEligibility en widgets, inHours trunca, reloj() del notifier
+- [Meta efectiva B11](leccion-meta-efectiva-b11.md) — targetHours es la meta con tope; arneses de notifier, Live Activity y carreras de carga

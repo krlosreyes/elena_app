@@ -45,6 +45,12 @@ flutter test                                         # todo en verde
 ./scripts/release_ios.sh           # sube el build en 1, compila el .ipa y hace commit del bump
 ```
 
+`release_ios.sh` también corre `./scripts/comprobar_ipa_sin_modo_prueba.sh` sobre el .ipa
+(SPEC-330, CA-14): si el binario trae `demo-elena`, `Modo de prueba` o `9099`, o si el
+`GoogleService-Info.plist` del `.app` es el de demostración (`demo-elena`), aborta
+antes de commitear el bump. Anota el resultado ("OK: el binario de Release no contiene el
+modo de prueba.") en el registro del build.
+
 Subir el .ipa a App Store Connect y esperar a que TestFlight lo procese.
 
 ## 5. Recorrido manual de Carlos en TestFlight
@@ -280,7 +286,8 @@ SPECs: todo lo del 94 + SPEC-325 (diabetes medicada con supervisión → 16:8; I
                                        ☑ SPEC-327 y rango 32d2ef0..e0ddef7 APROBADO CON OBSERVACIONES 3-dic (sin bloqueantes)
    ciencia-coherencia (si aplica):   ☑ SPEC-325 COHERENTE 3-dic (texto del motivo y evidencia); SPEC-327 COHERENTE 3-dic.
                                        Textos implementados idénticos a los aprobados (verificado literal: health_disclaimer.dart:180-184).
-4. validar.sh / release_ios.sh:      ☐
+4. validar.sh / release_ios.sh:      ☑ release_ios.sh: bump 400a415, build/ios/ipa/elena_app.ipa 3-dic 09:24, push hecho.
+                                       (Xcode 27.2 tocó project.pbxproj y Runner.xcscheme al compilar: solo LastUpgradeVersion y listas vacías; descartados.)
 5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
    Incluye (SPEC-327, CA-9 manual): «Antes de comenzar» con diabetes → Diagnósticos "Ninguna" → aparece "Esto no quita…
    Eso sigue limitando tu ayuno." → atrás: la marca sigue y "Siguiente" activo → al terminar, tope 14:10.
@@ -290,4 +297,31 @@ SPECs: todo lo del 94 + SPEC-325 (diabetes medicada con supervisión → 16:8; I
 Manual de Carlos (SPEC-324, del 94): URL de privacidad en App Store Connect, correo, firebase deploy --only hosting.
 Antes de publicar (SPEC-325): contar en Firestore cuántas personas tienen diabetes medicada + supervisión y protocolo guardado por encima de 16:8.
 Nota de trazabilidad: mensajes de 4ea6f16 y 0785e6b cruzados (ver SPEC-325). Lo borrado por "Ninguna" antes del 95 no se puede recuperar ni identificar (SPEC-327).
+```
+
+### 1.0.1+96 (SPEC-329 + ampliaciones A1–A7 y B1–B11, SPEC-330) — reemplaza al 95
+
+```
+Build: 1.0.1+96   Fecha: 5-dic-2026   Rama/commit: fix/apple-1-4-1-fuentes (bump lo crea release_ios.sh)
+Último build compilado: 1.0.1+95 (400a415)   Último enviado: 1.0.1+90 (498651e) — si el 95 se envió, Carlos lo anota aquí   Rango nuevo: 400a415..HEAD
+SPECs: SPEC-329 (fases del ayuno sin horas; ampliación A1–A7; ampliación 2 B1–B9; B10 y B11: meta con tope en toda la app)
+       + SPEC-330 (emulador local y cuenta de prueba; el .ipa se comprueba sin modo de prueba). Aprobadas por Carlos (excepción al congelamiento).
+       SPEC-331 (sueño) está solo como borrador: no entra.
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3448 pruebas (qa-auditor sobre f13cefa, 5-dic)
+2. Prueba de todas las pantallas:    ☑ todas_las_pantallas_test en verde dentro de la corrida completa
+3. qa-auditor (veredicto, fecha):    ☑ SPEC-329 ampliación y SPEC-330 APROBADO CON OBSERVACIONES 4-dic
+                                       ☑ B1–B9 APROBADO CON OBSERVACIONES 4-dic · B10 APROBADO 5-dic · B11 APROBADO 5-dic (sin bloqueantes)
+   ciencia-coherencia (si aplica):   ☑ A1–A7 coherente con observaciones 4-dic · B1–B9 bloqueante → cerrado con B10/B11
+                                       ☑ B11 COHERENTE 5-dic. Decisión de Carlos: alerta de dormir sin cambio para diabetes medicada.
+4. validar.sh / release_ios.sh:      ☑ validar.sh VERDE sobre 3da130e (3448 pruebas, 69 reglas de Firestore). release_ios.sh: bump 8d20a09,
+                                       build/ios/ipa/elena_app.ipa 5-dic 11:44 (61 MB), push hecho.
+                                       "OK: el binario de Release no contiene el modo de prueba (ni el plist de demostración)."
+5. Recorrido en TestFlight (Carlos): ☑  OK según Carlos, 5-dic-2026
+   Incluye (SPEC-329): Reloj con tope 14:10 → 13 h "Llegas a tu meta en…", 14 h "Meta cumplida"; Hoy coincide.
+   Incluye (B11): con tope, a la meta el botón de terminar no abre "fin anticipado" y el ayuno cuenta como completado.
+   Incluye (B3): alerta de antes de dormir a ≥ 14 pt, sin rojo, ícono informativo, con letra al máximo. VoiceOver en el Reloj.
+6. Crashlytics sin fatales nuevos:   ☑  OK según Carlos, 5-dic-2026
+Decisión de Carlos (5-dic): el 96 NO se envía a revisión todavía; primero se prueba el widget (97, solo TestFlight).
+Deuda declarada para antes de la 1.0.2 (no bloquea el 96): hitos de 16/18/24 h y "CONTINUAR AYUNANDO" para quien tiene tope;
+_protocolHours del análisis; pruebas de cableado de racha y ciclo (qa-auditor B11); IMR con horas reales (requiere SPEC en app y sitio).
 ```

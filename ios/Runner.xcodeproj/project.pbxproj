@@ -364,6 +364,7 @@
 				A1B2C3D4E5F6A7B8C9D0E1F2 /* Strip Simulator Slices */,
 				7BC2E53BDBD51F56AFAD15ED /* [CP] Embed Pods Frameworks */,
 				0A26499C8679430503087AA2 /* [CP] Copy Pods Resources */,
+				5E0F1A2B3C4D5E6F70819203 /* Plist del modo de prueba (SPEC-330) */,
 			);
 			buildRules = (
 			);
@@ -567,6 +568,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
+		};
+		5E0F1A2B3C4D5E6F70819203 /* Plist del modo de prueba (SPEC-330) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Plist del modo de prueba (SPEC-330)";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SRCROOT}/Emuladores/sustituir_plist_demo.sh\"\n";
 		};
 		A1B2C3D4E5F6A7B8C9D0E1F2 /* Strip Simulator Slices */ = {
 			isa = PBXShellScriptBuildPhase;

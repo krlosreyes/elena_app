@@ -109,9 +109,9 @@ const List<TourStep> kTourSteps = [
   TourStep(
     emoji: '⏱️',
     title: 'Pilar 1 · Ayuno',
-    body: 'Cada hora de ayuno mueve a tu cuerpo por fases: baja la insulina, '
-        'empieza la cetosis y aumenta el uso de grasa. Inicia tu ayuno con '
-        'el botón verde de la tarjeta de abajo.',
+    body: 'Mientras ayunas, la insulina baja y tu cuerpo va usando más grasa '
+        'como energía, poco a poco. Inicia tu ayuno con el botón verde de la '
+        'tarjeta de abajo.',
     spotlight: TourSpotlightArea.fastingRing,
   ),
 

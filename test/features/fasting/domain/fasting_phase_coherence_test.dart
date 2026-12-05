@@ -162,7 +162,7 @@ void main() {
 
         expect(s.phase, FastingPhase.postAbsorption);
         expect(s.nextPhase, FastingPhase.transition);
-        expect(s.nextPhase!.milestoneName, 'Inicio de cetogénesis');
+        expect(s.nextPhase!.milestoneName, '12 horas');
         expect(s.timeRemainingForNextMilestone,
             const Duration(hours: 12) - const Duration(minutes: 17));
 
@@ -176,18 +176,18 @@ void main() {
       },
     );
 
-    test('nextMilestoneLabel construye la hora desde el umbral del enum', () {
+    test('nextMilestoneLabel nombra el tiempo del umbral del enum', () {
       expect(
         _stateAt(const Duration(hours: 2)).nextMilestoneLabel,
-        'SIGUIENTE ETAPA: INICIO DE CETOGÉNESIS (12H)',
+        'SIGUIENTE ETAPA: 12 HORAS',
       );
       expect(
         _stateAt(const Duration(hours: 14)).nextMilestoneLabel,
-        'SIGUIENTE ETAPA: QUEMA DE GRASA (18H)',
+        'SIGUIENTE ETAPA: 18 HORAS',
       );
       expect(
         _stateAt(const Duration(hours: 20)).nextMilestoneLabel,
-        'SIGUIENTE ETAPA: AUTOFAGIA (24H)',
+        'SIGUIENTE ETAPA: 24 HORAS',
       );
       expect(
         _stateAt(const Duration(hours: 30)).nextMilestoneLabel,
