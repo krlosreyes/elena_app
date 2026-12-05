@@ -367,11 +367,14 @@ Origen: Carlos vio el widget en su iPhone (build 97, TestFlight) y pidió "logo 
 
 Alcance (solo vistas en Swift; sin datos nuevos, sin cambiar el contrato `WidgetSnapshot` ni el ADR 0001; sin revisión de privacidad nueva):
 - **V2-1. Logo** `ElenaMark` en los tres tamaños y en todos los estados, junto al título (18 pt en el pequeño, ~15 pt en el rectangular; en el circular, en el hueco inferior del anillo). En el pequeño se tiñe con `accent`; en el bloqueo lo tiñe iOS.
+  - *Pequeño E3 (H1):* el logo lo quita `ViewThatFits` por falta de espacio, no es una omisión fija; puede cambiar con el ancho del widget (por ejemplo, iPhone SE). Decisión de Carlos pendiente; valor por defecto: sin logo en ese caso.
+  - *Circular E3 (H2):* no lleva logo, fiel a la maqueta aprobada `propuesta-a-bloqueo-claro.png`.
 - **V2-2. Barra del ayuno** de 0 a la meta efectiva con tope (`fastTarget`, la misma de Hoy), sin marcas de fase ni horas fijas (SPEC-329), con `ProgressView(timerInterval:)` que avanza sola. En E2 queda llena y el tiempo sigue contando. Pequeño y rectangular; en el circular, como anillo.
 - **V2-3. Metas por forma:** cumplida = círculo relleno con el ícono calado; pendiente = aro con el ícono. Pequeño: "Metas · X de 4" + 4 círculos. Rectangular en E3: "Hasta las" / hora en grande y "Metas de hoy X de 4"; en E6, barra de 4 tramos.
 - **V2-4. Circular:** en E3, la hora de cierre de la ventana; en E6, anillo de 4 tramos con "X de 4".
 - **V2-5. Fondo y color de marca** en el pequeño: `bgSurface`/`accent` en oscuro; en claro, la paleta oscurecida del README (teal #00866A, índigo #4F46E5, azul #0284C7, menta #0D9488, naranja #EA580C; texto #020617 y #334155), todos ≥ 3,5:1 y texto ≥ 4,5:1.
 - **V2-6. Textos nuevos (decisión 2, por defecto aprobada):** "Meta cumplida" en E2 visible (VoiceOver sigue leyendo "Ayuno: meta cumplida") y "Metas" en lugar de "Metas de hoy" en el pequeño. Corrige el defecto visto en el build 97: "Metas de hoy" se monta sobre "2 de 4".
+  - *Pequeño E6 (H2):* mantiene "Metas de hoy" arriba con "X de 4" debajo, sin solapamiento.
 - **V2-7. Texto grande:** `ViewThatFits`; con texto grande primero se quita el logo, después los círculos; el estado y "X de 4" se ven siempre. Nada de texto gris pequeño: mínimo 15 pt (13 pt solo en etiquetas del circular).
 - **V2-8. Privacidad sin cambios:** con "Ocultar" activo y el iPhone bloqueado, solo logo, "Elena" y "Desbloquea para ver tu día"; sin barras, anillos ni círculos (CA-14).
 
@@ -381,5 +384,6 @@ Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, veri
 
 - Código: `ios/ElenaWidget/WidgetViews.swift` (vistas), `WidgetPresentation.swift` (tramos de metas, rango de la barra, hora de cierre partida, paleta y contraste; solo Foundation, con pruebas en `ElenaWidgetTests`). Sin cambios en `WidgetSnapshot`, `WidgetDisplayLogic` ni en lo que escribe Dart.
 - Desvío con el mínimo de 15 pt: en E3 del pequeño, "Ventana abierta" a 15 pt no cabe junto al logo en 126 pt (la maqueta lo logró con 13,5 pt), así que ahí el logo se omite. Decisión pendiente de Carlos si prefiere logo y texto más pequeño.
+- Mínimo 55+ (H3, 5-dic-2026): ningún texto informativo se achica por debajo de 15 pt. `GoalsCount` y la línea de metas del rectangular E3 ya no usan `minimumScaleFactor`: `ViewThatFits` cambia a la variante en dos líneas. Se mantienen factores menores que 1 solo donde el tamaño resultante sigue en 15 pt o más (cronómetros, 22 pt × 0,7 y 26 pt × 0,6; anillo del circular) y en las variantes de último recurso con texto máximo (`compact`, texto limitado a xxxLarge y factor 0,75-0,85, donde el tamaño efectivo supera 15 pt). El "3 de 4" del rectangular E3 lleva 6 pt de margen derecho.
 - A texto máximo (accesibilidad 5) hay una variante de último recurso: sin logo, círculos ni barra, y en el circular el texto se limita a "xLarge".
 - Capturas: `docs/diseno/widget-v2/capturas-simulador/`.
