@@ -366,13 +366,11 @@ struct GoalsCount: View {
                 Text("\(goals.done) de \(WidgetGoals.total)").font(.headline).bold()
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             VStack(alignment: .leading, spacing: 0) {
                 Text(label).font(.subheadline.weight(.medium))
                 Text("\(goals.done) de \(WidgetGoals.total)").font(.headline).bold()
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
         }
     }
 }
@@ -455,8 +453,8 @@ struct RectLayout: View {
         case .e3:
             DetailText(detail: lines.detail)
                 .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .lineLimit(compact ? 1 : 2)
+                .minimumScaleFactor(compact ? 0.85 : 1)
             if display.goalsVisible {
                 if compact {
                     // Último recurso: solo "3 de 4" (VoiceOver lee "Metas de hoy, 3 de 4").
@@ -482,15 +480,23 @@ struct RectLayout: View {
         }
     }
 
-    /// "Metas de hoy" y "3 de 4" en una línea.
+    /// "Metas de hoy" y "3 de 4" en una línea; si no caben, una bajo la otra
+    /// (sin achicar el texto: el mínimo es 15 pt). El margen derecho evita que
+    /// el "3 de 4" quede pegado al borde.
     private var goalsLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(WidgetCopy.goalsTitle).font(.subheadline)
-            Spacer(minLength: 2)
-            Text("\(goals.done) de \(WidgetGoals.total)").font(.headline).bold()
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(WidgetCopy.goalsTitle).font(.subheadline)
+                Spacer(minLength: 2)
+                Text("\(goals.done) de \(WidgetGoals.total)").font(.headline).bold()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(WidgetCopy.goalsTitle).font(.subheadline)
+                Text("\(goals.done) de \(WidgetGoals.total)").font(.headline).bold()
+            }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.85)
+        .padding(.trailing, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.goalsAccessibility(for: display))
     }
@@ -601,7 +607,7 @@ struct CircularView: View {
                 Text("\(elapsedHours)")
                     .font(.system(size: bigSize, weight: .bold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.65)
             }
             .offset(y: reached ? -3 : -5)
             ElenaMark(side: 14, decorative: true).offset(y: 28)
@@ -621,7 +627,7 @@ struct CircularView: View {
                 Text(parts.time)
                     .font(.system(size: bigSize * 0.8, weight: .bold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.8)
                 if !parts.suffix.isEmpty {
                     Text(parts.suffix).font(.system(size: 13, weight: .semibold))
                 }
@@ -790,7 +796,7 @@ struct SmallLayout: View {
                 GoalsRow(goals: goals, style: style)
                     .accessibilityElement(children: .contain)
             } else if !display.goalsVisible {
-                Text(WidgetCopy.stale).font(.subheadline).minimumScaleFactor(0.7)
+                Text(WidgetCopy.stale).font(.subheadline).lineLimit(2)
             }
         } else if showsGoalsBlock {
             if display.goalsVisible {
