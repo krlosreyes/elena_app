@@ -15,6 +15,7 @@ import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/auth/application/profile_controller.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_history_provider.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/fasting/domain/eating_window_advisory.dart';
 import 'package:elena_app/src/features/fasting/domain/fasting_status.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/early_fasting_end_dialog.dart';
@@ -224,7 +225,11 @@ class FastingConsciousnessCard extends ConsumerWidget {
       children: [
         EatingWindowPanel(
           windowStart: windowStart,
-          targetHours: state.targetHours,
+          // SPEC-329 (B10): la misma meta con tope que usa el Reloj.
+          targetHours: clockGoalHoursFor(
+            protocolHours: state.targetHours,
+            user: ref.watch(currentUserStreamProvider).value,
+          ),
           mealsCount: mealsInWindow,
           lastMealAt: last,
         ),
@@ -277,7 +282,12 @@ class FastingConsciousnessCard extends ConsumerWidget {
         if (start != null)
           FastingCountdownPanel(
             startTime: start,
-            targetHours: state.targetHours,
+            // SPEC-329 (B10): la misma meta con tope que usa el Reloj. La
+            // etiqueta sigue siendo el protocolo guardado.
+            targetHours: clockGoalHoursFor(
+              protocolHours: state.targetHours,
+              user: ref.watch(currentUserStreamProvider).value,
+            ),
             protocolLabel: state.fastingProtocol,
           ),
         if (start != null) _buildEatingWindowAdvisory(state),

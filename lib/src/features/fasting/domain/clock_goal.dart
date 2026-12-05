@@ -32,3 +32,15 @@ bool nextMilestoneReachesGoal({
 /// aquí y no en el widget.
 int? clockScreeningCapHours(UserModel user) =>
     FastingEligibility.assess(user).maxHours;
+
+/// Meta, en horas, que Hoy y el Reloj anuncian para [user] (SPEC-329, B10):
+/// la menor entre el protocolo guardado ([protocolHours]) y el tope del
+/// cribado. Sin usuario cargado todavía vale el protocolo.
+///
+/// Una sola fuente para que Hoy (cuenta regresiva, ventana abierta y día
+/// metabólico) y el Reloj (subtítulo y celebración de hitos) no se contradigan.
+int clockGoalHoursFor({required int protocolHours, UserModel? user}) =>
+    clockGoalHours(
+      protocolHours: protocolHours,
+      capHours: user == null ? null : clockScreeningCapHours(user),
+    );
