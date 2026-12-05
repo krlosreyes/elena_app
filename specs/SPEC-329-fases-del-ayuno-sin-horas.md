@@ -411,3 +411,6 @@ ciencia-coherencia lo marcó bloqueante para el build 96 y qa-auditor lo confirm
 - El overlay "¡META ALCANZADA!" ofrece "CONTINUAR AYUNANDO" (`continueFastingPastTarget`), y las notificaciones de hito de 18 h y 24 h (`scheduleFastingMilestones`) se programan sin mirar el tope: a quien tiene tope 16 le dicen "Llegaste a 18 horas". Mismo riesgo que B11 cierra en el botón, pero no es un consumidor de `targetHours`.
 - `_protocolHours` del análisis (`pillar_analysis_feedback_sections.dart`) solo conoce 16:8, 18:6, 20:4 y Ninguno; 12:12, 14:10, 22:2 y OMAD caen a 16 h.
 - El recorte de la notificación del día metabólico solo se reprograma al cambiar el perfil circadiano o el ciclo; un cambio de condiciones de salud (tope) se aplica en la próxima reprogramación.
+
+### Decisión de Carlos (5-dic-2026): alerta de antes de dormir y diabetes medicada
+ciencia-coherencia sugirió ocultar la alerta A3 o añadir "si tu médico te indicó comer algo antes de dormir, sigue su indicación" para quien tiene diabetes medicada (Gu 2020 estudió voluntarios sanos). Carlos decidió **dejarla como está** (opción c). No bloquea el build 96.
