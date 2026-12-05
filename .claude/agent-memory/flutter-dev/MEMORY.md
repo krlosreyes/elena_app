@@ -2,3 +2,4 @@
 - [Entorno y scripts](entorno-y-scripts.md) — Java 21 en el PATH para validar.sh, sed BSD, desborde del reloj a escala 3,1
 - [Presentación y cribado](leccion-presentacion-y-cribado.md) — citation_coverage vs FastingEligibility en widgets, inHours trunca, reloj() del notifier
 - [Meta efectiva B11](leccion-meta-efectiva-b11.md) — targetHours es la meta con tope; arneses de notifier, Live Activity y carreras de carga
+- [Sueño por noche SPEC-331](leccion-sueno-spec331.md) — lastLog vs countedLog, arnés del notifier real, trampas de widget y mutación

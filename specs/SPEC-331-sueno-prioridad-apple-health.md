@@ -290,3 +290,61 @@ flutter test
 ./scripts/validar.sh --reglas
 ./scripts/release_ios.sh
 ```
+
+---
+
+## Registro de verificación
+Implementado el 5-dic-2026 en la rama `spec-331-sueno` (creada desde `fix/apple-1-4-1-fuentes` en 332d773). No toca versión ni compila .ipa.
+
+**Commits** (todos con `dart format` sin cambios, `flutter analyze --no-fatal-infos` con 26 avisos, los mismos de antes, y `flutter test` en verde):
+
+| Commit | Qué hace | CA |
+|---|---|---|
+| `49d6ef5` | Costuras sin cambio de comportamiento: `SleepNotifier.reloj()` y `sleepDetectedAfterLastMeal()` | caracterización (c) |
+| `e736213` | Caracterización: toque, aviso una vez por día, manual con minutos enteros, una cifra por noche | caracterización (a), (b), (d) |
+| `f1c8ec6` | Dominio: `suenoDeLaNoche`, `suenoPorNoche`, `suenoVigente`, `estimadoDelPerfil`, `tieneHuellaDelToque` | CA-1, CA-2, CA-8 |
+| `c9743d5` | Apple Health gana dentro de la noche: repositorio, importación, toque, notifier, mapper (P2) | CA-3, CA-4, CA-5, CA-6, CA-7, CA-12, CA-17, CA-18 |
+| `9ac8a0e` | Una cifra por noche en Análisis y tarjeta semanal | CA-9 |
+| `2d080b0` | Racha, puntaje y cierre del día solo cuentan sueño confirmado (P4) | CA-10, CA-11 |
+| `3cfdd2f` | "En cama" cuando no hay sueño dormido (P1) | CA-1 (2.ª fuente) |
+| `1536320` | Pilar Sueño muestra la procedencia | CA-13, CA-14, CA-15, CA-6 (widget) |
+| `f8edd1e` | Sin voseo en la sincronización | CA-16 |
+| `9b00a4a` | Logs de sueño solo con id y procedencia | Restricciones |
+
+**Antes del cambio.** `flutter test` completo contra 332d773: 3448 pasan, 2 omitidas. Las pruebas de caracterización (a) y (d) pasan contra el código de hoy (commits `49d6ef5` y `e736213`); (b) ya estaba cubierta por `sleep_repository_impl_test.dart` y (c) por `sleep_detection_test.dart`.
+
+**Después del cambio.** `flutter test` completo: 3587 pasan, 2 omitidas (+139 pruebas).
+
+**Pruebas existentes que cambian** (en el mismo commit que cambia la regla, `c9743d5`):
+1. `sleep_repository_impl_test.dart`: "manual + auto de la MISMA noche → gana el manual" pasa a "gana Apple Health". La de la siesta (manual contra un fragmento corto) no cambia: el fragmento no pasa el filtro.
+2. `health_import_service_test.dart`: "se descarta si ya existe registro manual" pasa a "se importa y el `sleep_<día>` queda intacto" (Apple Health y Samsung).
+3. Las dos pruebas [CAMBIA] de caracterización del toque se reemplazaron por `sleep_notifier_spec331_test.dart`.
+4. `sleep_log_mapper_test.dart:67` no cambió (P2 solo agrega casos nuevos).
+Sin cambios y en verde: `sleep_cycle_membership_test`, `sleep_quality_classifier_test`, `sleep_quality_calculator_test`, `sleep_notifier_offline_test`, `sleep_notifier_spec216_test`, `sleep_weekly_computer_test`, `sleep_consolidation_test`, `todas_las_pantallas_test`.
+
+**Las pruebas nuevas fallan sin el cambio por comportamiento.** Se mutó el código final (sin romper la compilación; 0 fallos de carga) y se corrieron los directorios afectados:
+
+| Mutación | Pruebas que fallan |
+|---|---|
+| Prioridad con el manual primero (vuelve "manual gana") | 13 |
+| Importación vuelve a descartar si existe `sleep_<día>` | 2 |
+| El toque guarda un manual con la hora del toque | 3 |
+| El estimado sin confirmar cuenta (`countedLog` = `lastLog`) | 3 |
+| Análisis y tarjeta vuelven a doble conteo | 2 |
+| El pilar siempre ofrece Actualizar y Eliminar | 6 |
+| Estimado de la noche en curso (sin esperar la hora de despertar) | 3 |
+| El aviso sale aunque la noche ya tenga dato | 2 |
+| Los toques viejos se leen como manual (P2) | 2 |
+| El estimado se escribe en Firestore al recalcular | 22 |
+| El evaluador lee `lastLog` (cierre del día) | 1 (la guardia de fuentes) |
+| Vuelve el voseo | 1 |
+| No se conserva la calidad del aviso | 5 |
+
+Unión: 52 pruebas distintas fallan con al menos una mutación.
+
+**Reservas.**
+- CA-10: no hay una prueba con `StreakNotifier` completo (su arnés pide simular seis notifiers con Firestore). Se prueba `countedLog` con el notifier real, las funciones que usan la racha y el cierre del día, y una guardia que fija qué archivo lee `lastLog` y cuál `countedLog`. Revertir el cableado del evaluador o de la racha solo lo detecta la guardia.
+- CA-7: la SPEC decía "como hoy", pero el código de hoy no ocultaba el aviso cuando la noche ya tenía dato (solo evitaba guardar). Se implementó lo que pide el criterio.
+- CA-2 con toque posterior a Apple Health: si la persona elige calidad y la noche ya trae Apple Health sin calidad, se guarda un estimado confirmado que solo lleva esa calidad (nunca pisa un documento existente), para que la lectura se la pase al dato del reloj.
+- Pruebas de widget con Ahem: las filas anteriores a esta SPEC (horas del pilar, "Meta", hoja de registro) desbordan a texto grande; la prueba comprueba la geometría del texto nuevo, no esas filas (ver "Deuda").
+- Falta, y no se puede hacer aquí: prueba manual en TestFlight (Protocolo, punto 6), `ciencia-coherencia` sobre CA-13 a CA-15 y el efecto del estimado en el IMR, y `qa-auditor` sobre los commits.
