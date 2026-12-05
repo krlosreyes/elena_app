@@ -213,6 +213,19 @@ Las horas son locales del teléfono. "Perfil 22:00 a 6:00" = `profile.sleepTime`
 - `lib/src/features/health_sync/presentation/health_sync_card.dart`, `test/core/copy/no_voseo_test.dart`: CA-16.
 - No cambian: `firestore.rules`, `wake_up_quality_overlay.dart`, `sleep_quality_classifier.dart`, el sitio.
 
+**Excepciones de alcance registradas** (tocadas aunque la lista de arriba no las nombraba; cada una por una razón de esta SPEC):
+1. `lib/src/features/analysis/application/daily_summary_provider.dart`: lee `countedLog` para que el resumen del día no cuente un estimado sin confirmar (CA-10).
+2. `lib/src/features/coaching/application/interactive_prompt_provider.dart`: igual, el aviso interactivo lee `countedLog` (CA-10).
+3. `lib/src/features/dashboard/presentation/widgets/dashboard_pillars_row.dart`: el anillo de Sueño no se marca cumplido con el estimado sin confirmar (CA-10). En la ronda de correcciones el anillo salió a `sleep_pillar_ring.dart` (costura de prueba, sin cambio de comportamiento).
+4. `lib/src/features/health_sync/domain/health_sample.dart`: la muestra de "En cama" necesita distinguirse de la de sueño dormido (P1).
+5. `lib/src/features/metabolic_cycle/domain/sleep_detection.dart`: función pura de apoyo para el cierre del día con estimado confirmado o sin confirmar (CA-11).
+
+**Archivos nuevos de la ronda de correcciones** (5-dic-2026):
+- `lib/src/features/dashboard/presentation/widgets/sleep_pillar_ring.dart` (anillo de Sueño extraído).
+- Cambios en `pillar_card_ui.dart` (`miniStat` con tamaño y color de rótulo opcionales), `sleep_pillar_card.dart`, `goal_progress_section.dart` (`goalSleepHoursProvider`), `last_week_sleep_logs_provider.dart`, `sleep_night_priority.dart` (`suenoVigente` por solapamiento) y `sleep_notifier.dart` (última comida real en el estimado).
+- Pruebas nuevas: `sleep_notifier_spec331_ronda2_test.dart`, `last_week_sleep_logs_provider_spec331_test.dart`, `sleep_pillar_ring_spec331_test.dart`, `goal_sleep_hours_spec331_test.dart`; el arnés `sleep_harness.dart` gana `ultimaComida` y `overridesAyunoQuieto()`.
+- También de la implementación y no listados arriba: `sleep_log.dart` (`copyWith`), `sleep_profile_estimate.dart`, `sleep_night_priority.dart` (dominio nuevo) y `.claude/agent-memory/flutter-dev/leccion-sueno-spec331.md`.
+
 ## Publicación
 - Según P3. Commits con prefijo `SPEC-331:`.
 - Puerta completa de `docs/RELEASE_CHECKLIST.md`, con el veredicto de ciencia-coherencia.
@@ -348,3 +361,25 @@ Unión: 52 pruebas distintas fallan con al menos una mutación.
 - CA-2 con toque posterior a Apple Health: si la persona elige calidad y la noche ya trae Apple Health sin calidad, se guarda un estimado confirmado que solo lleva esa calidad (nunca pisa un documento existente), para que la lectura se la pase al dato del reloj.
 - Pruebas de widget con Ahem: las filas anteriores a esta SPEC (horas del pilar, "Meta", hoja de registro) desbordan a texto grande; la prueba comprueba la geometría del texto nuevo, no esas filas (deuda anterior a esta SPEC, reportada en la entrega).
 - Falta, y no se puede hacer aquí: prueba manual en TestFlight (Protocolo, punto 6), `ciencia-coherencia` sobre CA-13 a CA-15 y el efecto del estimado en el IMR, y `qa-auditor` sobre los commits.
+- **`c9743d5` mezcla varias piezas** (repositorio, importación sin "manual gana", toque, notifier y mapper de P2) en un solo commit, contra la regla "un commit, una intención". Quedó así porque las pruebas de caracterización (a) y (b) debían cambiar en el mismo commit que la regla. No se reescribe el historial; se anota para la revisión.
+
+## Ronda de correcciones (5-dic-2026)
+Tras `ciencia-coherencia` (INCOHERENTE) y `qa-auditor` (APROBADO con sugerencias) sobre `332d773..3f82ea3`. Cada punto empezó con una prueba que fallaba por comportamiento.
+
+| Punto | Commit | Qué se corrigió | Prueba que demostró rojo |
+|---|---|---|---|
+| 1 (bloqueante) | `c623802` | El estimado sin confirmar usa la última comida real (la del ayuno), igual que el toque al confirmar. Antes suponía 4 h entre cena y sueño y daba calidad máxima; al confirmar el IMR bajaba. | `sleep_notifier_spec331_ronda2_test.dart`: con cena a las 21:30 la brecha era 4 h en vez de 30 min, y la calidad del estimado (1,0) superaba a la del confirmado (0,74). |
+| 9 | `c623802` | Prueba de que `_guardarCalidadDelToque` nunca pisa un documento existente. Defensa alcanzable (manual escondido bajo Apple Health con el mismo id), se conserva. | La misma prueba falla si se quita `if (existente != null) return;`. |
+| 6 | `aa37827` | `suenoVigente` decide por solapamiento de ventanas: un dato guardado que se cruza con el estimado siempre le gana. Con Apple Health 19:30 a 3:30 y perfil 22:00 a 6:00 las claves de noche difieren (punto medio) y ganaba el estimado. Sin solape, vale la comparación por clave de noche. Se eligió solapamiento sobre "día de `wokeUp`" porque no depende de la zona horaria ni del corte del día. | `sleep_night_priority_test.dart` (desfase exacto, manual cruzado y caso sin solape) y una prueba del notifier. Con el código anterior fallan las dos primeras. |
+| 7 | `64ce781` | La tarjeta semanal lee el triple de documentos (21) y conserva las 7 noches más recientes ya resueltas. | `last_week_sleep_logs_provider_spec331_test.dart`: 10 noches con 2 documentos cada una daban 4 noches, no 7. |
+| 8 | `3286c0f`, `81addb7` | Prueba de widget de que el anillo de Sueño no se marca cumplido con el estimado sin confirmar (el anillo salió a `SleepPillarRing`, sin cambio de comportamiento, porque la fila completa necesita seis notifiers con Firestore). | `sleep_pillar_ring_spec331_test.dart` falla si se quita `!sleepEstimateUnconfirmed`. |
+| 3 | `9b9c087` | La meta de sueño de "Mis objetivos" lee `countedLog` y no avanza con el estimado sin confirmar. La prueba es de `goalSleepHoursProvider`, no del widget completo (que necesita racha, ejercicio e hidratación con Firestore). | `goal_sleep_hours_spec331_test.dart`: marcaba 8 h en vez de 0. |
+| 2, 4, 5 | `c607c54` | Estimado sin confirmar: rótulo "Horas estimadas" (14 pt, opaco, no gris) en lugar de "Dormiste"; sin barra, sin "completado", sin ✓ ni mensaje de sueño reparador. El chip "Entrada manual" no se muestra cuando el dato es el estimado. El mensaje de la hormona de crecimiento cita el sueño profundo (N3), como `SleepStageScience.deep` y `SleepStagesView`, no el REM. | `sleep_pillar_card_spec331_test.dart`: 7 pruebas nuevas fallaban antes del cambio. |
+
+**Deuda registrada, fuera de alcance de esta SPEC (no se toca aquí):**
+- El aviso "¿Ya despertaste?": letra pequeña, dice "Elena detecta actividad matutina" y envía la calidad a Analytics (H2 de arriba).
+- "Meta: 7-9 horas" a 12 pt en blanco al 70 %, y "Nuevo día metabólico. El de anoche ya cerró." a 12,5 pt (anteriores a esta SPEC).
+- `analysis_series_providers.dart` calcula la duración sin descontar los minutos despierto (H1).
+- La frase "edítala en la app Salud" se valida en TestFlight.
+- Los textos de `benefitChip` y `completionLabel` (12,5 y 11 pt) siguen por debajo de 14 pt en el estado con dato; son anteriores a esta SPEC.
+- Análisis lee hasta 2000 documentos; con dos por noche cubre unos 1000 días (unos 2,7 años), no los ~5 años de SPEC-168.4.7.
