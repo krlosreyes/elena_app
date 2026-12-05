@@ -40,3 +40,6 @@
 - (5-dic-2026, SPEC-329 B10) Aplicar un tope pantalla por pantalla deja escapes: buscar todo lo que lee targetHours y progressPercentage (diálogos, overlays, Live Activity, notificaciones, racha y puntaje), no solo lo que se dibuja.
 - (5-dic-2026) "Meta cumplida" junto a un botón que abre "NO contará como completado" contradice en el momento de decidir: revisar siempre el camino de la acción.
 - (5-dic-2026) Con tope, el fin de la ventana no cambia (meta + ventana = 24 h); cambia cuándo se abre.
+- (5-dic-2026, SPEC-329 B11) Revisar una meta con tope no termina en lo que lee targetHours: los hitos fijos de 16/18/24 h (notification_scheduler.dart:397-431) y el IMR (score_engine.dart, habits.fastingHours) premian horas reales y no ven el tope.
+- (5-dic-2026) FastingState (sin ":" cae a 16), fastingHoursForProtocol (OMAD 23, desconocido null) y StreakEngine (Ninguno 10) interpretan distinto el mismo protocolo: cruzar los tres con OMAD, Ninguno y datos corruptos.
+- (5-dic-2026) El sitio solo lee la existencia de streak_history y el IMR desde habits.fastingHours; racha y puntaje son solo de la app.
