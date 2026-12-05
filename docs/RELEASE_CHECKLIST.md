@@ -245,3 +245,27 @@ Manual de Carlos (SPEC-324, del 94): URL de privacidad en App Store Connect, cor
 Antes de publicar (SPEC-325): contar en Firestore cuántas personas tienen diabetes medicada + supervisión y protocolo guardado por encima de 16:8.
 Nota de trazabilidad: mensajes de 4ea6f16 y 0785e6b cruzados (ver SPEC-325). Lo borrado por "Ninguna" antes del 95 no se puede recuperar ni identificar (SPEC-327).
 ```
+
+### 1.0.1+96 (SPEC-329 + ampliaciones A1–A7 y B1–B11, SPEC-330) — reemplaza al 95
+
+```
+Build: 1.0.1+96   Fecha: 5-dic-2026   Rama/commit: fix/apple-1-4-1-fuentes (bump lo crea release_ios.sh)
+Último build compilado: 1.0.1+95 (400a415)   Último enviado: 1.0.1+90 (498651e) — si el 95 se envió, Carlos lo anota aquí   Rango nuevo: 400a415..HEAD
+SPECs: SPEC-329 (fases del ayuno sin horas; ampliación A1–A7; ampliación 2 B1–B9; B10 y B11: meta con tope en toda la app)
+       + SPEC-330 (emulador local y cuenta de prueba; el .ipa se comprueba sin modo de prueba). Aprobadas por Carlos (excepción al congelamiento).
+       SPEC-331 (sueño) está solo como borrador: no entra.
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3448 pruebas (qa-auditor sobre f13cefa, 5-dic)
+2. Prueba de todas las pantallas:    ☑ todas_las_pantallas_test en verde dentro de la corrida completa
+3. qa-auditor (veredicto, fecha):    ☑ SPEC-329 ampliación y SPEC-330 APROBADO CON OBSERVACIONES 4-dic
+                                       ☑ B1–B9 APROBADO CON OBSERVACIONES 4-dic · B10 APROBADO 5-dic · B11 APROBADO 5-dic (sin bloqueantes)
+   ciencia-coherencia (si aplica):   ☑ A1–A7 coherente con observaciones 4-dic · B1–B9 bloqueante → cerrado con B10/B11
+                                       ☑ B11 COHERENTE 5-dic. Decisión de Carlos: alerta de dormir sin cambio para diabetes medicada.
+4. validar.sh / release_ios.sh:      ☐ (anotar commit del bump, ruta y hora del .ipa, y "OK: el binario de Release no contiene el modo de prueba.")
+5. Recorrido en TestFlight (Carlos): ☐  cuenta nueva ☐  cuenta con datos ☐  texto grande ☐
+   Incluye (SPEC-329): Reloj con tope 14:10 → 13 h "Llegas a tu meta en…", 14 h "Meta cumplida"; Hoy coincide.
+   Incluye (B11): con tope, a la meta el botón de terminar no abre "fin anticipado" y el ayuno cuenta como completado.
+   Incluye (B3): alerta de antes de dormir a ≥ 14 pt, sin rojo, ícono informativo, con letra al máximo. VoiceOver en el Reloj.
+6. Crashlytics sin fatales nuevos:   ☐
+Deuda declarada para antes de la 1.0.2 (no bloquea el 96): hitos de 16/18/24 h y "CONTINUAR AYUNANDO" para quien tiene tope;
+_protocolHours del análisis; pruebas de cableado de racha y ciclo (qa-auditor B11); IMR con horas reales (requiere SPEC en app y sitio).
+```
