@@ -4,7 +4,9 @@
 // Reglas (definidas con Carlos):
 //   1. "Manual wins over auto" — si el usuario ya tiene un dato manual
 //      para ese día/sesión, NO lo pisamos. Solo importamos cuando el
-//      slot está vacío.
+//      slot está vacío. SPEC-331: NO aplica al SUEÑO — Apple Health siempre
+//      se importa y la lectura elige por noche (Apple Health > manual >
+//      estimado).
 //   2. Idempotencia — los IDs de logs importados se derivan
 //      determinísticamente del `uuid` del sample del plugin, prefijados
 //      con `hk_`. Re-correr el import en la misma ventana no duplica.
@@ -25,7 +27,6 @@
 //     verde); sin Watch, solo los pasos por encima de una base diaria.
 
 import 'package:elena_app/src/core/services/app_logger.dart';
-import 'package:elena_app/src/core/services/day_boundary_resolver.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_stages.dart';
@@ -264,7 +265,6 @@ class HealthImportService {
     int imported = 0;
     int skippedShort = 0;
     int skippedInvalid = 0;
-    int skippedManualExists = 0;
     for (final s in samples) {
       AppLogger.debug(
         'HealthImport[sleep]: start=${s.start}, end=${s.end}, '
@@ -290,33 +290,11 @@ class HealthImportService {
         continue;
       }
 
-      // 17-jul: "regla 1" (manual gana sobre auto) — documentada arriba
-      // en el header del archivo pero solo se aplicaba a peso
-      // (`_fetchByDate`). Sueño escribía SIN ese chequeo, y como el
-      // Dashboard elige qué mostrar por `wokeUp` más reciente sin
-      // importar el origen (`watchLatest`), un sync automático que
-      // corriera DESPUÉS de que el usuario registrara su sueño a mano
-      // (o confirmara "ya desperté") podía desplazar silenciosamente
-      // ese registro si el sample del wearable tenía un `wokeUp` más
-      // tardío (típico: una etapa "despierto" espuria del reloj). Bug
-      // reportado por Carlos como "el pilar de sueño no se actualiza".
-      //
-      // Fix: antes de escribir, chequeamos si ya existe el doc MANUAL
-      // de esa noche (mismo id determinístico que usa
-      // `SleepNotifier._attributionDocId`: `sleep_<attributionDayKey>`).
-      // Si existe, el sample automático se descarta — el usuario ya
-      // registró esa noche explícitamente y esa entrada no se pisa.
-      final manualDocId = _manualSleepIdFor(s.start, s.end);
-      final existingManual = await _sleepRepo.getById(userId, manualDocId);
-      if (existingManual != null) {
-        skippedManualExists++;
-        AppLogger.debug(
-          'HealthImport[sleep]: skip — ya existe registro manual '
-          '$manualDocId, no se pisa',
-        );
-        continue;
-      }
-
+      // SPEC-331 (5-dic-2026, Carlos): Apple Health SIEMPRE se importa. Se
+      // quitó el guard "manual gana sobre auto" del 17-jul: la prioridad de
+      // la noche (Apple Health > manual > estimado) la decide la lectura
+      // (`suenoDeLaNoche`), no la escritura. El documento `sleep_<día>` ya
+      // existente no se toca; los `hk_sleep_*` son idempotentes por id.
       final id = _sleepIdFor(s);
       final assumedLastMeal = lastMealBefore(s.start, fastStarts) ??
           s.start.subtract(const Duration(hours: 3));
@@ -342,22 +320,10 @@ class HealthImportService {
     }
     AppLogger.info(
       'HealthImport[sleep]: importados $imported, '
-      'saltados $skippedShort <5min, $skippedManualExists ya manual, '
-      '$skippedInvalid inválidos',
+      'saltados $skippedShort <5min, $skippedInvalid inválidos',
     );
     return imported;
   }
-
-  /// Id determinístico del registro MANUAL de la noche a la que
-  /// pertenece `[fellAsleep, wokeUp]` — mismo esquema que
-  /// `SleepNotifier._attributionDocId` (día de atribución = punto medio
-  /// del intervalo). Usado para el guard "manual gana sobre auto": si
-  /// ya existe un doc con este id, el sample automático no se importa.
-  String _manualSleepIdFor(DateTime fellAsleep, DateTime wokeUp) =>
-      'sleep_${DayBoundaryResolver.attributionDayKey(
-        start: fellAsleep,
-        end: wokeUp,
-      )}';
 
   // ─── Pasos → actividad ───────────────────────────────────────────
 
@@ -683,28 +649,13 @@ class HealthImportService {
     );
     int imported = 0;
     int skippedShort = 0;
-    int skippedManualExists = 0;
     for (final s in sessions) {
       if (s.durationMinutes < 30) {
         skippedShort++;
         continue;
       }
 
-      // 17-jul: mismo guard "manual gana sobre auto" que `_importSleep`
-      // — ver comentario ahí. Samsung Health es un segundo camino de
-      // ingesta (SPEC-239, fallback cuando Health Connect no trae
-      // sueño) y necesita la misma protección.
-      final manualDocId = _manualSleepIdFor(s.start, s.end);
-      final existingManual = await _sleepRepo.getById(userId, manualDocId);
-      if (existingManual != null) {
-        skippedManualExists++;
-        AppLogger.debug(
-          'HealthImport[samsung_sleep]: skip — ya existe registro '
-          'manual $manualDocId, no se pisa',
-        );
-        continue;
-      }
-
+      // SPEC-331: sin guard "manual gana sobre auto" (ver `_importSleep`).
       final id = 'sh_sleep_${s.start.toIso8601String()}';
       final assumedLastMeal = s.start.subtract(const Duration(hours: 3));
       try {
@@ -725,7 +676,7 @@ class HealthImportService {
     }
     AppLogger.info(
       'HealthImport[samsung_sleep]: importados $imported, '
-      'saltados $skippedShort <30min, $skippedManualExists ya manual',
+      'saltados $skippedShort <30min',
     );
     return imported;
   }

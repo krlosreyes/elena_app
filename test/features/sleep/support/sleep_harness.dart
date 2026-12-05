@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:elena_app/src/core/data/app_state_repository.dart';
 import 'package:elena_app/src/core/providers/ticker_providers.dart';
+import 'package:elena_app/src/features/auth/domain/app_account.dart';
 import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/coaching/application/coaching_completion_service.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
@@ -97,6 +98,7 @@ class FakeSleepDataSource implements SleepDataSource {
     int? latencia,
     int? despertares,
     DateTime? lastMeal,
+    Map<String, dynamic>? stages,
   }) {
     docs[id] = {
       'fellAsleep': Timestamp.fromDate(fellAsleep),
@@ -107,6 +109,7 @@ class FakeSleepDataSource implements SleepDataSource {
       if (subjectiveQuality != null) 'subjectiveQuality': subjectiveQuality,
       if (latencia != null) 'sleepLatencyMinutes': latencia,
       if (despertares != null) 'nightAwakenings': despertares,
+      if (stages != null) 'stages': stages,
     };
   }
 
@@ -188,7 +191,11 @@ class SleepHarness {
     final usuario = StreamController<UserModel?>.broadcast();
     final u = user ?? usuarioDeSueno();
     final container = ProviderContainer(overrides: [
-      authStateProvider.overrideWith((ref) => const Stream.empty()),
+      authStateProvider.overrideWith((ref) => Stream.value(AppAccount(
+            uid: u.id,
+            email: 'prueba@example.com',
+            profileStatus: AppProfileStatus.completeProfile,
+          ))),
       currentUserStreamProvider.overrideWith((ref) async* {
         yield u;
         yield* usuario.stream;
