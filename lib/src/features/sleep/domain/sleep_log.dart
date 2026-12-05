@@ -75,6 +75,22 @@ class SleepLog {
     }
   }
 
+  /// SPEC-331: copia con la procedencia o la calidad subjetiva cambiadas.
+  /// Solo estos dos campos se reemplazan: el resto del registro no cambia.
+  SleepLog copyWith({SleepSource? source, int? subjectiveQuality}) {
+    return SleepLog(
+      id: id,
+      fellAsleep: fellAsleep,
+      wokeUp: wokeUp,
+      lastMealTime: lastMealTime,
+      sleepLatencyMinutes: sleepLatencyMinutes,
+      nightAwakenings: nightAwakenings,
+      subjectiveQuality: subjectiveQuality ?? this.subjectiveQuality,
+      stages: stages,
+      source: source ?? this.source,
+    );
+  }
+
   /// Tiempo DORMIDO. Maneja el cruce de medianoche.
   ///
   /// 2026-11-04 (auditoría Apple Salud): cuando el dispositivo midió

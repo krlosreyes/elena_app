@@ -1,0 +1,96 @@
+// SPEC-331 — Estimado de sueño con el horario del onboarding, y huella del
+// registro viejo del toque "Sí, desperté" (P2).
+//
+// Dart puro: la hora llega como parámetro; nada lee `DateTime.now()`.
+
+import 'package:elena_app/src/core/services/day_boundary_resolver.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
+
+/// Hora de dormir y de despertar del perfil (onboarding), en hora local.
+class HorarioDeSueno {
+  const HorarioDeSueno({
+    required this.dormirHora,
+    required this.dormirMinuto,
+    required this.despertarHora,
+    required this.despertarMinuto,
+  });
+
+  final int dormirHora;
+  final int dormirMinuto;
+  final int despertarHora;
+  final int despertarMinuto;
+
+  /// Dormir y despertar a la misma hora: no hay duración que estimar.
+  bool get esDegenerado =>
+      dormirHora == despertarHora && dormirMinuto == despertarMinuto;
+
+  static String _hhmm(int h, int m) =>
+      '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+
+  String get dormirTexto => _hhmm(dormirHora, dormirMinuto);
+  String get despertarTexto => _hhmm(despertarHora, despertarMinuto);
+}
+
+/// Estimado de la noche que TERMINA hoy, con el horario del perfil.
+///
+/// - Solo existe cuando ya pasó la hora de despertar de hoy (`now >=` hora de
+///   despertar): nunca se estima una noche en curso.
+/// - se durmió = la ocurrencia de la hora de dormir anterior a la de despertar
+///   (ayer si el perfil cruza la medianoche; hoy si es diurno).
+/// - Con horas iguales devuelve `null`.
+/// - Lleva `source: estimated` y el id `sleep_<noche>` que tendría su
+///   documento si la persona lo confirmara.
+///
+/// [ultimaComida] es opcional: si es anterior a la hora de dormir se usa para
+/// el hueco metabólico; si no, se supone 4 h antes (igual que el registro del
+/// toque de antes).
+SleepLog? estimadoDelPerfil({
+  required HorarioDeSueno horario,
+  required DateTime now,
+  DateTime? ultimaComida,
+}) {
+  if (horario.esDegenerado) return null;
+  final despertar = DateTime(now.year, now.month, now.day,
+      horario.despertarHora, horario.despertarMinuto);
+  if (now.isBefore(despertar)) return null;
+  var dormir = DateTime(
+      now.year, now.month, now.day, horario.dormirHora, horario.dormirMinuto);
+  if (!dormir.isBefore(despertar)) {
+    dormir = DateTime(now.year, now.month, now.day - 1, horario.dormirHora,
+        horario.dormirMinuto);
+  }
+  final noche =
+      DayBoundaryResolver.attributionDayKey(start: dormir, end: despertar);
+  final comida = (ultimaComida != null && ultimaComida.isBefore(dormir))
+      ? ultimaComida
+      : dormir.subtract(const Duration(hours: 4));
+  return SleepLog(
+    id: 'sleep_$noche',
+    fellAsleep: dormir,
+    wokeUp: despertar,
+    lastMealTime: comida,
+    source: SleepSource.estimated,
+  );
+}
+
+/// P2 — huella del registro viejo del toque "Sí, desperté".
+///
+/// El toque guardaba `sleep_<día>` sin `source` con la hora EXACTA del reloj
+/// como despertar (segundos o milésimas distintos de cero) y sin latencia ni
+/// despertares. Lo que la persona escribe en "Registrar sueño" usa horas y
+/// minutos enteros (`saveManualSleep`), así que un despertar con segundos
+/// distingue ambos casos: "sin latencia ni despertares" sola NO basta (el
+/// registro escrito permite dejarlos vacíos).
+///
+/// Solo mira el registro: el llamador decide si aplica (documento sin
+/// `source` en Firestore).
+bool tieneHuellaDelToque(SleepLog log) {
+  if (!log.id.startsWith('sleep_')) return false;
+  final w = log.wokeUp;
+  final horaExacta = w.second != 0 || w.millisecond != 0 || w.microsecond != 0;
+  return horaExacta &&
+      log.sleepLatencyMinutes == null &&
+      log.nightAwakenings == null &&
+      log.stages == null;
+}
