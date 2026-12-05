@@ -509,9 +509,8 @@ class SleepNotifier extends StateNotifier<SleepState> {
       // SPEC-194: registrar sueño manualmente también baja el overlay.
       unawaited(_markWakeUpConfirmed(user.id, now));
 
-      AppLogger.debug(
-        'Registro manual de sueño guardado: ${realLog.duration.inHours}h',
-      );
+      // SPEC-331: sin horas ni duración en los registros (datos de salud).
+      AppLogger.debug('Registro manual de sueño guardado: ${realLog.id}');
     } catch (e, stackTrace) {
       // Errores SÍNCRONOS (construcción de fechas/log). El write ya no lanza.
       AppLogger.error('Error en saveManualSleep', e, stackTrace);
@@ -733,8 +732,8 @@ final currentCycleSleepProvider = Provider<SleepLog?>((ref) {
   // reproducir el bug a ciegas otra vez.
   AppLogger.debug(
     '[currentCycleSleepProvider] lastLog.id=${sleep.lastLog!.id} '
-    'wokeUp=${sleep.lastLog!.wokeUp} cycleId=${cycle?.cycleId} '
-    'cycleStartedAt=${cycle?.startedAt} resolved=${resolved?.id}',
+    '(${fuenteDeSueno(sleep.lastLog!).name}) cycleId=${cycle?.cycleId} '
+    'resolved=${resolved?.id}',
   );
   return resolved;
 });
