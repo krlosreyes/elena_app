@@ -129,4 +129,64 @@ final class WidgetLogicTests: XCTestCase {
         let dates = s.changeDates(after: date(ms: t))
         XCTAssertEqual(dates.count, 3)  // fin de ventana, E4 (= metas vencidas) y E7
     }
+    // MARK: - Ampliación v2 (diseño A): presentación
+
+    func testGoalSegmentsFollowTheOrderOfHoy() {
+        let g = WidgetGoals(sleep: true, water: false, exercise: true, meals: false)
+        XCTAssertEqual(g.segments, [true, false, true, false])
+        XCTAssertEqual(g.segments.count, WidgetGoals.total)
+        XCTAssertEqual(g.segments.filter { $0 }.count, g.done)
+        XCTAssertEqual(WidgetGoals.none.segments, [false, false, false, false])
+    }
+
+    func testFastBarRangeUsesEffectiveTargetAndRejectsInvertedRange() {
+        let s = fastingSnapshot()
+        XCTAssertEqual(s.fastBarRange, s.fastStart!...s.fastTarget!)
+        var inverted = s
+        inverted.fastTarget = s.fastStart!.addingTimeInterval(-60)
+        XCTAssertNil(inverted.fastBarRange)
+        var equal = s
+        equal.fastTarget = s.fastStart
+        XCTAssertNil(equal.fastBarRange)
+        var noStart = s
+        noStart.fastStart = nil
+        XCTAssertNil(noStart.fastBarRange)
+        XCTAssertNil(WidgetSnapshot(kind: .window).fastBarRange)
+    }
+
+    func testFastProgressIsClampedAndFollowsTheTarget() {
+        let s = fastingSnapshot()  // meta de 16 h
+        let start = s.fastStart!
+        XCTAssertEqual(s.fastProgress(at: start.addingTimeInterval(-10)), 0)
+        XCTAssertEqual(s.fastProgress(at: start.addingTimeInterval(8 * 3600)), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(s.fastProgress(at: start.addingTimeInterval(16 * 3600)), 1)
+        XCTAssertEqual(s.fastProgress(at: start.addingTimeInterval(40 * 3600)), 1)
+        XCTAssertEqual(WidgetSnapshot(kind: .noFast).fastProgress(at: start), 0)
+    }
+
+    func testClockPartsSplitSuffixOnlyIn12HourLocales() {
+        let utc = TimeZone(identifier: "UTC")!
+        // 21:16 UTC
+        let midnight: TimeInterval = 1_795_996_800  // 2026-11-29 00:00 UTC
+        let d = Date(timeIntervalSince1970: midnight + 21 * 3600 + 16 * 60)
+        let us = widgetClockParts(d, locale: Locale(identifier: "en_US"), timeZone: utc)
+        XCTAssertEqual(us, WidgetClockParts(time: "9:16", suffix: "PM"))
+        let es = widgetClockParts(d, locale: Locale(identifier: "es_ES"), timeZone: utc)
+        XCTAssertEqual(es, WidgetClockParts(time: "21:16", suffix: ""))
+    }
+
+    /// Contraste de la paleta: texto >= 4,5:1 y gráficos >= 3,5:1 sobre el
+    /// fondo, e ícono calado >= 3,5:1 sobre su círculo relleno (README v2).
+    func testPaletteContrastClaroYOscuro() {
+        for (name, p) in [("claro", WidgetPaletteSpec.light), ("oscuro", WidgetPaletteSpec.dark)] {
+            XCTAssertGreaterThanOrEqual(p.ink.contrast(with: p.background), 4.5, "ink \(name)")
+            XCTAssertGreaterThanOrEqual(p.ink2.contrast(with: p.background), 4.5, "ink2 \(name)")
+            XCTAssertGreaterThanOrEqual(p.accent.contrast(with: p.background), 3.5, "accent \(name)")
+            XCTAssertEqual(p.pillars.count, 4)
+            for (i, c) in p.pillars.enumerated() {
+                XCTAssertGreaterThanOrEqual(c.contrast(with: p.background), 3.5, "pilar \(i) \(name)")
+                XCTAssertGreaterThanOrEqual(p.onFill.contrast(with: c), 3.5, "ícono \(i) \(name)")
+            }
+        }
+    }
 }

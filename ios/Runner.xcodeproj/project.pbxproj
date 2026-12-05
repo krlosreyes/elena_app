@@ -11,9 +11,11 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		1517CADDF668445BA018FB2C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A25E382BE303D1E7726A997 /* Assets.xcassets */; };
 		1D2927B71412E7BF5665A9FD /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C09C0945D803FA90901A00D7 /* Pods_RunnerTests.framework */; };
+		27FB6D42AB4B15F027F2EE9C /* WidgetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35EBBC3A419645295DB25E26 /* WidgetPresentation.swift */; };
 		3113B0D1BEF1C2CEFE57C0BD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC5F8C42F70315116EA0FDD3 /* PrivacyInfo.xcprivacy */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		4DED123067ED63109BDACAB3 /* WidgetPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35EBBC3A419645295DB25E26 /* WidgetPresentation.swift */; };
 		5E631E4BAC616E42F895A913 /* WidgetDisplayLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3559CCDE1B65D71DD3C3CC45 /* WidgetDisplayLogic.swift */; };
 		6C696F69AC9E4BDC8B94B105 /* WidgetLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4785FD2199AA09F461C3B50B /* WidgetLogicTests.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
@@ -88,6 +90,7 @@
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3559CCDE1B65D71DD3C3CC45 /* WidgetDisplayLogic.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetDisplayLogic.swift; sourceTree = "<group>"; };
+		35EBBC3A419645295DB25E26 /* WidgetPresentation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetPresentation.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		3FDFDD0E4EE9D890E0BA2D42 /* Pods_ElenaApp.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ElenaApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4708FBC277CCF080F5205F3C /* ElenaWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ElenaWidget.entitlements; sourceTree = "<group>"; };
@@ -207,6 +210,7 @@
 				4708FBC277CCF080F5205F3C /* ElenaWidget.entitlements */,
 				CC5F8C42F70315116EA0FDD3 /* PrivacyInfo.xcprivacy */,
 				8A25E382BE303D1E7726A997 /* Assets.xcassets */,
+				35EBBC3A419645295DB25E26 /* WidgetPresentation.swift */,
 			);
 			name = ElenaWidget;
 			path = ElenaWidget;
@@ -537,6 +541,21 @@
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin";
 		};
+		5E0F1A2B3C4D5E6F70819203 /* Plist del modo de prueba (SPEC-330) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Plist del modo de prueba (SPEC-330)";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SRCROOT}/Emuladores/sustituir_plist_demo.sh\"\n";
+		};
 		7BC2E53BDBD51F56AFAD15ED /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -569,21 +588,6 @@
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
 		};
-		5E0F1A2B3C4D5E6F70819203 /* Plist del modo de prueba (SPEC-330) */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "Plist del modo de prueba (SPEC-330)";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"${SRCROOT}/Emuladores/sustituir_plist_demo.sh\"\n";
-		};
 		A1B2C3D4E5F6A7B8C9D0E1F2 /* Strip Simulator Slices */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -615,6 +619,7 @@
 				D4A1224CABC55ECFC74990A8 /* WidgetSnapshot.swift in Sources */,
 				14627AF84BD94E1D99C570CB /* WidgetDisplayLogic.swift in Sources */,
 				EAD452994CB10498C6B5BC9E /* WidgetStorage.swift in Sources */,
+				4DED123067ED63109BDACAB3 /* WidgetPresentation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -633,6 +638,7 @@
 				6C696F69AC9E4BDC8B94B105 /* WidgetLogicTests.swift in Sources */,
 				9896C6A9C1CE4010AD3BD221 /* WidgetSnapshot.swift in Sources */,
 				5E631E4BAC616E42F895A913 /* WidgetDisplayLogic.swift in Sources */,
+				27FB6D42AB4B15F027F2EE9C /* WidgetPresentation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
