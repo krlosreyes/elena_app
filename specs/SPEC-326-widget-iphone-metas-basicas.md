@@ -376,3 +376,10 @@ Alcance (solo vistas en Swift; sin datos nuevos, sin cambiar el contrato `Widget
 - **V2-8. Privacidad sin cambios:** con "Ocultar" activo y el iPhone bloqueado, solo logo, "Elena" y "Desbloquea para ver tu día"; sin barras, anillos ni círculos (CA-14).
 
 Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, verificados con las maquetas `vistas-previas/propuesta-a-*` como referencia y con capturas del simulador en claro, oscuro, tintado y bloqueo, y con texto al máximo sin desbordes ni textos montados. Fuera de alcance: B (barras por pilar, tamaño mediano) y la familia "en línea".
+
+### Notas de implementación v2 (5-dic-2026)
+
+- Código: `ios/ElenaWidget/WidgetViews.swift` (vistas), `WidgetPresentation.swift` (tramos de metas, rango de la barra, hora de cierre partida, paleta y contraste; solo Foundation, con pruebas en `ElenaWidgetTests`). Sin cambios en `WidgetSnapshot`, `WidgetDisplayLogic` ni en lo que escribe Dart.
+- Desvío con el mínimo de 15 pt: en E3 del pequeño, "Ventana abierta" a 15 pt no cabe junto al logo en 126 pt (la maqueta lo logró con 13,5 pt), así que ahí el logo se omite. Decisión pendiente de Carlos si prefiere logo y texto más pequeño.
+- A texto máximo (accesibilidad 5) hay una variante de último recurso: sin logo, círculos ni barra, y en el circular el texto se limita a "xLarge".
+- Capturas: `docs/diseno/widget-v2/capturas-simulador/`.
