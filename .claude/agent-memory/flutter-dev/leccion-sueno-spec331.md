@@ -15,3 +15,9 @@ metadata:
 - Si cambias un `Future` de un test a mano, ojo con `DateTime.now()` en `currentCycleSleepProvider`: usa fechas relativas a `DateTime.now()` o sobrescribe el provider.
 
 **Why:** SPEC-331 costó varias vueltas en el arnés del notifier y en la geometría de los widgets. **How to apply:** antes de tocar sueño, racha o importación de Apple Health, lee esto.
+
+**Ronda de correcciones (5-dic-2026).**
+- Si `SleepNotifier` lee otro provider (p. ej. `fastingProvider` para la última comida), toda prueba que monte el notifier real debe sustituirlo: usa `overridesAyunoQuieto()` del arnés. Sin eso falla con `No Firebase App`. El fallo solo aparece al correr el directorio de la prueba, no el archivo nuevo.
+- `StateNotifier` con estado fijo para pruebas de widget: subclase del notifier real que asigna `state` en su constructor y sustituye `currentUserStreamProvider` por `Stream.empty()` para que nada lo reinicie.
+- Un heredoc `cat > archivo 2>/dev/null || ...` sin `<<EOF` en la primera mitad deja el comando esperando stdin; usa Write para crear archivos.
+- Los identificadores de Dart no admiten `ñ` (`_SueñoFijo` no compila).
