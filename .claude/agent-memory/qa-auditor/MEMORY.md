@@ -32,3 +32,6 @@
 - (4-dic-2026, SPEC-330) Al cambiar el texto de un aviso, revisar el widget que lo pinta (metabolic_alert_banner.dart a 9 pt): la regla 4 se incumple en el widget, no en el texto.
 - (4-dic-2026, SPEC-329 ampliación 2) Si una regla de coherencia entre pantallas ("Reloj y Hoy dicen lo mismo") cambia en una sola, la prueba debe cubrir la entrada nueva (el tope); barrer solo el caso sin tope no demuestra coherencia.
 - (4-dic-2026) Una prueba que solo lee el texto de un script protege el orden y la presencia de la llamada, no su comportamiento; decirlo así en el informe.
+- (5-dic-2026, SPEC-329 B10) Al cerrar una regla de coherencia entre pantallas, listar todos los consumidores del dato antes de declarar el alcance (faltó todays_progress_section.dart con el mismo getter).
+- (5-dic-2026) Al reemplazar hitos fijos por otros derivados de la meta, probar meta 0 o desconocida: un conjunto vacío cambia el comportamiento sin que nadie lo vea.
+- (5-dic-2026) Para demostrar rojo real: git archive <base> en el scratchpad + superponer solo la prueba nueva, y comprobar que compila.
