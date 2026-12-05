@@ -10,6 +10,7 @@ import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/dashboard/domain/pillar_checks.dart';
 import 'package:elena_app/src/features/exercise/application/exercise_notifier.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
+import 'package:elena_app/src/features/fasting/domain/clock_goal.dart';
 import 'package:elena_app/src/features/goals/application/pillar_goal_providers.dart';
 import 'package:elena_app/src/features/home_widget/application/home_widget_writer.dart';
 import 'package:elena_app/src/features/home_widget/data/method_channel_home_widget_bridge.dart';
@@ -127,11 +128,17 @@ final widgetSnapshotInputsProvider = Provider<WidgetSnapshotInputs>((ref) {
   );
   // Mismo criterio que `metabolicDayViewProvider` y el aviso "Cierra tu día".
   final protocol = user.valueOrNull?.fastingProtocol ?? fastProtocol;
+  // SPEC-329 (B10/B11): la meta del widget es la meta efectiva con tope del
+  // cribado, la misma de Hoy y el Reloj. Sin protocolo ("Ninguno") vale 0.
+  final goalHours = clockGoalHoursFor(
+    protocolHours: fastingHoursForProtocol(protocol) ?? 0,
+    user: user.valueOrNull,
+  );
   return WidgetSnapshotInputs(
     authKnown: auth.hasValue,
     uid: auth.valueOrNull?.uid,
     ready: _settled(user) && _settled(interval) && _settled(cycle),
-    protocolHours: fastingHoursForProtocol(protocol) ?? 0,
+    protocolHours: goalHours,
     fastingActive: active,
     fastingAnchor: anchor,
     cycleStartedAt: cycle.valueOrNull?.startedAt,

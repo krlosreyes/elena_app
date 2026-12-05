@@ -90,6 +90,7 @@ List<Override> pillarOverrides({
   int exerciseGoal = 20,
   int meals = 0,
   int targetMeals = 3,
+  UserModel? user,
 }) =>
     [
       displayDailyScoreProvider.overrideWithValue(0),
@@ -112,7 +113,7 @@ List<Override> pillarOverrides({
           .overrideWith((ref) => _FakeMealPlan(const MealPlanState())),
       goalsProvider.overrideWith((ref) => _FakeGoals(const {})),
       currentUserStreamProvider
-          .overrideWith((ref) => Stream<UserModel?>.value(null)),
+          .overrideWith((ref) => Stream<UserModel?>.value(user)),
       currentCycleSleepProvider
           .overrideWithValue(sleep == null ? null : _sleep(sleep)),
       effectiveSleepGoalProvider.overrideWithValue(sleepGoal),

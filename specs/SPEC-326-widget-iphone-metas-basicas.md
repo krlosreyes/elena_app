@@ -128,6 +128,13 @@ Los pasos de la guía dependen de la versión de iOS. Se verifican en la versió
 - **Logo del widget: propuesta A (hélice-E).** Fuente en `docs/diseno/logo-widget/propuesta-a-helice-e.svg`. Va en `ios/ElenaWidget/Assets.xcassets` (imageset `ElenaMark`, vectorial, plantilla). Sigue apareciendo solo donde la sección 2 lo pone (widget circular en E0, E5, E6, E7 y Oculto); no se agrega al pequeño.
 - **Desvío aprobado: tramo entre el fin de la ventana y `closeDayAt`.** El estado E3 dura hasta `closeDayAt`. Si la hora estimada del fin de la ventana (`estimatedWindowEnd`) ya pasó pero aún no llega `closeDayAt`, el widget sigue en E3 y muestra solo "Ventana abierta", **sin** la línea "Hasta las {hora}", para no mostrar una hora ya vencida. Carlos aprobó este comportamiento el 3-dic-2026 (la tabla de la sección 7 queda como está para el caso con hora vigente).
 
+## Integración con SPEC-329 B11, 5-dic-2026
+Al integrar `fix/apple-1-4-1-fuentes` (SPEC-329, ampliaciones B1–B11), la meta del ayuno del widget (paso de E1 a E2, "Ayuno: meta cumplida", CA-3) deja de ser el protocolo guardado a secas y pasa a ser la **meta efectiva con tope del cribado**, la misma de Hoy y el Reloj: `clockGoalHoursFor(protocolHours, user)` de `fasting/domain/clock_goal.dart`. `widgetSnapshotInputsProvider` la calcula; el dominio del widget no cambia (sigue recibiendo `protocolHours`). Sin protocolo ("Ninguno") sigue en 0 (E6).
+
+- Ejemplo: 22:2 guardado con tope de 16 h (diabetes medicada y supervisión médica) -> meta cumplida a las 16 h, no a las 22 h.
+- Prueba: `test/features/home_widget/application/widget_goal_hours_test.dart`.
+- Revisado: ningún texto del widget (Swift ni Dart) usa nombres de fase ni horas fijas; solo muestra el tiempo en vivo y "Ayuno: meta cumplida".
+
 ## Criterios de aceptación
 
 **Widget**
