@@ -64,15 +64,15 @@ class PillarCardUi {
   }
 
   static Widget miniStat(String label, String value, Color valueColor,
-      {bool big = false}) {
+      {bool big = false, double labelSize = 11, Color? labelColor}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.7),
-            fontSize: 11,
+            color: labelColor ?? Colors.white.withValues(alpha: 0.7),
+            fontSize: labelSize,
             fontWeight: FontWeight.w600,
           ),
         ),

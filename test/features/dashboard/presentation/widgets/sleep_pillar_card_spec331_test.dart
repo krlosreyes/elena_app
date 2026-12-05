@@ -65,6 +65,7 @@ Future<void> _montar(
   double escala = 1.0,
   bool estimadoSinConfirmar = false,
   bool saving = false,
+  bool saludConectada = true,
 }) async {
   _ignorarDesbordesAjenos();
   tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
@@ -73,8 +74,9 @@ Future<void> _montar(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       currentCycleSleepProvider.overrideWithValue(log),
-      healthPermissionStatusProvider
-          .overrideWith((ref) => const HealthPermissionGranted()),
+      healthPermissionStatusProvider.overrideWith((ref) => saludConectada
+          ? const HealthPermissionGranted()
+          : const HealthPermissionDenied()),
       currentUserStreamProvider
           .overrideWith((ref) => Stream.value(usuarioDeSueno())),
       // La hoja de registro monta el SleepNotifier real, que escucha el pulso.
@@ -186,6 +188,82 @@ void main() {
         }
       });
     }
+  });
+
+  group('Estimado sin confirmar: no se presenta como dormido ni cumplido', () {
+    testWidgets('el rótulo dice "Horas estimadas", no "Dormiste"',
+        (tester) async {
+      await _montar(tester, log: estimado, estimadoSinConfirmar: true);
+      final f = find.text('Horas estimadas');
+      expect(f, findsOneWidget);
+      expect(find.text('Dormiste'), findsNothing);
+      expect(_tamano(tester, f), greaterThanOrEqualTo(14));
+      expect(_esGris(_color(tester, f)), isFalse);
+      expect(_color(tester, f).a, 1.0, reason: 'color opaco');
+      expect(find.text('8h 0m'), findsOneWidget);
+    });
+
+    testWidgets('sin "completado", sin ✓ y sin mensaje de sueño reparador',
+        (tester) async {
+      await _montar(tester, log: estimado, estimadoSinConfirmar: true);
+      expect(find.textContaining('completado'), findsNothing);
+      expect(find.textContaining('✓'), findsNothing);
+      expect(find.textContaining('reparador'), findsNothing);
+      expect(find.textContaining('hormona de crecimiento'), findsNothing);
+    });
+
+    testWidgets('sin el chip "Entrada manual" aunque Salud no esté conectada',
+        (tester) async {
+      await _montar(tester,
+          log: estimado, estimadoSinConfirmar: true, saludConectada: false);
+      expect(find.textContaining('Entrada manual'), findsNothing);
+    });
+
+    testWidgets('el estimado ya confirmado conserva "Dormiste" y el avance',
+        (tester) async {
+      await _montar(tester, log: estimado, saludConectada: false);
+      expect(find.text('Dormiste'), findsOneWidget);
+      expect(find.text('Horas estimadas'), findsNothing);
+      expect(find.text('100% completado'), findsOneWidget);
+      expect(find.textContaining('Entrada manual'), findsNothing,
+          reason: 'el dato es el estimado: el chip no aplica');
+    });
+
+    testWidgets('con texto 3,1x el rótulo y la procedencia caben',
+        (tester) async {
+      await _montar(tester,
+          log: estimado, estimadoSinConfirmar: true, escala: 3.1);
+      _cabeEnPantalla(tester, find.text(textoEstimado));
+    });
+  });
+
+  group(
+      'Sueño medido: el mensaje de hormona de crecimiento cita el sueño profundo',
+      () {
+    testWidgets('con 7 h o más: sin "ciclos REM"', (tester) async {
+      await _montar(tester, log: _log('hk_sleep_a'));
+      expect(find.textContaining('ciclos REM'), findsNothing);
+      expect(find.textContaining('sueño profundo'), findsOneWidget);
+      expect(find.text('Dormiste'), findsOneWidget);
+    });
+
+    testWidgets('con menos de 7 h: la GH se asocia al sueño profundo',
+        (tester) async {
+      await _montar(tester,
+          log: _log('hk_sleep_corto',
+              dormir: DateTime(2026, 12, 3, 0, 30),
+              despertar: DateTime(2026, 12, 3, 5, 30)));
+      expect(find.textContaining('GH pulsátil'), findsNothing);
+      expect(find.textContaining('sueño profundo'), findsOneWidget);
+    });
+
+    testWidgets('el chip "Entrada manual" sigue con un registro manual',
+        (tester) async {
+      await _montar(tester,
+          log: _log('sleep_20261203', source: SleepSource.manual),
+          saludConectada: false);
+      expect(find.textContaining('Entrada manual'), findsOneWidget);
+    });
   });
 
   group('CA-14 — con Apple Health no se ofrece corregir aquí', () {

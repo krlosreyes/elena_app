@@ -39,6 +39,12 @@ class SleepPillarCard extends ConsumerWidget {
     final healthPerm = ref.watch(healthPermissionStatusProvider);
     final isManual = healthPerm is! HealthPermissionGranted;
 
+    // SPEC-331: el estimado del perfil que la persona no confirmó no se
+    // presenta como dormido ni como cumplido.
+    final sinConfirmar = showLog &&
+        state.isEstimateUnconfirmed &&
+        fuenteDeSueno(log) == FuenteSueno.estimado;
+
     final hours = showLog ? log.duration.inHours : 0;
     final minutes = showLog ? log.duration.inMinutes.remainder(60) : 0;
     final progress =
@@ -68,6 +74,7 @@ class SleepPillarCard extends ConsumerWidget {
               pct: pct,
               fmt: fmt,
               isManual: isManual,
+              sinConfirmar: sinConfirmar,
             )
           : _waitingChildren(
               context: context,
@@ -103,15 +110,24 @@ class SleepPillarCard extends ConsumerWidget {
     required int pct,
     required String Function(DateTime?) fmt,
     required bool isManual,
+    required bool sinConfirmar,
   }) {
     return [
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          PillarCardUi.miniStat('Dormiste', '${hours}h ${minutes}m', accent,
-              big: true),
+          // SPEC-331: un estimado sin confirmar dice "Horas estimadas" (no
+          // "Dormiste"), a 14 pt y en un tono opaco que no es gris.
+          if (sinConfirmar)
+            PillarCardUi.miniStat(
+                'Horas estimadas', '${hours}h ${minutes}m', accent,
+                big: true, labelSize: 14, labelColor: _SleepSourceBlock._indigo)
+          else
+            PillarCardUi.miniStat('Dormiste', '${hours}h ${minutes}m', accent,
+                big: true),
           PillarCardUi.miniStat('Acostado', fmt(log.fellAsleep), Colors.white),
-          PillarCardUi.miniStat('Despertaste', fmt(log.wokeUp), Colors.white),
+          PillarCardUi.miniStat(sinConfirmar ? 'Despertar' : 'Despertaste',
+              fmt(log.wokeUp), Colors.white),
         ],
       ),
       const SizedBox(height: 12),
@@ -132,17 +148,23 @@ class SleepPillarCard extends ConsumerWidget {
           ),
         ],
       ),
-      const SizedBox(height: 10),
-      PillarCardUi.progressBar(progress, accent),
-      const SizedBox(height: 6),
-      PillarCardUi.completionLabel(pct),
-      const SizedBox(height: 16),
-      PillarCardUi.benefitChip(
-        accent: accent,
-        text: hours >= 7
-            ? '✓ Sueño reparador — GH pulsátil activa durante ciclos REM'
-            : 'Buscas sueño reparador: 7-9h activan la GH pulsátil que repara músculo y reduce inflamación.',
-      ),
+      // SPEC-331: sin avance, "completado" ni mensaje de sueño reparador
+      // mientras las horas sean solo un estimado sin confirmar.
+      if (!sinConfirmar) ...[
+        const SizedBox(height: 10),
+        PillarCardUi.progressBar(progress, accent),
+        const SizedBox(height: 6),
+        PillarCardUi.completionLabel(pct),
+        const SizedBox(height: 16),
+        // La hormona de crecimiento se libera sobre todo en el sueño profundo
+        // (N3), como dice `SleepStageScience.deep`; no en el REM.
+        PillarCardUi.benefitChip(
+          accent: accent,
+          text: hours >= 7
+              ? '✓ Sueño reparador: la hormona de crecimiento se libera sobre todo en el sueño profundo'
+              : 'Buscas sueño reparador: dormir 7-9h da tiempo al sueño profundo, cuando se libera la hormona de crecimiento que repara músculo y reduce inflamación.',
+        ),
+      ],
       // SPEC-304: si el dispositivo midió etapas, mostramos el desglose +
       // impacto metabólico. Se autooculta cuando no hay etapas (iPhone solo,
       // registro manual, estimado).
@@ -151,8 +173,10 @@ class SleepPillarCard extends ConsumerWidget {
         SleepStagesView(stages: log.stages!),
       ],
       const SizedBox(height: 18),
-      // SPEC-231: chip "entrada manual" cuando HealthKit no está activo.
-      if (isManual) PillarCardUi.manualDataChip(),
+      // SPEC-231: chip "entrada manual" cuando HealthKit no está activo. Con un
+      // estimado no aplica: el dato no lo escribió la persona (SPEC-331).
+      if (isManual && fuenteDeSueno(log) != FuenteSueno.estimado)
+        PillarCardUi.manualDataChip(),
       // SPEC-331 (CA-14, CA-15): qué se puede hacer depende de la fuente.
       //  - Apple Health ("En cama" incluido): no se corrige aquí; manda el
       //    dato del reloj y una corrección manual no se vería.
