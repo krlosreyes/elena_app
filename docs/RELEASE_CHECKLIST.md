@@ -338,7 +338,9 @@ Decisión de Carlos (5-dic): 97 solo para probar el widget en TestFlight interno
 2. Prueba de todas las pantallas:    ☑ todas_las_pantallas_test en verde (incluye elena://hoy?src=widget y la franja del modo de prueba)
 3. qa-auditor (veredicto, fecha):    ☑ widget hasta 46131af APROBADO (3/4-dic) · merge 8531961 + 8d3db32 APROBADO CON OBSERVACIONES 5-dic
    ciencia-coherencia (si aplica):   ☑ meta con tope del widget COHERENTE 5-dic · hallazgo de ayuno bloqueado → eceae6e (confirmación: ver abajo)
-4. validar.sh / release_ios.sh:      ☐
+4. validar.sh / release_ios.sh:      ☑ validar.sh VERDE sobre d7100d1 (3627 pruebas, 69 reglas). release_ios.sh: bump a8c9814,
+                                       build/ios/ipa/elena_app.ipa 5-dic 12:57 (62 MB), con ElenaWidget.appex. Push falló (rama sin upstream).
+                                       "OK: el binario de Release no contiene el modo de prueba (ni el plist de demostración)."
 5. Recorrido en TestFlight (Carlos): ☐  4 tamaños (inicio, bloqueo, StandBy, oscuro) ☐  se actualiza con la app cerrada (CA-2 a CA-5)
                                      ☐  tocar abre Hoy (CA-11) ☐  "Ocultar" con el iPhone bloqueado (CA-14) ☐  guía con letra grande (CA-18)
                                      ☐  pasos de la guía en tu iOS (CA-19) ☐  Google Sign-In sigue funcionando (CA-25) ☐  widget de bloqueo detectado (CA-20)
