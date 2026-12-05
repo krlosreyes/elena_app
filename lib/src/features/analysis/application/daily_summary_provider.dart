@@ -101,7 +101,8 @@ final dailySummaryProvider = Provider<DailySummary>((ref) {
   // ciclo cerrado) NO debe seguir contando para el ciclo nuevo.
   // Si hay ciclo abierto, criterio = `wokeUp >= cycle.startedAt`.
   // Si no hay ciclo (caso edge), fallback al calendario.
-  final sleepLog = sleep.lastLog;
+  // SPEC-331 (P4): el estimado sin confirmar no suma al puntaje del día.
+  final sleepLog = sleep.countedLog;
   double sleepProgress = 0;
   if (sleepLog != null) {
     final currentCycle = ref.watch(currentMetabolicCycleProvider).valueOrNull;

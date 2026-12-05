@@ -8,6 +8,7 @@ import 'package:elena_app/src/shared/data/user_profile_repository_impl.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
 import 'package:elena_app/src/features/sleep/application/sleep_notifier.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
 import 'package:elena_app/src/features/hydration/application/hydration_notifier.dart';
 import 'package:elena_app/src/features/fasting/data/fasting_interval_repository_impl.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_quality_calculator.dart';
@@ -456,9 +457,13 @@ class StreakNotifier extends StateNotifier<StreakState> {
 
     // FIX: Duration.inHours trunca al entero (6:59 → 6, no 6.98).
     // Usar inSeconds/3600.0 para precisión decimal.
-    final double sleepHours = sleep.lastLog == null
-        ? 0.0
-        : sleep.lastLog!.duration.inSeconds / 3600.0;
+    // SPEC-331 (P4, CA-10): el estimado del perfil sin confirmar NO cuenta
+    // para el pilar de la racha ni para el puntaje del día — sin el toque (o
+    // sin Apple Health, o sin registro) no hay sueño, igual que antes de
+    // SPEC-331. Apple Health, el manual y el estimado confirmado cuentan.
+    final SleepLog? countedSleep = sleep.countedLog;
+    final double sleepHours =
+        countedSleep == null ? 0.0 : countedSleep.duration.inSeconds / 3600.0;
 
     // SPEC-65: magnitudes continuas. Calculadas una sola vez aquí — NO
     // duplicamos la lógica de los `evaluateX` (esos siguen siendo el
@@ -486,14 +491,14 @@ class StreakNotifier extends StateNotifier<StreakState> {
     );
     final double? fastingMagnitudeOrNull =
         isFastingRestDay ? null : fastingMagnitude;
-    final double? sleepQualityScore = sleep.lastLog == null
+    final double? sleepQualityScore = countedSleep == null
         ? null
         : SleepQualityCalculator.calculate(
             sleepHours: sleepHours,
-            metabolicGapMinutes: sleep.lastLog!.metabolicGap.inMinutes,
-            sleepLatencyMinutes: sleep.lastLog!.sleepLatencyMinutes,
-            nightAwakenings: sleep.lastLog!.nightAwakenings,
-            subjectiveQuality: sleep.lastLog!.subjectiveQuality,
+            metabolicGapMinutes: countedSleep.metabolicGap.inMinutes,
+            sleepLatencyMinutes: countedSleep.sleepLatencyMinutes,
+            nightAwakenings: countedSleep.nightAwakenings,
+            subjectiveQuality: countedSleep.subjectiveQuality,
           );
     final double hydrationMagnitude = hydration.progressPercentage;
     // Magnitud de ejercicio: 30 min = 1.0 (full ACSM moderate session).

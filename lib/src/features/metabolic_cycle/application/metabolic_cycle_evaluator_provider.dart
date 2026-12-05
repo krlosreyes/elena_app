@@ -246,8 +246,10 @@ Future<void> _evaluate(
   // garantiza semántica correcta: el usuario comió, luego se fue a dormir
   // → fin del ciclo. Si no hubo comida en el ciclo (`lastMealTime = null`),
   // el trigger queda desactivado (usuario en ayuno completo — no cerrar).
+  // SPEC-331 (CA-11): el estimado sin confirmar no cierra el día; con Apple
+  // Health, manual o estimado confirmado funciona igual que antes.
   final sleepDetected = sleepDetectedAfterLastMeal(
-    lastLog: sleepState.lastLog,
+    lastLog: sleepState.countedLog,
     lastMealTime: lastMealTime,
   );
 

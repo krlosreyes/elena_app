@@ -86,7 +86,8 @@ final interactivePromptProvider = Provider<PillarPrompt?>((ref) {
 
   // Sueño: ¿ya registró hoy? lastLog != null indica que hay log del día.
   final sleepState = ref.watch(sleepProvider);
-  final sleepLogged = sleepState.lastLog != null;
+  // SPEC-331: el estimado sin confirmar no es un registro de la persona.
+  final sleepLogged = sleepState.countedLog != null;
 
   // Check-in emocional (SPEC-232): ya resuelto por su propio provider.
   final checkIn = ref.watch(interactiveCheckInPromptProvider);

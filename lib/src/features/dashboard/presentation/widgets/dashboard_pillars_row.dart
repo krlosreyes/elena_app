@@ -123,8 +123,13 @@ class DashboardPillarsRow extends ConsumerWidget {
     final sleepProgress = cycleSleep == null
         ? 0.0
         : (cycleSleep.duration.inMinutes / (sleepTargetH * 60)).clamp(0.0, 1.0);
-    final sleepCompleted =
-        cycleSleep != null && cycleSleep.duration.inHours >= sleepTargetH;
+    // SPEC-331 (P4): el estimado sin confirmar se muestra en el anillo, pero
+    // no marca el pilar como cumplido (igual que la racha y el puntaje).
+    final sleepEstimateUnconfirmed =
+        ref.watch(sleepProvider.select((s) => s.isEstimateUnconfirmed));
+    final sleepCompleted = cycleSleep != null &&
+        !sleepEstimateUnconfirmed &&
+        cycleSleep.duration.inHours >= sleepTargetH;
 
     // SPEC-255 RF-07: pista de pilar-ancla. Ayuno/Sueño son los únicos
     // pilares que desbloquean la vía "3/5 con ancla" — se resalta el que
