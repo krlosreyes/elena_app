@@ -62,11 +62,11 @@ void main() {
       expect(sinConfirmar, closeTo(confirmado, 1e-9));
     });
 
-    test('sin última comida registrada se mantiene la suposición de 4 h',
+    test('sin última comida registrada se supone 3 h, como Apple Health',
         () async {
       final h = await SleepHarness.montar(reloj: manana);
       addTearDown(h.cerrar);
-      expect(h.estado.lastLog!.metabolicGap, const Duration(hours: 4));
+      expect(h.estado.lastLog!.metabolicGap, const Duration(hours: 3));
     });
   });
 

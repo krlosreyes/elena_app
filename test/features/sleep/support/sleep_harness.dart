@@ -16,6 +16,7 @@ import 'package:elena_app/src/features/auth/domain/app_account.dart';
 import 'package:elena_app/src/features/auth/providers/auth_providers.dart';
 import 'package:elena_app/src/features/coaching/application/coaching_completion_service.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
+import 'package:elena_app/src/features/sleep/application/inicios_de_ayuno_provider.dart';
 import 'package:elena_app/src/features/sleep/application/sleep_notifier.dart';
 import 'package:elena_app/src/features/sleep/data/sleep_repository_impl.dart';
 import 'package:elena_app/src/features/sleep/data/sources/sleep_data_source.dart';
@@ -134,10 +135,20 @@ class FakeAppState extends Fake implements AppStateRepository {
 class _AyunoQuieto extends FastingNotifier {
   _AyunoQuieto(super.ref);
 
-  /// Fija la hora de inicio del ayuno (= la última comida) como lo haría la
+  /// Ayuno ACTIVO que empezó a [t] (= la última comida), como lo dejaría la
   /// persona al terminar de cenar.
-  void ponerUltimaComida(DateTime t) => state = state.copyWith(startTime: t);
+  void ponerUltimaComida(DateTime t) =>
+      state = state.copyWith(startTime: t, isActive: true);
+
+  /// Ayuno ya roto: tras romperlo, `startTime` pasa a ser la hora de la
+  /// ruptura (`confirmManualFastingEnd`) y `isActive` queda en falso.
+  void ponerRuptura(DateTime t) =>
+      state = state.copyWith(startTime: t, isActive: false);
 }
+
+/// Inicios de ayuno que daría el ciclo abierto y los cerrados (SPEC-331,
+/// ronda 3); la prueba los cambia con [SleepHarness.ponerIniciosDeAyuno].
+final _iniciosFalsos = StateProvider<List<DateTime>>((ref) => const []);
 
 /// Notifier de sueño con el reloj fijado por la prueba (disponible desde la
 /// costura `SleepNotifier.reloj()`).
@@ -152,6 +163,7 @@ class SleepConReloj extends SleepNotifier {
 /// Ayuno sin Firestore, para pruebas que montan el `SleepNotifier` real (lee
 /// la última comida del ayuno al calcular el estimado).
 List<Override> overridesAyunoQuieto() => [
+      iniciosDeAyunoProvider.overrideWith((ref) => ref.watch(_iniciosFalsos)),
       lastFastingIntervalProvider.overrideWith((ref) => Stream<Never>.empty()),
       lastCompletedFastingProvider.overrideWith((ref) => Stream<Never>.empty()),
       fastingProvider.overrideWith((ref) => _AyunoQuieto(ref)),
@@ -195,6 +207,8 @@ class SleepHarness {
     DateTime? reloj,
     FakeSleepDataSource? fuente,
     DateTime? ultimaComida,
+    List<DateTime> iniciosDeAyuno = const [],
+    DateTime? ruptura,
     List<Override> extraOverrides = const [],
   }) async {
     final src = fuente ?? FakeSleepDataSource();
@@ -236,8 +250,20 @@ class SleepHarness {
           .ponerUltimaComida(ultimaComida);
       await h.asentar();
     }
+    if (iniciosDeAyuno.isNotEmpty) h.ponerIniciosDeAyuno(iniciosDeAyuno);
+    if (ruptura != null) h.romperAyuno(ruptura);
+    if (iniciosDeAyuno.isNotEmpty || ruptura != null) await h.asentar();
     return h;
   }
+
+  /// Cambia los inicios de ayuno que ve el notifier (ciclo abierto + cerrados).
+  void ponerIniciosDeAyuno(List<DateTime> inicios) =>
+      container.read(_iniciosFalsos.notifier).state = inicios;
+
+  /// La persona rompe el ayuno a [t]: `startTime` = [t], ayuno inactivo.
+  void romperAyuno(DateTime t) =>
+      (container.read(fastingProvider.notifier) as _AyunoQuieto)
+          .ponerRuptura(t);
 
   /// Deja correr los microtareas pendientes (streams sincrónicos y asincrónicos).
   Future<void> asentar() async {

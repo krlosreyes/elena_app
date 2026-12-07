@@ -92,11 +92,17 @@ void main() {
     test('la última comida solo se usa si es anterior a la hora de dormir', () {
       final now = DateTime(2026, 12, 3, 9);
       final ok = estimadoDelPerfil(
-          horario: _noche, now: now, ultimaComida: DateTime(2026, 12, 2, 20))!;
+          horario: _noche,
+          now: now,
+          iniciosDeAyuno: [DateTime(2026, 12, 2, 20)])!;
       expect(ok.lastMealTime, DateTime(2026, 12, 2, 20));
+      // Un "inicio" posterior a dormir (la ruptura del ayuno) no es la comida
+      // de la noche: se supone 3 h antes, como Apple Health.
       final tarde = estimadoDelPerfil(
-          horario: _noche, now: now, ultimaComida: DateTime(2026, 12, 3, 7))!;
-      expect(tarde.lastMealTime, DateTime(2026, 12, 2, 18));
+          horario: _noche,
+          now: now,
+          iniciosDeAyuno: [DateTime(2026, 12, 3, 7)])!;
+      expect(tarde.lastMealTime, DateTime(2026, 12, 2, 19));
     });
 
     test('textos del horario: hora sin relleno, minutos con dos cifras', () {

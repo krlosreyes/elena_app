@@ -17,6 +17,8 @@ import 'package:elena_app/src/features/metabolic_cycle/domain/metabolic_cycle.da
 import '../domain/sleep_log.dart';
 import '../domain/sleep_night_priority.dart';
 import '../domain/sleep_profile_estimate.dart';
+import '../domain/ultima_comida_antes_de_dormir.dart';
+import 'inicios_de_ayuno_provider.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 
@@ -148,6 +150,24 @@ class SleepNotifier extends StateNotifier<SleepState> {
       metabolicPulseProvider,
       (_, __) => _recalcular(),
     );
+    // SPEC-331 (ronda 3): un ciclo nuevo cambia la última comida del estimado.
+    _ref.listen<List<DateTime>>(
+      iniciosDeAyunoProvider,
+      (_, __) => _recalcular(),
+    );
+  }
+
+  /// Inicios de ayuno conocidos: los ciclos (la misma fuente que usa la
+  /// importación de Apple Health) y, si hay un ayuno ACTIVO, su inicio. Con el
+  /// ayuno roto, `startTime` es la hora de la ruptura y NO es una comida de la
+  /// noche, así que solo cuenta mientras el ayuno sigue activo.
+  List<DateTime> _iniciosDeAyuno() {
+    final ayuno = _ref.read(fastingProvider);
+    final inicio = ayuno.startTime;
+    return [
+      ..._ref.read(iniciosDeAyunoProvider),
+      if (ayuno.isActive && inicio != null) inicio,
+    ];
   }
 
   static HorarioDeSueno _horarioDe(UserModel user) => HorarioDeSueno(
@@ -178,15 +198,15 @@ class SleepNotifier extends StateNotifier<SleepState> {
   void _recalcular() {
     if (!mounted) return;
     final horario = _horario;
-    // La última comida real (la misma que usa el toque al confirmar): sin ella
-    // el estimado supondría 4 h entre la cena y el sueño y daría la calidad
-    // máxima, y al confirmar el IMR bajaría con los mismos datos.
+    // La última comida sale de la misma regla que Apple Health, el toque y el
+    // registro manual (`ultimaComidaAntesDeDormir`); así el IMR no cambia al
+    // confirmar ni al llegar el dato del reloj con los mismos datos.
     final estimado = horario == null
         ? null
         : estimadoDelPerfil(
             horario: horario,
             now: reloj(),
-            ultimaComida: _ref.read(fastingProvider).startTime,
+            iniciosDeAyuno: _iniciosDeAyuno(),
           );
     final vigente = suenoVigente(guardado: _guardado, estimado: estimado);
     final sinConfirmar = vigente?.estimadoSinConfirmar ?? false;
@@ -354,7 +374,6 @@ class SleepNotifier extends StateNotifier<SleepState> {
   Future<void> confirmManualWakeUp({int? subjectiveQuality}) async {
     final now = reloj();
     final userAsync = _ref.read(currentUserStreamProvider);
-    final fastingState = _ref.read(fastingProvider);
     // SPEC-50: SleepRepository en lugar de UserRepository.
     final repo = _ref.read(sleepRepositoryProvider);
 
@@ -368,7 +387,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
       final estimado = estimadoDelPerfil(
         horario: _horarioDe(user),
         now: now,
-        ultimaComida: fastingState.startTime,
+        iniciosDeAyuno: _iniciosDeAyuno(),
       );
 
       // SPEC-231 BUG-B (ampliado por SPEC-331): si la noche ya tiene un
@@ -461,7 +480,6 @@ class SleepNotifier extends StateNotifier<SleepState> {
   }) async {
     final now = reloj();
     final userAsync = _ref.read(currentUserStreamProvider);
-    final fastingState = _ref.read(fastingProvider);
     // SPEC-50: SleepRepository en lugar de UserRepository.
     final repo = _ref.read(sleepRepositoryProvider);
 
@@ -489,8 +507,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
         id: _attributionDocId(bedtimeDt, wakeTimeDt),
         fellAsleep: bedtimeDt,
         wokeUp: wakeTimeDt,
-        lastMealTime: fastingState.startTime ??
-            bedtimeDt.subtract(const Duration(hours: 4)),
+        lastMealTime: ultimaComidaAntesDeDormir(bedtimeDt, _iniciosDeAyuno()),
         sleepLatencyMinutes: sleepLatencyMinutes,
         nightAwakenings: nightAwakenings,
         subjectiveQuality: subjectiveQuality,

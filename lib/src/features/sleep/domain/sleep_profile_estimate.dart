@@ -6,6 +6,7 @@
 import 'package:elena_app/src/core/services/day_boundary_resolver.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
+import 'package:elena_app/src/features/sleep/domain/ultima_comida_antes_de_dormir.dart';
 
 /// Hora de dormir y de despertar del perfil (onboarding), en hora local.
 class HorarioDeSueno {
@@ -44,13 +45,15 @@ String horaSinRelleno(int hora, int minuto) =>
 /// - Lleva `source: estimated` y el id `sleep_<noche>` que tendría su
 ///   documento si la persona lo confirmara.
 ///
-/// [ultimaComida] es opcional: si es anterior a la hora de dormir se usa para
-/// el hueco metabólico; si no, se supone 4 h antes (igual que el registro del
-/// toque de antes).
+/// [iniciosDeAyuno] son los inicios de ayuno conocidos. La última comida del
+/// estimado sale de la MISMA regla que usa Apple Health
+/// (`ultimaComidaAntesDeDormir`): el inicio de ayuno más reciente anterior a
+/// la hora de dormir, o 3 h antes de dormir si no hay ninguno. La hora en que
+/// la persona rompe el ayuno no es un inicio de ayuno y no va en la lista.
 SleepLog? estimadoDelPerfil({
   required HorarioDeSueno horario,
   required DateTime now,
-  DateTime? ultimaComida,
+  List<DateTime> iniciosDeAyuno = const [],
 }) {
   if (horario.esDegenerado) return null;
   final despertar = DateTime(now.year, now.month, now.day,
@@ -64,9 +67,7 @@ SleepLog? estimadoDelPerfil({
   }
   final noche =
       DayBoundaryResolver.attributionDayKey(start: dormir, end: despertar);
-  final comida = (ultimaComida != null && ultimaComida.isBefore(dormir))
-      ? ultimaComida
-      : dormir.subtract(const Duration(hours: 4));
+  final comida = ultimaComidaAntesDeDormir(dormir, iniciosDeAyuno);
   return SleepLog(
     id: 'sleep_$noche',
     fellAsleep: dormir,
