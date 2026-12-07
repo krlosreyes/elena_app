@@ -362,7 +362,9 @@ Decisión pendiente (valor por defecto aplicado): logo en el pequeño E3 → sin
 2. Prueba de todas las pantallas:    ☑ sin cambios en Dart desde el 97 (incluida en flutter test)
 3. qa-auditor (veredicto, fecha):    ☑ v2 c00d3ef..6064282 APROBADO 5-dic · ajustes 3698ad4 + 8a43763 APROBADO 7-dic
    ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud nuevos; meta efectiva ya revisada en el 97)
-4. validar.sh / release_ios.sh:      ☐
+4. validar.sh / release_ios.sh:      ☑ validar.sh --reglas VERDE sobre 8814ea3 (3627 pruebas, 69 reglas). release_ios.sh: bump 6e3d5bc (push OK),
+                                       build/ios/ipa/elena_app.ipa 7-dic 08:42 (62 MB).
+                                       "OK: el binario de Release no contiene el modo de prueba (ni el plist de demostración)."
 5. Recorrido en TestFlight (Carlos): ☐  pequeño, rectangular y circular en inicio y bloqueo ☐  oscuro ☐  tintado (iOS 18) ☐  StandBy
                                      ☐  "Ocultar" con el iPhone bloqueado: solo logo, "Elena" y "Desbloquea para ver tu día"
                                      ☐  letra grande y máxima: sin texto montado ni cortado ☐  la barra avanza sola con la app cerrada
