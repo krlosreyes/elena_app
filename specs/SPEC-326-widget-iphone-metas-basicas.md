@@ -50,6 +50,7 @@ Quien olvida abrir Elena debe ver su ayuno y sus metas del día en la pantalla d
 - **Pantalla de bloqueo, rectangular** (`accessoryRectangular`): estado del ayuno o de la ventana, en dos líneas.
 - **Pantalla de bloqueo, circular** (`accessoryCircular`): anillo de progreso del ayuno hacia la meta, con las horas en el centro.
 - **Pantalla de inicio, pequeño** (`systemSmall`): estado del ayuno arriba y "Metas de hoy: X de N" abajo, con un ícono por meta. iOS también lo muestra en StandBy (iPhone cargando de lado), incluso con el teléfono bloqueado.
+- **Pantalla de inicio, mediano** (`systemMedium`): lo mismo que el pequeño, con el nombre de cada pilar y letras más grandes (ampliación V3). iOS no lo muestra en StandBy.
 
 El tiempo de ayuno lo cuenta el propio widget a partir de la hora de inicio. Así siempre está al día aunque la app no se abra.
 
@@ -81,15 +82,15 @@ Abre Elena en Hoy (`/dashboard`). Si no hay sesión, abre el ingreso, como cualq
 - **Única entrada:** la fila "Pon a Elena en tu pantalla" en Perfil › Ajustes. Ningún otro punto de la app abre la guía: ni el onboarding, ni Hoy, ni el cierre del día, ni un aviso.
 - **Cuándo se ve la fila:**
   - iOS 16 o posterior, y
-  - el teléfono no tiene ningún widget de Elena puesto (de cualquiera de los tres tamaños).
+  - el teléfono no tiene ningún widget de Elena puesto (de cualquiera de los cuatro tamaños).
 - **Cómo se detecta el widget:** la app pregunta a iOS qué widgets de Elena están puestos (`WidgetCenter.shared.getCurrentConfigurations`). Pregunta al abrir la app, al volver a primer plano, al abrir Perfil y al tocar "Ya lo puse". La respuesta se guarda en memoria; no se guarda en Firestore.
 - **Si la persona quita el widget:** la fila vuelve a aparecer la siguiente vez que la app pregunta (al volver a primer plano o al abrir Perfil).
 - **Si iOS no responde o da error:** la fila se muestra. Es mejor mostrar una fila de más que esconder la guía a quien la necesita.
 
 ### 6. Privacidad (decisión 7)
 - Ajuste en Perfil › Ajustes: "Ocultar mis datos en la pantalla de bloqueo". **Por defecto, desactivado.** Se muestra en iOS 16 o posterior, haya o no un widget puesto, para que la persona pueda decidir antes de ponerlo.
-- **Desactivado (por defecto):** los tres widgets muestran sus datos siempre, también con el teléfono bloqueado y en StandBy.
-- **Activado:** con el teléfono bloqueado, los tres widgets muestran "Elena" · "Desbloquea para ver tu día", sin números, horas, estado ni metas, en la pantalla de bloqueo y en StandBy. Con Face ID, basta con que el teléfono reconozca a la persona para que se vean los datos.
+- **Desactivado (por defecto):** los cuatro widgets muestran sus datos siempre, también con el teléfono bloqueado y en StandBy.
+- **Activado:** con el teléfono bloqueado, los cuatro widgets muestran "Elena" · "Desbloquea para ver tu día", sin números, horas, estado ni metas, en la pantalla de bloqueo y en StandBy. Con Face ID, basta con que el teléfono reconozca a la persona para que se vean los datos.
 - **La persona se entera de que sus datos se ven** en dos lugares, con lenguaje simple: la parte "Tu privacidad" de la guía y la descripción del ajuste (textos en la sección 7, marcados [REVISAR]).
 - El ajuste es una preferencia del teléfono, no de la cuenta: se guarda en el iPhone, sigue igual al cerrar sesión o cambiar de cuenta y se borra al desinstalar la app. No va a Firestore.
 - El widget solo guarda en el teléfono el estado, las horas de inicio y de fin, los conteos de metas y el ajuste de ocultar. Nunca guarda nombre, correo, peso, IMR, % de grasa, glucosa, diagnósticos ni respuestas del cribado.
@@ -114,7 +115,7 @@ Español neutro, sin voseo, cercano y no clínico. Ninguno afirma nada de salud.
 | Ajuste, descripción **[REVISAR]** | "Si está apagado, quien mire tu iPhone bloqueado puede ver tu ayuno y tus metas. Si lo enciendes, solo se verán cuando desbloquees tu iPhone." |
 | Guía, título | "Pon a Elena en tu pantalla" |
 | Guía, introducción | "Así ves tu ayuno y tus metas sin abrir la app." |
-| Guía, inicio (4 pasos) | 1. "Mantén presionado un espacio vacío de tu pantalla de inicio." 2. "Toca Editar y luego Agregar widget." 3. "Busca Elena y elige el tamaño pequeño." 4. "Toca Agregar widget." |
+| Guía, inicio (4 pasos) | 1. "Mantén presionado un espacio vacío de tu pantalla de inicio." 2. "Toca Editar y luego Agregar widget." 3. "Busca Elena y elige el tamaño pequeño o el mediano." 4. "Toca Agregar widget." |
 | Guía, bloqueo (4 pasos) | 1. "Con el iPhone desbloqueado, mantén presionada la pantalla de bloqueo." 2. "Toca Personalizar y luego Pantalla de bloqueo." 3. "Toca el espacio debajo de la hora." 4. "Elige Elena." |
 | Guía, "Tu privacidad" **[REVISAR]** | "Lo que muestra Elena en la pantalla de bloqueo se ve aunque tu iPhone esté bloqueado. También cuando lo cargas de lado (StandBy)." · "Si prefieres que no se vea, enciende Ocultar mis datos en la pantalla de bloqueo, en Perfil › Ajustes." · "Tus datos se quedan en tu iPhone. Elena no los envía a ningún lado para mostrarlos." |
 | Guía, botones | "Ya lo puse" · "Ahora no" |
@@ -138,7 +139,7 @@ Al integrar `fix/apple-1-4-1-fuentes` (SPEC-329, ampliaciones B1–B11), la meta
 ## Criterios de aceptación
 
 **Widget**
-- **CA-1.** En iOS 16 o posterior, el iPhone ofrece los tres tamaños de la sección 1 en su galería de widgets, con el nombre y la descripción aprobados.
+- **CA-1.** En iOS 16 o posterior, el iPhone ofrece los cuatro tamaños de la sección 1 en su galería de widgets, con el nombre y la descripción aprobados.
 - **CA-2.** E1: con un ayuno iniciado a una hora T, el widget muestra un tiempo transcurrido que difiere menos de 1 min de `ahora − T`. Se comprueba con la app cerrada a la fuerza durante al menos 2 h.
 - **CA-3.** E2: al llegar a la meta, el widget pasa de E1 a E2 sin abrir la app, en menos de 1 min (con margen de iOS hasta 5 min, ver "Casos borde"). El tiempo sigue contando.
 - **CA-4.** E3: al terminar el ayuno en la app, el widget muestra "Ventana abierta" y la hora de `estimatedWindowEnd` en formato local del teléfono, en menos de 5 s después de volver a la pantalla de inicio.
@@ -153,7 +154,7 @@ Al integrar `fix/apple-1-4-1-fuentes` (SPEC-329, ampliaciones B1–B11), la meta
 - **CA-13.** Al pasar la app a segundo plano, se escribe el estado actual y se pide a iOS que redibuje los widgets. Si el estado no cambió, no se escribe.
 
 **Privacidad**
-- **CA-14.** En una instalación nueva, "Ocultar mis datos en la pantalla de bloqueo" está desactivado y, con el teléfono bloqueado, los tres widgets muestran su estado, tiempo y metas en la pantalla de bloqueo y en StandBy. Al activarlo, con el teléfono bloqueado ninguno de los tres muestra números, horas, estado ni metas (muestran "Desbloquea para ver tu día"); al desbloquear, vuelven los datos. Al desactivarlo de nuevo, los datos vuelven a verse bloqueado.
+- **CA-14.** En una instalación nueva, "Ocultar mis datos en la pantalla de bloqueo" está desactivado y, con el teléfono bloqueado, los cuatro widgets muestran su estado, tiempo y metas en la pantalla de bloqueo y en StandBy. Al activarlo, con el teléfono bloqueado ninguno de los cuatro muestra números, horas, estado ni metas (muestran "Desbloquea para ver tu día"); al desbloquear, vuelven los datos. Al desactivarlo de nuevo, los datos vuelven a verse bloqueado.
 - **CA-15.** Al cerrar sesión o eliminar la cuenta, el widget pasa a E0 antes de que termine el flujo, y no queda ningún dato de la cuenta en el almacenamiento compartido. El ajuste de ocultar se conserva, porque es del teléfono.
 - **CA-16.** Al entrar con otra cuenta en el mismo teléfono, el widget nunca muestra datos de la cuenta anterior: muestra E0 hasta que se escriben los datos de la nueva.
 - **CA-17.** El almacenamiento compartido contiene solo los campos permitidos en la sección 6 (prueba sobre el contenido escrito). No se envía nada de esto a Firestore, Analytics ni Crashlytics.
@@ -164,7 +165,7 @@ Al integrar `fix/apple-1-4-1-fuentes` (SPEC-329, ampliaciones B1–B11), la meta
 - **CA-19.** Los 8 pasos e imágenes coinciden con lo que se ve en un iPhone en español con la versión de iOS vigente y con la anterior. Lo comprueba Carlos en un iPhone real.
 - **CA-20.** Visibilidad de la fila, con una función pura probada:
   - iOS 16 o posterior y ningún widget de Elena puesto → la fila se ve.
-  - Al menos un widget de Elena puesto (rectangular, circular o pequeño) → la fila no se ve.
+  - Al menos un widget de Elena puesto (rectangular, circular, pequeño o mediano) → la fila no se ve.
   - La consulta a iOS falla o no responde → la fila se ve.
   - En un iPhone real: al poner un widget y volver a la app, la fila desaparece; al quitar todos los widgets de Elena y volver a la app, la fila vuelve. En los dos casos, a más tardar al abrir Perfil.
 - **CA-21.** En iPhones con iOS 15: la galería no ofrece el widget, la fila de Perfil no aparece y el ajuste de ocultar no aparece. La app no se cae ni muestra errores.
@@ -206,7 +207,7 @@ Al integrar `fix/apple-1-4-1-fuentes` (SPEC-329, ampliaciones B1–B11), la meta
 - Ofrecer la guía sola en cualquier momento (onboarding, Hoy, cierre del día, avisos). Decisión 8.
 - Botones dentro del widget (iOS 17): "+1 vaso de agua" y "Terminar ayuno". Es la fase 2 y coincide con RF-199-07 de SPEC-199.
 - La Live Activity del ayuno (SPEC-235): ni el lado nativo ni la corrección de sus etiquetas. Antes de activarla, una SPEC propia debe cambiar "Cetosis activa" (12 h) y "Limpieza profunda" (16 h) (`live_activity_service.dart:29-41`) y pasarlas por ciencia-coherencia, como hizo SPEC-323 con el aviso de 16 h.
-- Widgets mediano y grande, y elegir qué metas muestra el widget.
+- Widget grande, y elegir qué metas muestra el widget.
 - Mostrar el puntaje del día, la racha, el IMR, el peso, el % de grasa o la glucosa.
 - Widget o guía en iOS 15.
 - Recordatorios nuevos o cambios en los avisos existentes.
@@ -240,7 +241,7 @@ Firebase Analytics ya está en la app (SPEC-193). Eventos nuevos, sin datos pers
 
 | Evento | Cuándo | Parámetros |
 |---|---|---|
-| `widget_installed` | Al consultar a iOS, si aparece un widget de Elena que antes no estaba | `widget_kind`: `lock_rect`, `lock_circular` o `home_small` |
+| `widget_installed` | Al consultar a iOS, si aparece un widget de Elena que antes no estaba | `widget_kind`: `lock_rect`, `lock_circular`, `home_small` o `home_medium` |
 | `widget_removed` | Al consultar a iOS, si desapareció uno que estaba | `widget_kind` |
 | `widget_opened` | Al abrir la app tocando el widget | `widget_kind` |
 | `widget_guide_shown` | Al abrir la guía desde la fila de Perfil | ninguno |
@@ -269,7 +270,7 @@ Recomendado, no bloquea la construcción. Carlos las hace por su canal habitual.
 2. CA-8: los 16 casos de metas contra la misma regla que usa Hoy.
 3. Contrato de datos: el JSON escrito contiene solo los campos permitidos y su versión (CA-17). Un archivo de ejemplo compartido con la prueba Swift.
 4. Escritor con canal falso: escribe en cada evento de CA-12, no escribe si nada cambió (CA-13), vacía en cierre de sesión y eliminación de cuenta conservando el ajuste (CA-15), no mezcla cuentas (CA-16).
-5. Función pura de visibilidad de la fila (CA-20): iOS 15, iOS 16 sin widgets, con cada uno de los tres tipos, con varios, consulta fallida.
+5. Función pura de visibilidad de la fila (CA-20): iOS 15, iOS 16 sin widgets, con cada uno de los cuatro tipos, con varios, consulta fallida.
 6. Ajuste de privacidad: valor inicial desactivado en instalación nueva (CA-14) y se conserva tras cerrar sesión (CA-15).
 7. Guía a escala 2,0, incluida "Tu privacidad" (CA-18, CA-26). Fila de Perfil visible y oculta. Prueba de todas las pantallas de SPEC-316 con la ruta nueva, si la hay.
 8. CA-27: la ruta de la guía solo se navega desde la fila de Perfil (prueba de widget de la fila más revisión de qa-auditor de que no hay otra llamada).
@@ -280,7 +281,7 @@ Recomendado, no bloquea la construcción. Carlos las hace por su canal habitual.
 11. Las entradas de la línea de tiempo caen en las horas de E2, E4, E7 y vencimiento de metas.
 
 **Recorrido manual en iPhone real (Carlos, TestFlight):**
-- poner los tres widgets; comprobar que la fila de Perfil desaparece; quitar todos y comprobar que vuelve (CA-20);
+- poner los cuatro widgets; comprobar que la fila de Perfil desaparece; quitar todos y comprobar que vuelve (CA-20);
 - iniciar ayuno y cerrar la app a la fuerza 2 h (CA-2); esperar la meta (CA-3); terminar ayuno (CA-4); llegar a "Cierra tu día" (CA-5, CA-9);
 - con el ajuste en su valor inicial, bloquear el teléfono y ver los datos en la pantalla de bloqueo y en StandBy; activarlo y comprobar que se ocultan; desactivarlo (CA-14);
 - cerrar sesión y entrar con una cuenta de prueba (CA-15, CA-16);
@@ -342,7 +343,7 @@ Recomendado, no bloquea la construcción. Carlos las hace por su canal habitual.
 - Target `ElenaWidget` (SwiftUI, iOS 16), identificador `com.metamorfosis.elena.elenaApp.ElenaWidget`, App Group `group.com.metamorfosis.elena` en los dos targets.
 - `TimelineProvider` con entradas en las horas que calcula Dart, y `Text(startDate, style: .timer)` para el tiempo en vivo.
 - `.privacySensitive()` en los datos solo cuando el ajuste está activado; desactivado, no se marca nada como sensible para que iOS no los oculte por su cuenta.
-- `getCurrentConfigurations` devuelve la familia de cada widget puesto (`accessoryRectangular`, `accessoryCircular`, `systemSmall`); se traduce a `lock_rect`, `lock_circular` y `home_small`. Verificar en iPhone real que informa los de la pantalla de bloqueo (CA-20).
+- `getCurrentConfigurations` devuelve la familia de cada widget puesto (`accessoryRectangular`, `accessoryCircular`, `systemSmall`, `systemMedium`); se traduce a `lock_rect`, `lock_circular`, `home_small` y `home_medium`. Verificar en iPhone real que informa los de la pantalla de bloqueo (CA-20).
 - `widgetURL` con el esquema `elena://hoy?src=widget&kind=…`, atendido en `AppDelegate` y llevado a `/dashboard` con el mismo patrón de ruta pendiente de `NotificationRouter`.
 - Esquema nuevo en `Info.plist` sin tocar el de Google (CA-25).
 - Formato del tiempo: el estilo `.timer` muestra "13:20:05". Si Carlos prefiere "13 h 20 min", se usa una línea de tiempo por minuto (sujeto al límite de redibujado de iOS). Por defecto, `.timer`.
@@ -378,7 +379,7 @@ Alcance (solo vistas en Swift; sin datos nuevos, sin cambiar el contrato `Widget
 - **V2-7. Texto grande:** `ViewThatFits`; con texto grande primero se quita el logo, después los círculos; el estado y "X de 4" se ven siempre. Nada de texto gris pequeño: mínimo 15 pt (13 pt solo en etiquetas del circular).
 - **V2-8. Privacidad sin cambios:** con "Ocultar" activo y el iPhone bloqueado, solo logo, "Elena" y "Desbloquea para ver tu día"; sin barras, anillos ni círculos (CA-14).
 
-Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, verificados con las maquetas `vistas-previas/propuesta-a-*` como referencia y con capturas del simulador en claro, oscuro, tintado y bloqueo, y con texto al máximo sin desbordes ni textos montados. Fuera de alcance: B (barras por pilar, tamaño mediano) y la familia "en línea".
+Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, verificados con las maquetas `vistas-previas/propuesta-a-*` como referencia y con capturas del simulador en claro, oscuro, tintado y bloqueo, y con texto al máximo sin desbordes ni textos montados. Fuera de alcance: B (barras por pilar; el mediano sin barras lo agrega V3) y la familia "en línea".
 
 ### Notas de implementación v2 (5-dic-2026)
 
@@ -390,7 +391,7 @@ Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, veri
 
 ## Ampliación V3: tamaño mediano en la pantalla de inicio
 
-Estado: BORRADOR — decisión de Carlos tomada el 7-dic-2026, pendiente de visto bueno final.
+Estado: APROBADA por Carlos el 7-dic-2026 ("Provede con todo"), con las tres preguntas abiertas resueltas por defecto (P-V3-1, P-V3-2 y P-V3-3). Sale como build 99, solo TestFlight interno.
 
 ### Decisiones de Carlos (7-dic-2026)
 1. Tras probar el build 98 en TestFlight, pide el widget rectangular de la pantalla de inicio "como el de Apple Fitness": la familia `systemMedium` (338 × 158 pt en un iPhone de 6,1").
