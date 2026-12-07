@@ -6,3 +6,4 @@
 - [Merge del widget con la 96](leccion-merge-widget-con-fix-96.md) — conflictos del índice, pbxproj, meta con tope en el widget, xcodebuild Release
 - [Widget y ayuno bloqueado](leccion-widget-ayuno-bloqueado.md) — meta 0 (E6) si el cribado bloquea; clockScreeningBlocksFasting y cómo probarlo
 - [Widget v2: vistas SwiftUI](leccion-widget-v2-vistas-swiftui.md) — ViewThatFits, ProgressView, entorno no escribible, arnés de capturas
+- [Widget V3: mediano](leccion-widget-v3-mediano.md) — familias en default, RequiresWidth, textos cortados con «…», ensureVisible en la guía

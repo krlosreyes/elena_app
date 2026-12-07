@@ -144,7 +144,7 @@ cd ios && xcodebuild test -project Runner.xcodeproj -scheme ElenaWidgetTests \
 ```
 
 **Recorrido manual:**
-- [ ] CA-20: poner un widget (cualquiera de los tres) y volver a la app: la fila "Pon a Elena en tu
+- [ ] CA-20: poner un widget (cualquiera de los cuatro) y volver a la app: la fila "Pon a Elena en tu
       pantalla" desaparece a más tardar al abrir Perfil. Quitar todos y volver: la fila vuelve.
 - [ ] CA-2: iniciar un ayuno, cerrar la app a la fuerza y esperar 2 h: el tiempo del widget difiere
       menos de 1 min de la hora real.
@@ -156,7 +156,7 @@ cd ios && xcodebuild test -project Runner.xcodeproj -scheme ElenaWidgetTests \
       metas pasan a "Toca para registrar tu día" (también con el aviso apagado).
 - [ ] CA-12: registrar agua, ejercicio, comida o sueño, o cambiar una meta en "Mis objetivos": el
       widget cambia en menos de 5 s después de volver a la pantalla de inicio.
-- [ ] CA-14: con el ajuste en su valor inicial, bloquear el teléfono: los tres widgets muestran sus
+- [ ] CA-14: con el ajuste en su valor inicial, bloquear el teléfono: los cuatro widgets muestran sus
       datos en la pantalla de bloqueo y en StandBy. Activar "Ocultar mis datos en la pantalla de
       bloqueo": bloqueado, muestran "Desbloquea para ver tu día"; con Face ID, vuelven los datos.
       Desactivarlo: los datos se ven de nuevo bloqueado.
@@ -172,6 +172,19 @@ cd ios && xcodebuild test -project Runner.xcodeproj -scheme ElenaWidgetTests \
 - [ ] CA-25: ingresar con Google sigue funcionando.
 - [ ] CA-24: la Live Activity sigue sin activarse (ningún archivo nativo registra
       `elena/live_activity`).
+
+**Widget mediano de la pantalla de inicio (ampliación V3, 7-dic-2026):**
+- [ ] CA-V3-8: poner solo un mediano: la fila "Pon a Elena en tu pantalla" de Perfil desaparece;
+      quitarlo: vuelve.
+- [ ] CA-V3-9: tocar el mediano con la app cerrada y con la app abierta en otra pantalla: abre Hoy.
+- [ ] CA-V3-3: poner el mediano y el pequeño a la vez: mismos datos (estado, tiempo, "X de 4" y
+      pilares cumplidos).
+- [ ] CA-V3-7: con "Ocultar mis datos en la pantalla de bloqueo" activado, bloquear y deslizar a la
+      vista Hoy: el mediano muestra solo el logo, "Elena" y "Desbloquea para ver tu día" (sin
+      cronómetro, barra, conteo, círculos ni nombres de pilar).
+- [ ] CA-V3-5 y CA-V3-10: modo claro, oscuro y tintado; texto grande del sistema (sin texto montado
+      ni cortado, "X de 4" siempre visible); VoiceOver lee el estado, "Metas de hoy, X de 4" y cada
+      pilar ("Sueño, cumplida").
 
 ## 6. Crashlytics
 
@@ -369,5 +382,28 @@ Decisión pendiente (valor por defecto aplicado): logo en el pequeño E3 → sin
                                      ☐  "Ocultar" con el iPhone bloqueado: solo logo, "Elena" y "Desbloquea para ver tu día"
                                      ☐  letra grande y máxima: sin texto montado ni cortado ☐  la barra avanza sola con la app cerrada
                                      ☐  VoiceOver ("Ayuno: meta cumplida", metas) ☐  tocar abre Hoy ☐  pendientes del 97 (puntos 5 y 6)
+6. Crashlytics sin fatales nuevos:   ☐
+```
+
+### 1.0.1+99 (SPEC-326 ampliación V3: widget mediano, sobre el 98) — SOLO TESTFLIGHT INTERNO, NO SE ENVÍA
+
+```
+Build: 1.0.1+99   Fecha: 7-dic-2026   Rama/commit: spec-326-widget (bump lo crea release_ios.sh; Carlos lo hace con la sesión principal)
+Último build compilado: 1.0.1+98 (6e3d5bc)   Último enviado: 1.0.1+90 (498651e)   Rango nuevo: 6e3d5bc..HEAD
+SPECs: todo lo del 98 + ampliación V3 de SPEC-326 (aprobada por Carlos el 7-dic): widget mediano `systemMedium`
+       ("lo mismo, en grande": estado del ayuno y los 4 pilares con nombre), `home_medium` en Analytics, paso 3 de
+       la guía ("pequeño o el mediano") y "Comida" (no "Comidas") en el VoiceOver del pequeño. Sin datos nuevos.
+Decisión de Carlos (7-dic): solo TestFlight interno, sin revisión (P-V3-3).
+1. format / analyze / test:          ☑ dart format 0 cambios · flutter analyze 0 errores, 26 issues previos (0 nuevos) ·
+                                       flutter test 3630 pruebas verdes (2 omitidas) · Swift ElenaWidgetTests 17/17
+2. Prueba de todas las pantallas:    ☑ incluida en flutter test (sin cambios de rutas)
+3. qa-auditor (veredicto, fecha):    ☐ pendiente
+   ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud)
+4. validar.sh / release_ios.sh:      ☑ validar.sh --reglas VERDE sobre eb454a3 (3630 pruebas, 69 reglas, 24 avisos, 0 errores).
+                                       release_ios.sh: ☐ pendiente (lo corre Carlos)
+5. Recorrido en TestFlight (Carlos): ☐  solo un mediano: la fila de Perfil desaparece y vuelve al quitarlo ☐  tocar el mediano abre Hoy
+                                     ☐  mediano y pequeño a la vez: mismos datos ☐  "Ocultar" con el iPhone bloqueado (vista Hoy): solo logo, "Elena" y "Desbloquea para ver tu día"
+                                     ☐  claro, oscuro, tintado y letra grande: sin texto montado ni cortado ☐  VoiceOver (estado, "Metas de hoy, X de 4", cada pilar)
+                                     ☐  paso 3 de la guía con el texto nuevo ☐  pendientes del 98 (punto 5) ☐  pendientes del 97 (puntos 5 y 6)
 6. Crashlytics sin fatales nuevos:   ☐
 ```

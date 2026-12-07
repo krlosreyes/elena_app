@@ -574,3 +574,15 @@ Español neutro, sin voseo. **No hay textos nuevos**, salvo el paso de la guía:
 - **Capturas:** en `Harness.swift`, familia `("mediano", .systemMedium)` con marco de 338 × 158 (y 321 × 148, 364 × 170), vista anfitriona de al menos 400 pt de ancho y tintado también para el mediano.
 - **Sin ADR nuevo:** el contrato y el App Group no cambian; `home_medium` amplía una lista cerrada de Analytics (decisión reversible).
 - **Commits:** `SPEC-326: ampliación V3 aprobada` · `SPEC-326: mediano reconocido por la app (WidgetKind, canal, Analytics)` · `SPEC-326: vista del widget mediano` · `SPEC-326: paso 3 de la guía` · `SPEC-326: capturas del mediano y bloque del build en RELEASE_CHECKLIST`. Cada uno con `dart format`, `flutter analyze`, `flutter test` y `ElenaWidgetTests` en verde.
+
+### Notas de implementación V3 (7-dic-2026)
+
+- Código: `MediumView`, `MediumLayout`, `MediumPillars`, `MediumGoalsCount` y `RequiresWidth` en `ios/ElenaWidget/WidgetViews.swift`; `mediumSections`, `WidgetPillar` y `WidgetSize` (valor de Analytics de cada familia) en `WidgetPresentation.swift`. Sin cambios en `WidgetSnapshot`, `WidgetDisplayLogic` ni en lo que escribe Dart. `GoalsRow` del pequeño lee ahora los nombres de `WidgetPillar` (P-V3-2: VoiceOver dice "Comida"); las capturas del pequeño, el rectangular y el circular son idénticas byte a byte, salvo E1 y E2, que llevan un cronómetro vivo (solo cambian los segundos).
+- Variante 4 de `ViewThatFits` (pilares en dos columnas de dos): se implementó con `RequiresWidth` (si el ancho natural no cabe, ocupa un alto imposible y `ViewThatFits` pasa a la siguiente variante), pero en la práctica no llega a elegirse: con "Ejercicio" a 15 pt cada celda mide más de 95 pt y la columna 150 pt. Con texto xxxLarge se pasa directo a los 4 círculos sin nombre (variante 5).
+- "Metas de hoy · X de 4" casi nunca cabe en una línea en una columna de 150 pt a texto Large: el mediano usa "Metas" y "X de 4" en una línea (texto ya aprobado en V2-6).
+- En el último recurso los círculos van en fila, centrados en vertical en la columna derecha.
+- Los títulos y textos largos del mediano no llevan límite de líneas fuera del último recurso (con el límite, a texto máximo el título "Toca para registrar tu día" salía cortado con "…").
+- El texto secundario ("Hasta las", etiqueta de metas) usa #334155 en claro y el color principal en oscuro (`SmallStyle.textSecondary`). La línea vertical entre columnas y los rieles de las barras usan `track`, que no es texto.
+- Capturas: `docs/diseno/widget-v2/capturas-simulador/vistas-reales/mediano-*` (66). Arnés con `("mediano", .systemMedium)`, marco de 338 × 158 pt y también 321 × 148 y 364 × 170, y vista anfitriona de 400 pt.
+- Pruebas: 5 nuevas en `ElenaWidgetTests` (17 en total) y, en Dart, `widget_kind_test`, `method_channel_home_widget_bridge_test`, `home_widget_analytics_test`, `widget_deep_link_test`, `widget_install_providers_test` y `widget_guide_screen_test`. Las pruebas de toque de la guía ahora hacen visible el botón antes de tocarlo: la frase más larga del paso 3 lo empuja unos píxeles fuera de la pantalla de prueba de 844 pt (no afecta a la persona: la guía se desplaza).
+
