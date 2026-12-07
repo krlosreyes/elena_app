@@ -148,5 +148,7 @@ SuenoVigente? suenoVigente({SleepLog? guardado, SleepLog? estimado}) {
 }
 
 /// Las ventanas `[se durmió, despertó]` de [a] y [b] comparten algún tramo.
+/// Es estricto: si solo se tocan (se durmió de una == despertó de la otra) NO
+/// se cruzan, y decide la clave de noche (con empate de noche gana lo guardado).
 bool _seSolapan(SleepLog a, SleepLog b) =>
     a.fellAsleep.isBefore(b.wokeUp) && b.fellAsleep.isBefore(a.wokeUp);

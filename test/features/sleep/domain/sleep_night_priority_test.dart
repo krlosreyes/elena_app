@@ -308,5 +308,50 @@ void main() {
       expect(v?.estimadoSinConfirmar, isTrue);
       expect(v?.log, same(estimado));
     });
+
+    // Bordes: ventanas que SOLO SE TOCAN (se durmió de uno == despertó del
+    // otro). El solapamiento es estricto: tocarse no es cruzarse, y entonces
+    // decide la clave de noche; con empate de noche gana lo guardado.
+    group('ventanas que solo se tocan', () {
+      test(
+          'lo guardado termina justo cuando empieza el estimado (22:00): no '
+          'hay cruce y es de una noche anterior, manda el estimado', () {
+        final termina = _log('hk_sleep_termina',
+            dormir: DateTime(2026, 12, 2, 14),
+            despertar: DateTime(2026, 12, 2, 22));
+        expect(termina.wokeUp, estimado.fellAsleep, reason: 'precondición');
+        expect(nocheDeSueno(termina).compareTo(nocheDeSueno(estimado)),
+            lessThan(0),
+            reason: 'precondición: noche anterior');
+        final v = suenoVigente(guardado: termina, estimado: estimado);
+        expect(v?.estimadoSinConfirmar, isTrue);
+        expect(v?.log, same(estimado));
+      });
+
+      test(
+          'lo guardado empieza justo cuando termina el estimado (6:00): no '
+          'hay cruce y es de la noche del estimado o posterior, manda lo '
+          'guardado', () {
+        final empieza = _log('hk_sleep_empieza',
+            dormir: DateTime(2026, 12, 3, 6),
+            despertar: DateTime(2026, 12, 3, 14));
+        expect(empieza.fellAsleep, estimado.wokeUp, reason: 'precondición');
+        expect(nocheDeSueno(empieza).compareTo(nocheDeSueno(estimado)),
+            greaterThanOrEqualTo(0),
+            reason: 'precondición: misma noche o posterior');
+        final v = suenoVigente(guardado: empieza, estimado: estimado);
+        expect(v?.log.id, 'hk_sleep_empieza');
+        expect(v?.estimadoSinConfirmar, isFalse);
+      });
+
+      test('un minuto de cruce sí cuenta como la misma noche', () {
+        final cruza = _log('hk_sleep_cruza',
+            dormir: DateTime(2026, 12, 2, 14),
+            despertar: DateTime(2026, 12, 2, 22, 1));
+        final v = suenoVigente(guardado: cruza, estimado: estimado);
+        expect(v?.log.id, 'hk_sleep_cruza');
+        expect(v?.estimadoSinConfirmar, isFalse);
+      });
+    });
   });
 }
