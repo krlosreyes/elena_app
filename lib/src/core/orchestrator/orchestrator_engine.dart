@@ -43,6 +43,9 @@ class OrchestratorEngine {
   /// [state] — snapshot del MetabolicState (del metabolicStateProvider)
   /// [user] — UserModel con perfil circadiano
   /// [streak] — StreakState con adherencia semanal y pilares completados
+  /// [sleepEstimateUnconfirmed] — SPEC-331: el sueño del [state] es el
+  /// estimado del horario del perfil que la persona no confirmó. Entra al IMR,
+  /// pero no es una noche medida: el aviso "Dormiste poco" no se genera.
   ///
   /// Retorna: OrchestratorState determinista. Si `state` es vacío
   /// (`timestamp == null` o `lastMealTime == null` — ver SPEC-60), retorna
@@ -51,6 +54,7 @@ class OrchestratorEngine {
     required MetabolicState state,
     required UserModel user,
     required StreakState streak,
+    bool sleepEstimateUnconfirmed = false,
   }) {
     // SPEC-60: el state vacío no se procesa. Retornamos el initial seguro
     // para no inventar `now` con `DateTime.now()` ni manipular timestamps null.
@@ -119,6 +123,7 @@ class OrchestratorEngine {
       circadianPhase: circadianPhase,
       state: state,
       streak: streak,
+      sleepEstimateUnconfirmed: sleepEstimateUnconfirmed,
     );
 
     return OrchestratorState(
@@ -344,6 +349,7 @@ class OrchestratorEngine {
     required CircadianPhase circadianPhase,
     required MetabolicState state,
     required StreakState streak,
+    required bool sleepEstimateUnconfirmed,
   }) {
     final List<Recommendation> recs = [];
 
@@ -376,8 +382,11 @@ class OrchestratorEngine {
       ));
     }
 
-    // Sueño deficiente
-    if (state.sleepQuality < 0.5 && state.sleepHoursRaw > 0) {
+    // Sueño deficiente. SPEC-331: no con el estimado del horario sin confirmar
+    // (no es una noche medida: "Dormiste poco" no se puede afirmar).
+    if (!sleepEstimateUnconfirmed &&
+        state.sleepQuality < 0.5 &&
+        state.sleepHoursRaw > 0) {
       recs.add(const Recommendation(
         id: 'sleep_insufficient',
         priority: RecommendationPriority.medium,
