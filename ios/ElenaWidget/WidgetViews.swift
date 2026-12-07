@@ -219,6 +219,10 @@ struct BrandHeader: View {
     var compact = false
     /// El pequeño y el rectangular usan `.subheadline`; el mediano, `.headline`.
     var font: Font = .subheadline.weight(.semibold)
+    /// Líneas máximas del título. El mediano pasa `nil` salvo en el último
+    /// recurso: así un título largo hace crecer la altura y `ViewThatFits`
+    /// pasa a una variante menor en vez de cortarlo con "…".
+    var lineLimit: Int? = 2
 
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
@@ -227,7 +231,7 @@ struct BrandHeader: View {
             }
             Text(title)
                 .font(font)
-                .lineLimit(2)
+                .lineLimit(lineLimit)
                 .minimumScaleFactor(compact ? 0.75 : 1)
                 .accessibilityLabel(spokenTitle ?? title)
         }
@@ -1004,7 +1008,7 @@ struct MediumLayout: View {
                     BrandHeader(
                         title: lines.title, spokenTitle: lines.spokenTitle, showsLogo: logo,
                         logoSide: 20, logoTint: style.accent, compact: compact,
-                        font: .headline
+                        font: .headline, lineLimit: compact ? 2 : nil
                     )
                     .widgetAccentableIf(true)
                 }
@@ -1060,7 +1064,7 @@ struct MediumLayout: View {
         default:
             DetailText(detail: lines.detail)
                 .font(.body)
-                .lineLimit(compact ? 2 : 3)
+                .lineLimit(compact ? 2 : nil)
                 .minimumScaleFactor(compact ? 0.75 : 1)
         }
     }
@@ -1089,7 +1093,7 @@ struct MediumLayout: View {
             // Metas vencidas: sin números ni pilares.
             Text(WidgetCopy.stale)
                 .font(.body)
-                .lineLimit(compact ? 3 : 4)
+                .lineLimit(compact ? 3 : nil)
         case .none:
             EmptyView()
         }
