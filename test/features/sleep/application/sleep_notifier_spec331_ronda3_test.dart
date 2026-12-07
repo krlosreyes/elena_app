@@ -238,6 +238,20 @@ void main() {
       expect(h.fuente.escrituras, isEmpty);
     });
 
+    test(
+        'un ayuno roto ANTES de dormir (a las 12:00 de ayer) no cuenta como '
+        'última comida: solo isActive lo decide', () async {
+      // startTime = 12:00 cae dentro de las 14 h previas a dormir (22:00), así
+      // que solo `isActive == false` lo deja fuera.
+      final h = await SleepHarness.montar(
+          reloj: ahora, ruptura: DateTime(2026, 12, 2, 12));
+      addTearDown(h.cerrar);
+      h.pulso.add(ahora); // el pulso recalcula el estimado con el ayuno roto
+      await h.asentar();
+      expect(h.estado.lastLog!.lastMealTime, DateTime(2026, 12, 2, 19));
+      expect(h.estado.lastLog!.metabolicGap, const Duration(hours: 3));
+    });
+
     test('sin ningún inicio de ayuno se supone 3 h, como Apple Health',
         () async {
       final h = await SleepHarness.montar(reloj: ahora);

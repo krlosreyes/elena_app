@@ -24,6 +24,23 @@ void main() {
       );
     });
 
+    test('un inicio de ayuno exactamente a la hora de dormir sí cuenta', () {
+      // La regla es "entre 14 h antes y el momento de dormirse": el límite de
+      // dormir es inclusivo, como el de las 14 h. Solo lo estrictamente
+      // posterior se ignora.
+      expect(ultimaComidaAnteriorADormir(dormir, [dormir]), dormir);
+      expect(
+        ultimaComidaAnteriorADormir(
+            dormir, [DateTime(2026, 12, 2, 21), dormir]),
+        dormir,
+      );
+      expect(
+        ultimaComidaAnteriorADormir(
+            dormir, [dormir.add(const Duration(minutes: 1))]),
+        isNull,
+      );
+    });
+
     test('ignora lo que cae 14 h o más antes; el límite exacto sí cuenta', () {
       expect(
         ultimaComidaAnteriorADormir(dormir, [DateTime(2026, 12, 2, 7, 59)]),
