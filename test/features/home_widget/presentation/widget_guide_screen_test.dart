@@ -106,7 +106,7 @@ void main() {
     expect(WidgetGuideCopy.homeSteps, [
       'Mantén presionado un espacio vacío de tu pantalla de inicio.',
       'Toca Editar y luego Agregar widget.',
-      'Busca Elena y elige el tamaño pequeño.',
+      'Busca Elena y elige el tamaño pequeño o el mediano.',
       'Toca Agregar widget.',
     ]);
     expect(WidgetGuideCopy.lockSteps, [
@@ -188,6 +188,8 @@ void main() {
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('guide-later')), 300,
         scrollable: scrollable);
+    await tester.ensureVisible(find.byKey(const ValueKey('guide-later')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('guide-later')));
     await tester.pumpAndSettle();
     expect(find.text('PERFIL'), findsOneWidget);
@@ -201,6 +203,8 @@ void main() {
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('guide-done')), 300,
         scrollable: scrollable);
+    await tester.ensureVisible(find.byKey(const ValueKey('guide-done')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('guide-done')));
     await tester.pumpAndSettle();
     expect(find.text('PERFIL'), findsOneWidget);
@@ -221,6 +225,8 @@ void main() {
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey('guide-done')), 300,
           scrollable: scrollable);
+      await tester.ensureVisible(find.byKey(const ValueKey('guide-done')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('guide-done')));
       await tester.pumpAndSettle();
       expect(_shown().last, 'widget_guide_closed:outcome=done');
@@ -233,6 +239,8 @@ void main() {
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey('guide-later')), 300,
           scrollable: scrollable);
+      await tester.ensureVisible(find.byKey(const ValueKey('guide-later')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('guide-later')));
       await tester.pumpAndSettle();
       expect(_shown().last, 'widget_guide_closed:outcome=later');

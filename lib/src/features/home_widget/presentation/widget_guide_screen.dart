@@ -28,7 +28,7 @@ class WidgetGuideCopy {
   static const List<String> homeSteps = [
     'Mantén presionado un espacio vacío de tu pantalla de inicio.',
     'Toca Editar y luego Agregar widget.',
-    'Busca Elena y elige el tamaño pequeño.',
+    'Busca Elena y elige el tamaño pequeño o el mediano.',
     'Toca Agregar widget.',
   ];
   static const String lockTitle = 'En tu pantalla de bloqueo';
