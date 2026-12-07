@@ -237,25 +237,58 @@ void main() {
     });
   });
 
-  group(
-      'Sueño medido: el mensaje de hormona de crecimiento cita el sueño profundo',
-      () {
-    testWidgets('con 7 h o más: sin "ciclos REM"', (tester) async {
+  group('Sueño medido: el mensaje solo dice lo que tiene fuente', () {
+    // La fuente citada para el sueño profundo (Tasali et al., PNAS 2008) solo
+    // respalda la sensibilidad a la insulina; "hormona de crecimiento",
+    // "repara músculo" y "reduce inflamación" no tienen fuente en el registro.
+    const sinFuente = [
+      'hormona de crecimiento',
+      'repara músculo',
+      'reduce inflamación',
+      'inflamación',
+    ];
+
+    testWidgets(
+        'con 7 h o más: sueño profundo e insulina, sin lo no respaldado',
+        (tester) async {
       await _montar(tester, log: _log('hk_sleep_a'));
       expect(find.textContaining('ciclos REM'), findsNothing);
-      expect(find.textContaining('sueño profundo'), findsOneWidget);
+      expect(find.textContaining('sensibilidad a la insulina'), findsOneWidget);
       expect(find.text('Dormiste'), findsOneWidget);
+      for (final frase in sinFuente) {
+        expect(find.textContaining(frase), findsNothing, reason: frase);
+      }
     });
 
-    testWidgets('con menos de 7 h: la GH se asocia al sueño profundo',
-        (tester) async {
+    testWidgets(
+        'con menos de 7 h: sueño profundo e insulina, sin lo no '
+        'respaldado', (tester) async {
       await _montar(tester,
           log: _log('hk_sleep_corto',
               dormir: DateTime(2026, 12, 3, 0, 30),
               despertar: DateTime(2026, 12, 3, 5, 30)));
       expect(find.textContaining('GH pulsátil'), findsNothing);
-      expect(find.textContaining('sueño profundo'), findsOneWidget);
+      expect(find.textContaining('sensibilidad a la insulina'), findsOneWidget);
+      for (final frase in sinFuente) {
+        expect(find.textContaining(frase), findsNothing, reason: frase);
+      }
     });
+
+    for (final corto in [false, true]) {
+      testWidgets(
+          'el mensaje se lee a 14 pt o más y opaco '
+          '(${corto ? "menos de 7 h" : "7 h o más"})', (tester) async {
+        await _montar(tester,
+            log: corto
+                ? _log('hk_sleep_corto',
+                    dormir: DateTime(2026, 12, 3, 0, 30),
+                    despertar: DateTime(2026, 12, 3, 5, 30))
+                : _log('hk_sleep_a'));
+        final f = find.textContaining('sensibilidad a la insulina');
+        expect(_tamano(tester, f), greaterThanOrEqualTo(14));
+        expect(_color(tester, f).a, 1.0, reason: 'blanco opaco, no gris');
+      });
+    }
 
     testWidgets('el chip "Entrada manual" sigue con un registro manual',
         (tester) async {
@@ -263,6 +296,33 @@ void main() {
           log: _log('sleep_20261203', source: SleepSource.manual),
           saludConectada: false);
       expect(find.textContaining('Entrada manual'), findsOneWidget);
+    });
+  });
+
+  group('Rótulos de las horas', () {
+    testWidgets('estimado sin confirmar: "Hora de dormir" y "Despertar"',
+        (tester) async {
+      await _montar(tester, log: estimado, estimadoSinConfirmar: true);
+      expect(find.text('Hora de dormir'), findsOneWidget);
+      expect(find.text('Despertar'), findsOneWidget);
+      expect(find.text('Acostado'), findsNothing);
+      expect(find.text('Despertaste'), findsNothing);
+    });
+
+    testWidgets('dato medido o confirmado: "Acostado" y "Despertaste"',
+        (tester) async {
+      await _montar(tester, log: _log('hk_sleep_a'));
+      expect(find.text('Acostado'), findsOneWidget);
+      expect(find.text('Despertaste'), findsOneWidget);
+      expect(find.text('Hora de dormir'), findsNothing);
+      expect(find.text('Despertar'), findsNothing);
+    });
+
+    testWidgets('estimado ya confirmado: "Acostado" y "Despertaste"',
+        (tester) async {
+      await _montar(tester, log: estimado);
+      expect(find.text('Acostado'), findsOneWidget);
+      expect(find.text('Despertaste'), findsOneWidget);
     });
   });
 

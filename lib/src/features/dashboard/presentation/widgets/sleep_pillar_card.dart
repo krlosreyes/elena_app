@@ -125,7 +125,8 @@ class SleepPillarCard extends ConsumerWidget {
           else
             PillarCardUi.miniStat('Dormiste', '${hours}h ${minutes}m', accent,
                 big: true),
-          PillarCardUi.miniStat('Acostado', fmt(log.fellAsleep), Colors.white),
+          PillarCardUi.miniStat(sinConfirmar ? 'Hora de dormir' : 'Acostado',
+              fmt(log.fellAsleep), Colors.white),
           PillarCardUi.miniStat(sinConfirmar ? 'Despertar' : 'Despertaste',
               fmt(log.wokeUp), Colors.white),
         ],
@@ -156,13 +157,16 @@ class SleepPillarCard extends ConsumerWidget {
         const SizedBox(height: 6),
         PillarCardUi.completionLabel(pct),
         const SizedBox(height: 16),
-        // La hormona de crecimiento se libera sobre todo en el sueño profundo
-        // (N3), como dice `SleepStageScience.deep`; no en el REM.
+        // Solo lo que tiene fuente en el registro: 7 horas o más (AASM, Watson
+        // 2015) y que el sueño profundo protege la sensibilidad a la insulina
+        // (Tasali 2008). La hormona de crecimiento, "repara músculo" y "reduce
+        // inflamación" no tienen fuente ahí y no se dicen. 14 pt (55+).
         PillarCardUi.benefitChip(
           accent: accent,
+          fontSize: 14,
           text: hours >= 7
-              ? '✓ Sueño reparador: la hormona de crecimiento se libera sobre todo en el sueño profundo'
-              : 'Buscas sueño reparador: dormir 7-9h da tiempo al sueño profundo, cuando se libera la hormona de crecimiento que repara músculo y reduce inflamación.',
+              ? '✓ Dormiste 7 horas o más, lo que recomiendan los expertos. El sueño profundo protege tu sensibilidad a la insulina.'
+              : 'La meta son 7 horas o más. El sueño profundo protege tu sensibilidad a la insulina.',
         ),
       ],
       // SPEC-304: si el dispositivo midió etapas, mostramos el desglose +

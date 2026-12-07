@@ -112,7 +112,13 @@ class PillarCardUi {
     );
   }
 
-  static Widget benefitChip({required Color accent, required String text}) {
+  /// [fontSize] por defecto 12,5 pt (los demás pilares). El pilar Sueño lo sube
+  /// a 14 pt para la audiencia de 55+ (SPEC-331).
+  static Widget benefitChip({
+    required Color accent,
+    required String text,
+    double fontSize = 12.5,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -122,9 +128,9 @@ class PillarCardUi {
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: Colors.white,
-          fontSize: 12.5,
+          fontSize: fontSize,
           fontWeight: FontWeight.w500,
           height: 1.4,
         ),
