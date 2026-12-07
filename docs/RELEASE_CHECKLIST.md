@@ -347,3 +347,25 @@ Decisión de Carlos (5-dic): 97 solo para probar el widget en TestFlight interno
 6. Crashlytics sin fatales nuevos:   ☐
 Antes: Signing & Capabilities en Xcode (App Group group.com.metamorfosis.elena y target ElenaWidget registrados en la cuenta de Apple).
 ```
+
+### 1.0.1+98 (SPEC-326 widget v2, diseño A, sobre el 97) — SOLO TESTFLIGHT INTERNO, NO SE ENVÍA
+
+```
+Build: 1.0.1+98   Fecha: 7-dic-2026   Rama/commit: spec-326-widget (bump lo crea release_ios.sh)
+Último build compilado: 1.0.1+97 (a8c9814)   Último enviado: 1.0.1+90 (498651e)   Rango nuevo: a8c9814..HEAD
+SPECs: todo lo del 97 + ampliación v2 de SPEC-326 (diseño A elegido por Carlos 5-dic; V2-1 a V2-8 en 7f5ecd9):
+       logo, barra del ayuno hasta la meta, metas por forma, circular con hora de cierre y 4 tramos, paleta clara,
+       "Meta cumplida" / "Metas" (corrige "Metas de hoy" + "2 de 4" montados en el 97). No incluye SPEC-331 (sueño).
+Decisión de Carlos (5-dic): solo TestFlight interno para probar el widget. No se envía a revisión.
+Decisión pendiente (valor por defecto aplicado): logo en el pequeño E3 → sin logo cuando no cabe.
+1. format / analyze / test:          ☑ 0 cambios, 26 issues previos (0 nuevos), 3627 pruebas; Swift ElenaWidgetTests 12/12 (qa-auditor 7-dic)
+2. Prueba de todas las pantallas:    ☑ sin cambios en Dart desde el 97 (incluida en flutter test)
+3. qa-auditor (veredicto, fecha):    ☑ v2 c00d3ef..6064282 APROBADO 5-dic · ajustes 3698ad4 + 8a43763 APROBADO 7-dic
+   ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud nuevos; meta efectiva ya revisada en el 97)
+4. validar.sh / release_ios.sh:      ☐
+5. Recorrido en TestFlight (Carlos): ☐  pequeño, rectangular y circular en inicio y bloqueo ☐  oscuro ☐  tintado (iOS 18) ☐  StandBy
+                                     ☐  "Ocultar" con el iPhone bloqueado: solo logo, "Elena" y "Desbloquea para ver tu día"
+                                     ☐  letra grande y máxima: sin texto montado ni cortado ☐  la barra avanza sola con la app cerrada
+                                     ☐  VoiceOver ("Ayuno: meta cumplida", metas) ☐  tocar abre Hoy ☐  pendientes del 97 (puntos 5 y 6)
+6. Crashlytics sin fatales nuevos:   ☐
+```
