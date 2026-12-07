@@ -387,3 +387,189 @@ Criterios de aceptación nuevos: CA-V2-1 a CA-V2-8 = los puntos anteriores, veri
 - Mínimo 55+ (H3, 5-dic-2026): ningún texto informativo se achica por debajo de 15 pt. `GoalsCount` y la línea de metas del rectangular E3 ya no usan `minimumScaleFactor`: `ViewThatFits` cambia a la variante en dos líneas. Se mantienen factores menores que 1 solo donde el tamaño resultante sigue en 15 pt o más (cronómetros, 22 pt × 0,7 y 26 pt × 0,6; anillo del circular) y en las variantes de último recurso con texto máximo (`compact`, texto limitado a xxxLarge y factor 0,75-0,85, donde el tamaño efectivo supera 15 pt). El "3 de 4" del rectangular E3 lleva 6 pt de margen derecho. Ese piso de 15 pt vale con el tamaño de texto del sistema en Large o mayor: con `ScaledMetric`, en tamaños menores que Large el cronómetro y las variantes `compact` pueden quedar por debajo de 15 pt (qa-auditor, 7-dic-2026). Se acepta porque quien elige texto pequeño lo pide así; se revisa en TestFlight.
 - A texto máximo (accesibilidad 5) hay una variante de último recurso: sin logo, círculos ni barra, y en el circular el texto se limita a "xLarge".
 - Capturas: `docs/diseno/widget-v2/capturas-simulador/`.
+
+## Ampliación V3: tamaño mediano en la pantalla de inicio
+
+Estado: BORRADOR — decisión de Carlos tomada el 7-dic-2026, pendiente de visto bueno final.
+
+### Decisiones de Carlos (7-dic-2026)
+1. Tras probar el build 98 en TestFlight, pide el widget rectangular de la pantalla de inicio "como el de Apple Fitness": la familia `systemMedium` (338 × 158 pt en un iPhone de 6,1").
+2. Elige la opción **"Lo mismo, en grande"**: el mediano muestra exactamente los mismos datos que el pequeño de la v2 (diseño A): logo y título, estado del ayuno con su barra o cronómetro, y los 4 pilares (Sueño, Agua, Ejercicio, Comida) cumplidos o pendientes, ahora **con el nombre de cada pilar y letras más grandes**.
+3. **Sin datos nuevos.** Sin barras de avance por pilar (eso es la propuesta B y queda fuera). No cambia el contrato `WidgetSnapshot`, ni el ADR 0001, ni la revisión de privacidad.
+
+Lo demás de esta sección (disposición, tamaños, textos de la guía, valor de Analytics, pruebas) es propuesta de Claude.
+
+### Propósito
+Quien quiere ver su día de un vistazo en la pantalla de inicio tiene hoy un solo tamaño, el pequeño, donde los pilares son 4 círculos sin nombre y el texto va al mínimo. El mediano muestra lo mismo con más espacio: el nombre de cada pilar se lee sin adivinar el ícono y las letras son más grandes, pensando en la persona de 55+.
+
+### Hechos verificados en el código (7-dic-2026, rama `spec-326-widget`)
+
+| Dónde | Qué hay hoy | Qué significa para V3 |
+|---|---|---|
+| `ios/ElenaWidget/ElenaWidget.swift:81` | `.supportedFamilies([.accessoryRectangular, .accessoryCircular, .systemSmall])` | Se agrega `.systemMedium`. El comentario de `:2-3` ("Tres tamaños") pasa a cuatro. |
+| `ios/ElenaWidget/WidgetViews.swift:859-869` | `default:` dibuja `SmallView` para cualquier familia que no sea de bloqueo. | Sin cambio, el mediano saldría como el pequeño estirado. Hace falta un `case .systemMedium` con su vista propia. |
+| `ios/ElenaWidget/WidgetViews.swift:854` | `.elenaWidgetBackground(isAccessory: family != .systemSmall)` | **Defecto latente:** el mediano se trataría como de bloqueo: fondo transparente y, en iOS 16, sin margen. Debe usar el fondo del pequeño (CA-V3-6). |
+| `ios/ElenaWidget/WidgetViews.swift:873-881` | `deepLink`: `default: kind = "home_small"`. | **Defecto latente:** tocar el mediano se contaría como `home_small` en `widget_opened`. Necesita su valor propio (CA-V3-9). |
+| `ios/Runner/HomeWidgetChannel.swift:83-88` | La traducción de `getCurrentConfigurations` devuelve `nil` para cualquier familia que no sea de las tres. | **Defecto latente:** con solo un mediano puesto, la app cree que no hay widget: la fila "Pon a Elena en tu pantalla" sigue visible y no se registra `widget_installed`. Se agrega `systemMedium` (CA-V3-8). |
+| `lib/src/features/home_widget/domain/widget_kind.dart:6-30` | `WidgetKind` con `lockRect`, `lockCircular`, `homeSmall`. `fromFamily('systemMedium')` da `null`. | Valor nuevo `homeMedium('home_medium')`. `shouldShowWidgetRow` (`:71-76`) no cambia: ya oculta la fila con cualquier tipo. |
+| `test/features/home_widget/domain/widget_kind_test.dart:47-48, 57` | Fija la lista de tres valores y que `systemMedium` da `null`. | Esa prueba **debe cambiar** a propósito (es el comportamiento que esta ampliación cambia). |
+| `lib/src/features/home_widget/presentation/widget_guide_screen.dart:31` | Paso 3: "Busca Elena y elige el tamaño pequeño." | Texto nuevo (sección "Textos" de V3 y P-V3-1). |
+| `lib/src/features/dashboard/presentation/widgets/dashboard_pillars_row.dart:270-327` | Nombres en Hoy: "Sueño", "Agua", "Ejercicio", "Comida". | Son los nombres que muestra el mediano. No son textos nuevos. |
+| `ios/ElenaWidget/WidgetViews.swift:308-311` | VoiceOver del pequeño dice "Comidas" (con s). Hoy dice "Comida". | Diferencia ya existente. Ver P-V3-2. |
+| `docs/diseno/widget-v2/herramienta-capturas/Harness.swift:67-70, 103-116, 151` | Solo genera pequeño, rectangular y circular, en una vista de 200 × 200 pt. | Hay que agregar el mediano y agrandar la vista para que quepan 338 pt (plan). |
+
+### Qué muestra el mediano en cada estado
+
+Disposición general: **dos columnas**. A la izquierda, el estado del ayuno (igual que la parte de arriba del pequeño) y la línea "Metas de hoy · X de 4". A la derecha, los 4 pilares en una lista vertical, cada uno con su círculo (relleno = cumplido, aro = pendiente) y su nombre. Entre las dos columnas, una línea fina vertical de separación, solo decorativa. En los estados sin datos de metas, una sola columna a lo ancho.
+
+| Estado | Columna izquierda | Columna derecha |
+|---|---|---|
+| E0 Sin sesión | — (una sola columna): logo + "Elena" · "Abre Elena para empezar" | — |
+| E1 Ayunando | Logo + "Ayunando" · cronómetro grande en vivo · barra del ayuno hacia la meta efectiva con tope · "Metas de hoy · X de 4" | Los 4 pilares con nombre |
+| E2 Meta cumplida | Logo + "Meta cumplida" (VoiceOver: "Ayuno: meta cumplida") · cronómetro en vivo · barra llena con el check · "Metas de hoy · X de 4" | Los 4 pilares con nombre |
+| E3 Ventana abierta | Logo + "Ventana abierta" · "Hasta las" y la hora en grande · "Metas de hoy · X de 4". Si la hora ya pasó y aún no llega `closeDayAt`: solo "Ventana abierta" (desvío aprobado el 3-dic) | Los 4 pilares con nombre |
+| E4 Día por cerrar | Logo + "Tu día sigue abierto" · "Toca para cerrarlo" | Las metas ya vencieron (CA-9): "Toca para registrar tu día", sin números ni pilares |
+| E5 Sin día iniciado | Logo + "Toca para iniciar tu día" · "Metas de hoy · X de 4" | Los 4 pilares con nombre |
+| E6 Sin ayuno | Logo + "Metas de hoy" · "X de 4" en grande · barra de 4 tramos | Los 4 pilares con nombre |
+| E7 Datos vencidos | — (una sola columna): logo + "Toca para registrar tu día" | — |
+| Metas vencidas (CA-9, CA-10) en E1, E2, E3 o E5 | Igual que el estado, **sin** "Metas de hoy · X de 4" | "Toca para registrar tu día", sin números ni pilares |
+| E6 con metas vencidas | — (una sola columna): logo + "Toca para registrar tu día" | — |
+| Oculto | — (una sola columna): logo + "Elena" · "Desbloquea para ver tu día". Sin barra, cronómetro, conteo, círculos **ni nombres de pilar** | — |
+
+Notas:
+- Mismos datos que el pequeño en cada estado: el mediano no muestra nada que el pequeño no muestre, solo agrega los nombres de los pilares, que son texto fijo.
+- Orden de los pilares: el de Hoy (Sueño, Agua, Ejercicio, Comida), el mismo de `goals.segments`.
+- Sin "Meta 16 h" ni ninguna hora de meta (la maqueta B la tenía; es texto nuevo y en gris, queda fuera).
+- En E6 la cuenta "X de 4" va solo a la izquierda; la lista de la derecha no repite el conteo.
+
+### Disposición, tamaños y colores
+
+- **Columnas:** la izquierda ocupa la mitad del ancho útil; la derecha, la otra mitad. Ancho útil en un 6,1": unos 306 pt, unos 150 pt por columna. En el iPhone más angosto con iOS 16 (SE de 4,7", mediano de 321 × 148 pt) son unos 140 pt.
+- **Fila de pilar:** círculo de 24 pt (el `GoalBadge` del pequeño, con el ícono del pilar) + nombre en estilo `.body` seminegrita (17 pt en Large). Los nombres van siempre en el color principal del texto, cumplido o no: el estado lo dice la forma del círculo, no el color del nombre.
+- **Columna izquierda:** título en `.headline` (17 pt en Large) junto al logo de 20 pt; cronómetro de 34 pt con `ScaledMetric` (en el pequeño son 26 pt); barra del ayuno de 10 pt de alto; "Metas de hoy" en `.subheadline` (15 pt) y "X de 4" en `.headline` en negrita. Si "Metas de hoy" y "X de 4" no caben en una línea, se usa "Metas" (texto ya aprobado en V2-6) y, si tampoco, las dos palabras una bajo la otra. Nunca se montan (el defecto "Metas de hoy2 de 4" de la maqueta B no puede repetirse).
+- **Claro:** fondo blanco, texto #020617 y #334155, logo y barra en teal #00866A, círculos con la paleta oscurecida de V2-5 (índigo #4F46E5, azul #0284C7, menta #0D9488, naranja #EA580C). Es la misma `WidgetPaletteSpec.light` del pequeño; no hay colores nuevos.
+- **Oscuro:** `bgSurface` #0C1422, `textPrimary`, `accent` #00C49A y colores de pilar de `AppColors` (`WidgetPaletteSpec.dark`). El verde de Ejercicio (#2DD4BF) y el de marca se parecen, pero van en columnas distintas.
+- **Tintado (iOS 18):** todo en el color que pone iOS. Los círculos cumplidos llevan `widgetAccentable` como en el pequeño; el relleno frente al aro sigue diciendo qué está cumplido.
+- **Textos con texto grande del sistema (`ViewThatFits`, de más a menos):**
+  1. Diseño completo.
+  2. Sin logo.
+  3. Sin barra del ayuno (ni barra de 4 tramos en E6).
+  4. Pilares en dos columnas de dos (círculo + nombre), si caben sin bajar de 15 pt.
+  5. Último recurso: los 4 círculos en fila, sin nombres, como en el pequeño, con "X de 4" siempre visible y texto limitado a xxxLarge.
+  En todas las variantes, el estado y "X de 4" se ven completos; ningún texto se corta a mitad de palabra.
+- **Mínimo 15 pt desde Large:** ningún texto informativo del mediano mide menos de 15 pt con el tamaño de texto del sistema en Large o mayor, y ninguno usa `minimumScaleFactor` que lo deje por debajo de ese piso. Nada de gris de baja opacidad: el texto secundario usa #334155 en claro y `textPrimary` en oscuro, nunca opacidad menor al 85 %. Como en la v2, por debajo de Large el texto puede quedar menor de 15 pt porque la persona lo eligió así.
+
+### Textos
+
+Español neutro, sin voseo. **No hay textos nuevos**, salvo el paso de la guía:
+- Nombres de los pilares: "Sueño", "Agua", "Ejercicio", "Comida", tal cual en Hoy (`dashboard_pillars_row.dart`).
+- Todo lo demás sale de las tablas ya aprobadas (sección 7 y V2-6).
+- **Guía, inicio, paso 3** (propuesta, ver P-V3-1): "Busca Elena y elige el tamaño pequeño o el mediano."
+- VoiceOver de cada fila: "{pilar}, cumplida" o "{pilar}, pendiente", como en el pequeño.
+
+### Cambios a la SPEC aprobada (se aplican al aprobar V3)
+
+| Dónde | Hoy dice | Pasa a decir |
+|---|---|---|
+| Sección 1, Widgets | Tres tamaños | Se agrega: "**Pantalla de inicio, mediano** (`systemMedium`): lo mismo que el pequeño, con el nombre de cada pilar y letras más grandes (ampliación V3). iOS no lo muestra en StandBy." |
+| Sección 5, "Cuándo se ve la fila" | "de cualquiera de los tres tamaños" | "de cualquiera de los cuatro tamaños" |
+| Sección 6, Privacidad | "los tres widgets" (dos veces) | "los cuatro widgets" |
+| Sección 7, Guía, inicio, paso 3 | "Busca Elena y elige el tamaño pequeño." | "Busca Elena y elige el tamaño pequeño o el mediano." (P-V3-1) |
+| CA-1 | "ofrece los tres tamaños de la sección 1" | "ofrece los cuatro tamaños de la sección 1" |
+| CA-14 | "los tres widgets" / "ninguno de los tres" | "los cuatro widgets" / "ninguno de los cuatro" |
+| CA-20 | "(rectangular, circular o pequeño)" | "(rectangular, circular, pequeño o mediano)" |
+| Medición, `widget_kind` | `lock_rect`, `lock_circular` o `home_small` | `lock_rect`, `lock_circular`, `home_small` o `home_medium` |
+| Fuera de alcance | "Widgets mediano y grande" | "Widget grande" |
+| V2, Fuera de alcance | "B (barras por pilar, tamaño mediano)" | "B (barras por pilar); el mediano sin barras lo agrega V3" |
+| Plan técnico, lado iOS | Tres familias y tres valores | Cuatro: se agrega `systemMedium` → `home_medium` |
+| `docs/RELEASE_CHECKLIST.md:147, 159` | "cualquiera de los tres", "los tres widgets" | "cualquiera de los cuatro", "los cuatro widgets", más el bloque del mediano (ver Pruebas) |
+
+### Criterios de aceptación V3
+
+- **CA-V3-1.** En iOS 16 o posterior, la galería de widgets ofrece el mediano junto al pequeño, con el nombre "Elena" y la descripción aprobada. Los otros tres tamaños siguen igual.
+- **CA-V3-2.** Para cada estado (E0 a E7, metas vencidas y Oculto), el mediano muestra exactamente lo de la tabla "Qué muestra el mediano en cada estado". Se verifica con una función pura en Swift (qué columnas y qué bloques se ven) y con las capturas.
+- **CA-V3-3.** Datos iguales al pequeño: con el mismo `ElenaEntry`, el mediano y el pequeño muestran el mismo estado, el mismo tiempo, la misma hora de cierre y el mismo "X de 4"; y cada pilar del mediano está cumplido si y solo si su círculo del pequeño está relleno (16 combinaciones).
+- **CA-V3-4.** Los 4 pilares aparecen en el orden de Hoy con los nombres "Sueño", "Agua", "Ejercicio" y "Comida", carácter por carácter. Cumplido = círculo relleno, pendiente = aro, también en tintado.
+- **CA-V3-5.** Legibilidad: con texto del sistema en Large, ningún texto del mediano mide menos de 15 pt, ningún texto se monta sobre otro y ninguno usa opacidad menor al 85 %. Con texto en xxxLarge y en accesibilidad 5, el estado y "X de 4" se ven completos y nada se corta a mitad de palabra (capturas).
+- **CA-V3-6.** Fondo: en claro, blanco; en oscuro, `bgSurface`; en tintado, el que pone iOS. En iOS 16 el contenido lleva el mismo margen que el pequeño (no se trata como widget de bloqueo).
+- **CA-V3-7.** Privacidad (CA-14): con "Ocultar mis datos" activado y el teléfono bloqueado, donde iOS muestre el mediano (por ejemplo, la vista Hoy al deslizar a la derecha desde la pantalla de bloqueo), solo se ve logo, "Elena" y "Desbloquea para ver tu día": sin cronómetro, barra, conteo, círculos ni nombres de pilar. Con el ajuste desactivado (por defecto), se ven los datos. Se acepta en iPhone real.
+- **CA-V3-8.** Detección: con solo un mediano de Elena puesto, la consulta a iOS lo informa como `home_medium` y la fila "Pon a Elena en tu pantalla" desaparece (CA-20). Al quitarlo, vuelve. Se registran `widget_installed` y `widget_removed` con `widget_kind = home_medium`.
+- **CA-V3-9.** Tocar el mediano abre Elena en `/dashboard` (CA-11) con la URL `elena://hoy?src=widget&kind=home_medium`, y `widget_opened` lleva `widget_kind = home_medium`. Ningún otro tamaño cambia su valor.
+- **CA-V3-10.** VoiceOver lee el mediano en orden: estado completo (por ejemplo, "Ayunando, 13 horas 20 minutos" o "Ayuno: meta cumplida"), "Metas de hoy, 2 de 4" y cada pilar ("Sueño, cumplida", "Agua, pendiente"…). En Oculto lee solo "Elena, Desbloquea para ver tu día". El logo junto al título no se lee.
+- **CA-V3-11.** El paso 3 de la guía muestra el texto aprobado en P-V3-1, carácter por carácter, y la guía sigue cumpliendo CA-18 (texto doble, sin desbordes).
+- **CA-V3-12.** No regresión: el contrato `WidgetSnapshot`, lo que escribe Dart, `WidgetDisplayLogic` y las vistas del pequeño, el rectangular y el circular no cambian. Las capturas de la v2 de esos tres tamaños salen iguales (salvo P-V3-2, si Carlos elige unificar el nombre de VoiceOver).
+
+### Casos borde
+
+- **iPhone SE (4,7"):** el mediano mide 321 × 148 pt. Debe cumplir CA-V3-5 en ese tamaño; si "Metas de hoy · X de 4" no cabe, se usa "Metas" o dos líneas.
+- **iPhone Pro Max:** 364 × 170 pt. El contenido no se estira de forma rara: las columnas mantienen la mitad y el sobrante queda como aire.
+- **StandBy:** iOS solo usa widgets pequeños en StandBy, así que el mediano no aparece ahí. No hace falta nada.
+- **Vista Hoy con el teléfono bloqueado:** es el único lugar donde el mediano se ve bloqueado. Aplica CA-V3-7. El texto aprobado de "Tu privacidad" ("Lo que muestra Elena en la pantalla de bloqueo se ve aunque tu iPhone esté bloqueado") ya lo cubre; no se cambia.
+- **Pila inteligente (Smart Stack):** si la persona mete el mediano en una pila, iOS lo informa igual en `getCurrentConfigurations`; la fila desaparece.
+- **Pequeño y mediano puestos a la vez:** muestran los mismos datos y se redibujan juntos (`reloadAllTimelines`). `widget_installed` se registra una vez por tipo.
+- **Cambio de cuenta, sin red, varios ciclos el mismo día, zona horaria:** el mediano lee el mismo snapshot que el pequeño, así que hereda los casos de la sección "Casos borde" sin cambios (E0 al cerrar sesión, nada de red, metas a 0 de 4 al iniciar otro ciclo, horas en la zona actual del teléfono).
+- **Personas que ya tienen el build 98 con el pequeño:** el pequeño no cambia y sigue puesto. El mediano aparece en la galería al actualizar; no se avisa ni se reemplaza nada. La fila de Perfil no vuelve a aparecer, porque ya hay un widget.
+- **App vieja con iOS que informa un mediano:** no aplica; el mediano solo existe desde el build que incluye V3, y la misma build ya lo traduce.
+- **Día de descanso, protocolo "Ninguno", ayuno bloqueado por el cribado:** igual que el pequeño (E5 o E6), con los nombres de los pilares a la derecha.
+
+### Fuera de alcance V3
+- Barras de avance por pilar y cualquier dato nuevo del contrato (propuesta B).
+- Tamaño grande (`systemLarge`) y el extragrande.
+- Familia "en línea" (`accessoryInline`) de la pantalla de bloqueo.
+- Cambiar el pequeño, el rectangular o el circular, salvo lo que decida P-V3-2.
+- Configurar qué pilares muestra el mediano.
+- Textos de salud, horas de meta ("Meta 16 h"), puntaje, racha, peso, IMR, % de grasa o glucosa.
+- Imágenes nuevas en la guía.
+
+### Restricciones
+- **Legibilidad 55+:** CA-V3-5. Mínimo 15 pt desde Large, `ViewThatFits` para texto grande, nada de gris pequeño.
+- **Coherencia con Hoy y con el sitio:** los nombres y el orden de los pilares son los de Hoy; los checks son la misma regla (CA-8). No cambia ningún cálculo de salud: nada que comparar con `Web_Site`.
+- **Datos de salud y Ley 1581:** no se guarda ni se muestra nada que el pequeño no muestre ya. Los nombres de los pilares son texto fijo. CA-14 y CA-17 no cambian. Revisión de privacidad nueva: no aplica (decisión 3).
+- **Ciencia-coherencia:** no aplica, sin textos de salud.
+
+### Pruebas V3
+
+**Swift (esquema `ElenaWidgetTests`):**
+1. Función pura de disposición del mediano (por ejemplo, `mediumSections(state:goalsVisible:)` en `WidgetPresentation.swift`, solo Foundation): para E0–E7, metas vencidas y Oculto, devuelve qué se ve a la izquierda y a la derecha según la tabla (CA-V3-2). En Oculto, ningún bloque de datos.
+2. Nombres y orden de los pilares: "Sueño", "Agua", "Ejercicio", "Comida", alineados con `goals.segments` (CA-V3-4).
+3. Valor de Analytics por familia: los cuatro valores, y el mediano da `home_medium`, no `home_small` (CA-V3-9). Si la traducción vive en una función pura, se prueba ahí.
+4. Las 12 pruebas existentes siguen en verde sin tocarlas.
+
+**Dart (`flutter test`):**
+5. `widget_kind_test.dart`: la lista pasa a `lock_rect`, `lock_circular`, `home_small`, `home_medium`; `fromFamily('systemMedium')` da `homeMedium` (cambia a propósito la línea 57); `shouldShowWidgetRow` con solo `homeMedium` da `false`.
+6. `method_channel_home_widget_bridge_test.dart`: una respuesta con `systemMedium` se traduce a `homeMedium`.
+7. `home_widget_analytics_test.dart`: lista cerrada con `home_medium`; `installed`, `removed` y `opened` con `homeMedium`.
+8. `widget_deep_link_test.dart`: `elena://hoy?src=widget&kind=home_medium` da `WidgetKind.homeMedium` (la prueba ya recorre `WidgetKind.values`).
+9. `widget_install_providers_test.dart`: pasar de ningún widget a solo `homeMedium` registra `widget_installed` y oculta la fila.
+10. `widget_guide_screen_test.dart:109`: el paso 3 con el texto aprobado; la guía a escala 2,0 sin desbordes (CA-V3-11).
+
+**Capturas de simulador** (en `docs/diseno/widget-v2/capturas-simulador/`, prefijo `mediano-`, con la herramienta `Harness.swift`):
+- E1, E2, E3, E4, E5, E6, E7, E0 y Oculto, en oscuro y en claro, con texto Large, xxxLarge y accesibilidad 5 (54 capturas).
+- E3 con la hora de la ventana ya vencida, y E1 con metas vencidas, en oscuro y claro (4).
+- Tintado: E1, E2, E3 y E6 (4).
+- E1 y E6 en 321 × 148 pt (iPhone SE) y 364 × 170 pt (Pro Max), en claro (4).
+- Carlos las revisa antes del recorrido en iPhone real.
+
+**Recorrido manual en iPhone real (Carlos, TestFlight), se agrega a la sección Widget de `docs/RELEASE_CHECKLIST.md`:**
+- Poner solo un mediano: la fila de Perfil desaparece; quitarlo: vuelve (CA-V3-8).
+- Tocar el mediano con la app cerrada y abierta en otra pantalla: abre Hoy (CA-V3-9).
+- Comparar el mediano y el pequeño puestos a la vez: mismos datos (CA-V3-3).
+- Con "Ocultar mis datos" activado, bloquear y deslizar a la vista Hoy: no se ven datos (CA-V3-7).
+- Modo claro, oscuro, tintado y texto grande; VoiceOver (CA-V3-5, CA-V3-10).
+
+### Preguntas abiertas V3 (3)
+- **P-V3-1. ¿Qué dice el paso 3 de la guía?** Hoy dice "elige el tamaño pequeño", y eso ya no es la única opción. → **Por defecto: "Busca Elena y elige el tamaño pequeño o el mediano."** Alternativa: recomendar el mediano por la letra más grande ("Busca Elena y elige el tamaño mediano."), a costa de ocupar el doble de espacio en la pantalla.
+- **P-V3-2. ¿"Comida" o "Comidas"?** El mediano muestra "Comida", como Hoy. El VoiceOver del pequeño ya publicado en el build 98 dice "Comidas". → **Por defecto: unificar a "Comida" en los dos tamaños** (un cambio de una palabra en `GoalsRow`, solo lo que lee VoiceOver). Alternativa: dejar el pequeño como está y aceptar la diferencia.
+- **P-V3-3. ¿Cómo sale?** Los builds 97 y 98 fueron solo TestFlight interno y SPEC-326 sale después de la 1.0.2. → **Por defecto: build 99 solo para TestFlight interno, no se envía a revisión**, con su bloque en `docs/RELEASE_CHECKLIST.md`.
+
+---
+
+### Plan técnico V3 (orientativo, no es requisito)
+- **Swift, extensión:** `.systemMedium` en `supportedFamilies`. `case .systemMedium: MediumView(...)` en `ElenaWidgetContent.content`. `MediumView` con `ViewThatFits(in: .vertical)` y las 5 variantes de la sección "Disposición". Reutiliza `BrandHeader`, `FastBar`, `GoalBadge`, `GoalsCount`, `GoalSegments`, `DetailText` y `SmallStyle` (renombrarlo a `HomeStyle` es opcional y va en un commit aparte, sin cambio de comportamiento).
+- **Fondo:** `elenaWidgetBackground(isAccessory:)` pasa a recibir `family.isAccessory` (rectangular y circular) en vez de `family != .systemSmall`.
+- **Enlace:** `deepLink` con `case .systemMedium: kind = "home_medium"`; el `default` deja de ser `home_small` y se listan las cuatro familias.
+- **Runner:** en `HomeWidgetChannel.installedFamilies`, `case .systemMedium: return "systemMedium"`, y comentario de `:66-68` actualizado.
+- **Dart:** `WidgetKind.homeMedium('home_medium')` y `'systemMedium' => WidgetKind.homeMedium` en `fromFamily`. Comentarios de `widget_kind.dart:1`, `analytics_events.dart:160-161` y `widget_deep_link.dart:4`. Texto del paso 3 en `WidgetGuideCopy.homeSteps`.
+- **Capturas:** en `Harness.swift`, familia `("mediano", .systemMedium)` con marco de 338 × 158 (y 321 × 148, 364 × 170), vista anfitriona de al menos 400 pt de ancho y tintado también para el mediano.
+- **Sin ADR nuevo:** el contrato y el App Group no cambian; `home_medium` amplía una lista cerrada de Analytics (decisión reversible).
+- **Commits:** `SPEC-326: ampliación V3 aprobada` · `SPEC-326: mediano reconocido por la app (WidgetKind, canal, Analytics)` · `SPEC-326: vista del widget mediano` · `SPEC-326: paso 3 de la guía` · `SPEC-326: capturas del mediano y bloque del build en RELEASE_CHECKLIST`. Cada uno con `dart format`, `flutter analyze`, `flutter test` y `ElenaWidgetTests` en verde.
