@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('parseWidgetOpen', () {
-    test('reconoce los tres tipos de widget', () {
+    test('reconoce los cuatro tipos de widget', () {
       for (final k in WidgetKind.values) {
         final open = parseWidgetOpen(
           Uri.parse('elena://hoy?src=widget&kind=${k.analytics}'),
@@ -15,6 +15,14 @@ void main() {
         expect(open, isNotNull);
         expect(open!.kind, k);
       }
+    });
+
+    test('el mediano se reconoce como home_medium (V3, CA-V3-9)', () {
+      final open = parseWidgetOpen(
+        Uri.parse('elena://hoy?src=widget&kind=home_medium'),
+      );
+      expect(open, isNotNull);
+      expect(open!.kind, WidgetKind.homeMedium);
     });
 
     test('un tipo desconocido abre igual, sin tipo (nunca un valor libre)', () {

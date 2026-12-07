@@ -41,20 +41,25 @@ void main() {
         'com.metamorfosis.elena/home_widget');
   });
 
-  test('traduce las familias puestas a los tres tipos', () async {
+  test('traduce las familias puestas a los cuatro tipos', () async {
     handle((c) async => switch (c.method) {
           'supportsWidgets' => true,
           'installedFamilies' => [
               'accessoryRectangular',
               'systemSmall',
-              'systemMedium', // no es de Elena: se ignora
+              'systemMedium',
+              'systemLarge', // no es de Elena: se ignora
             ],
           _ => null,
         });
     final r = await bridge().installedWidgets();
     expect(r.supported, isTrue);
     expect(r.queryFailed, isFalse);
-    expect(r.kinds, {WidgetKind.lockRect, WidgetKind.homeSmall});
+    expect(r.kinds, {
+      WidgetKind.lockRect,
+      WidgetKind.homeSmall,
+      WidgetKind.homeMedium,
+    });
   });
 
   test('sin widgets puestos: conjunto vacío, sin fallo', () async {

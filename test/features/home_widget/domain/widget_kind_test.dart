@@ -26,7 +26,7 @@ void main() {
       expect(show(), isTrue);
     });
 
-    test('con cada uno de los tres tipos: no se ve (PN-1 por defecto)', () {
+    test('con cada uno de los cuatro tipos: no se ve (PN-1 por defecto)', () {
       for (final k in WidgetKind.values) {
         expect(show(kinds: {k}), isFalse, reason: k.name);
       }
@@ -45,7 +45,7 @@ void main() {
   group('WidgetKind', () {
     test('nombres de Analytics: lista cerrada', () {
       expect(WidgetKind.values.map((k) => k.analytics),
-          ['lock_rect', 'lock_circular', 'home_small']);
+          ['lock_rect', 'lock_circular', 'home_small', 'home_medium']);
     });
 
     test('traduce las familias de WidgetKit', () {
@@ -54,7 +54,10 @@ void main() {
       expect(
           WidgetKind.fromFamily('accessoryCircular'), WidgetKind.lockCircular);
       expect(WidgetKind.fromFamily('systemSmall'), WidgetKind.homeSmall);
-      expect(WidgetKind.fromFamily('systemMedium'), isNull);
+      // SPEC-326 V3: el mediano pasó a ser de Elena (antes daba null).
+      expect(WidgetKind.fromFamily('systemMedium'), WidgetKind.homeMedium);
+      // El grande sigue sin ser de Elena.
+      expect(WidgetKind.fromFamily('systemLarge'), isNull);
       expect(WidgetKind.fromFamily(null), isNull);
     });
   });

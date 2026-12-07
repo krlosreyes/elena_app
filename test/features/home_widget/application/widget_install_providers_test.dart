@@ -63,6 +63,22 @@ void main() {
       expect(container.read(showWidgetRowProvider), isTrue);
     });
 
+    test('con solo un mediano puesto, desaparece; al quitarlo, vuelve (V3)',
+        () async {
+      bridge.installed = const InstalledWidgets(
+        supported: true,
+        kinds: {WidgetKind.homeMedium},
+      );
+      container = make();
+      container.listen(showWidgetRowProvider, (_, __) {});
+      await settle();
+      expect(container.read(showWidgetRowProvider), isFalse);
+
+      bridge.installed = const InstalledWidgets(supported: true);
+      await container.read(installedWidgetsProvider.notifier).refresh();
+      expect(container.read(showWidgetRowProvider), isTrue);
+    });
+
     test('la consulta falla: se ve', () async {
       bridge.installed =
           const InstalledWidgets(supported: true, queryFailed: true);

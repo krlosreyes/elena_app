@@ -1,7 +1,7 @@
 // SPEC-326: la URL con la que el widget abre la app. Dart puro.
 //
-// Los tres widgets abren `elena://hoy?src=widget&kind=lock_rect|
-// lock_circular|home_small`. iOS entrega esa URL a Flutter como cualquier
+// Los cuatro widgets abren `elena://hoy?src=widget&kind=lock_rect|
+// lock_circular|home_small|home_medium`. iOS entrega esa URL a Flutter como cualquier
 // otra ruta y el redirect del router la lleva a Hoy (`/dashboard`) con la
 // app cerrada, en segundo plano o abierta en otra pantalla (CA-11). Sin
 // sesión, el redirect de siempre manda al ingreso.

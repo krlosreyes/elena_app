@@ -1,4 +1,4 @@
-// SPEC-326: los tres tamaños de widget de Elena y cuándo mostrar la fila
+// SPEC-326: los cuatro tamaños de widget de Elena y cuándo mostrar la fila
 // "Pon a Elena en tu pantalla" en Perfil (CA-20). Dart puro.
 
 /// Tamaño de widget. [analytics] es el valor del parámetro `widget_kind`
@@ -6,7 +6,8 @@
 enum WidgetKind {
   lockRect('lock_rect'),
   lockCircular('lock_circular'),
-  homeSmall('home_small');
+  homeSmall('home_small'),
+  homeMedium('home_medium');
 
   const WidgetKind(this.analytics);
   final String analytics;
@@ -21,11 +22,12 @@ enum WidgetKind {
   }
 
   /// Traduce la familia de WidgetKit (`accessoryRectangular`, …) que informa
-  /// iOS. Null si no es una de las tres de Elena.
+  /// iOS. Null si no es una de las cuatro de Elena.
   static WidgetKind? fromFamily(Object? family) => switch (family) {
         'accessoryRectangular' => WidgetKind.lockRect,
         'accessoryCircular' => WidgetKind.lockCircular,
         'systemSmall' => WidgetKind.homeSmall,
+        'systemMedium' => WidgetKind.homeMedium,
         _ => null,
       };
 }

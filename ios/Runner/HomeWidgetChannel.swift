@@ -64,8 +64,8 @@ final class HomeWidgetChannel {
     }
 
     /// Familias de los widgets de Elena puestos: `accessoryRectangular`,
-    /// `accessoryCircular` y `systemSmall`. Dart las traduce a `lock_rect`,
-    /// `lock_circular` y `home_small`.
+    /// `accessoryCircular`, `systemSmall` y `systemMedium`. Dart las traduce a
+    /// `lock_rect`, `lock_circular`, `home_small` y `home_medium`.
     private func installedFamilies(result: @escaping FlutterResult) {
         guard #available(iOS 16.0, *) else {
             result([String]())
@@ -84,6 +84,7 @@ final class HomeWidgetChannel {
                             case .accessoryRectangular: return "accessoryRectangular"
                             case .accessoryCircular: return "accessoryCircular"
                             case .systemSmall: return "systemSmall"
+                            case .systemMedium: return "systemMedium"
                             default: return nil
                             }
                         }

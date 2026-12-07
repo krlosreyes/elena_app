@@ -63,7 +63,7 @@ void main() {
 
     test('listas cerradas de valores', () {
       expect(WidgetKind.values.map((k) => k.analytics),
-          ['lock_rect', 'lock_circular', 'home_small']);
+          ['lock_rect', 'lock_circular', 'home_small', 'home_medium']);
       expect(
           WidgetGuideOutcome.values.map((o) => o.analytics), ['done', 'later']);
     });
@@ -76,6 +76,9 @@ void main() {
       await a.installed(WidgetKind.lockRect);
       await a.removed(WidgetKind.homeSmall);
       await a.opened(WidgetKind.lockCircular);
+      await a.installed(WidgetKind.homeMedium);
+      await a.removed(WidgetKind.homeMedium);
+      await a.opened(WidgetKind.homeMedium);
       await a.guideShown();
       await a.guideClosed(WidgetGuideOutcome.done);
       await a.guideClosed(WidgetGuideOutcome.later);
@@ -84,6 +87,9 @@ void main() {
         'widget_installed:widget_kind=lock_rect',
         'widget_removed:widget_kind=home_small',
         'widget_opened:widget_kind=lock_circular',
+        'widget_installed:widget_kind=home_medium',
+        'widget_removed:widget_kind=home_medium',
+        'widget_opened:widget_kind=home_medium',
         'widget_guide_shown',
         'widget_guide_closed:outcome=done',
         'widget_guide_closed:outcome=later',
@@ -161,6 +167,17 @@ void main() {
       expect(rec.shown, ['widget_removed:widget_kind=lock_rect']);
       // Sigue habiendo un widget: la propiedad no cambia.
       expect(rec.properties, [('has_widget', 'yes')]);
+    });
+
+    test('de ningún widget a solo un mediano: widget_installed home_medium',
+        () async {
+      await start(const InstalledWidgets(supported: true));
+      await query(const InstalledWidgets(
+        supported: true,
+        kinds: {WidgetKind.homeMedium},
+      ));
+      expect(rec.shown, ['widget_installed:widget_kind=home_medium']);
+      expect(rec.properties, [('has_widget', 'no'), ('has_widget', 'yes')]);
     });
 
     test('quitar el último widget cambia has_widget a no', () async {

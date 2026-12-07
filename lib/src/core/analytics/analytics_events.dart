@@ -157,8 +157,8 @@ class AnalyticsParams {
   /// Insignias: categoría de la insignia (ver BadgeCategory.all).
   static const String badgeCategory = 'badge_category';
 
-  /// SPEC-326: tipo de widget. Lista cerrada: `lock_rect`, `lock_circular`
-  /// o `home_small` (ver `WidgetKind.analytics`).
+  /// SPEC-326: tipo de widget. Lista cerrada: `lock_rect`, `lock_circular`,
+  /// `home_small` o `home_medium` (ver `WidgetKind.analytics`).
   static const String widgetKind = 'widget_kind';
 }
 
