@@ -31,6 +31,7 @@ import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_night_priority.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_stages.dart';
+import 'package:elena_app/src/features/sleep/domain/ultima_comida_antes_de_dormir.dart';
 import 'package:elena_app/src/features/health_sync/application/samsung_health_service.dart'
     as samsung_health;
 import 'package:elena_app/src/features/sleep/domain/sleep_repository.dart';
@@ -300,8 +301,7 @@ class HealthImportService {
       // su propio id; la lectura lo pone por debajo de Apple Health.
       final id =
           s.sleepStage == kSleepStageInBed ? _inBedIdFor(s) : _sleepIdFor(s);
-      final assumedLastMeal = lastMealBefore(s.start, fastStarts) ??
-          s.start.subtract(const Duration(hours: 3));
+      final assumedLastMeal = ultimaComidaAntesDeDormir(s.start, fastStarts);
 
       try {
         final log = SleepLog(
@@ -477,16 +477,13 @@ class HealthImportService {
 
   /// La última comida antes de dormir: el inicio de ayuno más reciente
   /// entre 14 h antes y el momento de dormirse. Null si no hay.
+  ///
+  /// SPEC-331 (ronda 3): la regla vive en el dominio de sueño
+  /// (`ultimaComidaAnteriorADormir`) y la comparten el estimado, el toque y el
+  /// registro manual.
   static DateTime? lastMealBefore(
-      DateTime fellAsleep, List<DateTime> fastStarts) {
-    DateTime? best;
-    final earliest = fellAsleep.subtract(const Duration(hours: 14));
-    for (final t in fastStarts) {
-      if (t.isAfter(fellAsleep) || t.isBefore(earliest)) continue;
-      if (best == null || t.isAfter(best)) best = t;
-    }
-    return best;
-  }
+          DateTime fellAsleep, List<DateTime> fastStarts) =>
+      ultimaComidaAnteriorADormir(fellAsleep, fastStarts);
 
   // ─── Entrenamientos reales (SPEC-203) ────────────────────────────
 
