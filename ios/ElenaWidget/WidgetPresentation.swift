@@ -1,18 +1,144 @@
-// SPEC-326 (ampliación v2, diseño A) — Reglas de presentación del widget que
-// no dependen de SwiftUI: tramos de metas, rango de la barra del ayuno, hora
-// de cierre partida para el circular y la paleta con su contraste. Solo
-// Foundation: las compilan la extensión y las pruebas Swift.
+// SPEC-326 (ampliación v2, diseño A y V3) — Reglas de presentación del widget
+// que no dependen de SwiftUI: tramos de metas, rango de la barra del ayuno,
+// hora de cierre partida para el circular, la paleta con su contraste, los
+// nombres de los pilares, qué bloques muestra el mediano y el valor de
+// Analytics de cada tamaño. Foundation (y WidgetKit solo para traducir la
+// familia): las compilan la extensión y las pruebas Swift.
 
 import Foundation
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 // MARK: - Metas por tramos
 
 extension WidgetGoals {
-    /// Las cuatro metas en el orden de Hoy: Sueño, Agua, Ejercicio, Comidas.
+    /// Las cuatro metas en el orden de Hoy: Sueño, Agua, Ejercicio, Comida.
     /// Cada una es un tramo de la barra (rectangular, E6) o del anillo
-    /// (circular, E6) y un círculo del pequeño.
+    /// (circular, E6) y un círculo del pequeño y del mediano.
     var segments: [Bool] { [sleep, water, exercise, meals] }
 }
+
+/// Los pilares en el orden de Hoy (`goals.segments`). Los nombres son los de
+/// `dashboard_pillars_row.dart` y los lee VoiceOver en el pequeño y el
+/// mediano. `rawValue` es la posición en `segments`.
+enum WidgetPillar: Int, CaseIterable {
+    case sleep, water, exercise, meals
+
+    var name: String {
+        switch self {
+        case .sleep: return "Sueño"
+        case .water: return "Agua"
+        case .exercise: return "Ejercicio"
+        case .meals: return "Comida"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .sleep: return "moon.fill"
+        case .water: return "drop.fill"
+        case .exercise: return "figure.run"
+        case .meals: return "fork.knife"
+        }
+    }
+}
+
+// MARK: - Mediano (pantalla de inicio): qué bloques se ven
+
+/// Bloques de la columna izquierda del mediano.
+enum MediumBlock: Hashable {
+    /// Logo y título (el estado).
+    case header
+    /// Segunda línea del estado: cronómetro, "Hasta las…" o texto fijo.
+    case detail
+    /// Barra del ayuno hacia la meta efectiva.
+    case fastBar
+    /// "Metas de hoy · X de 4".
+    case goalsCount
+    /// E6: "X de 4" en grande.
+    case bigCount
+    /// E6: barra de 4 tramos.
+    case goalSegments
+}
+
+/// Qué va en la columna derecha del mediano.
+enum MediumRight: Equatable {
+    /// Una sola columna a lo ancho.
+    case none
+    /// Los 4 pilares con su nombre.
+    case pillars
+    /// Metas vencidas: "Toca para registrar tu día", sin números ni pilares.
+    case registerHint
+}
+
+struct MediumSections: Equatable {
+    var left: [MediumBlock]
+    var right: MediumRight
+
+    var isTwoColumns: Bool { right != .none }
+
+    /// Bloques que muestran datos de la persona (cronómetro, barra, conteo,
+    /// círculos). Oculto (CA-14) no puede tener ninguno.
+    var showsData: Bool {
+        right == .pillars
+            || left.contains { $0 == .fastBar || $0 == .goalsCount || $0 == .bigCount || $0 == .goalSegments }
+    }
+}
+
+/// Qué muestra el mediano en cada estado (tabla de la SPEC, V3). Mismos datos
+/// que el pequeño: solo agrega los nombres de los pilares.
+func mediumSections(state: WidgetState, goalsVisible: Bool) -> MediumSections {
+    let goals: [MediumBlock] = goalsVisible ? [.goalsCount] : []
+    let rightOfDay: MediumRight = goalsVisible ? .pillars : .registerHint
+    switch state {
+    case .hidden, .e0:
+        return MediumSections(left: [.header, .detail], right: .none)
+    case .e1, .e2:
+        return MediumSections(left: [.header, .detail, .fastBar] + goals, right: rightOfDay)
+    case .e3, .e4:
+        return MediumSections(left: [.header, .detail] + goals, right: rightOfDay)
+    case .e5:
+        return MediumSections(left: [.header] + goals, right: rightOfDay)
+    case .e6:
+        if goalsVisible {
+            return MediumSections(left: [.header, .bigCount, .goalSegments], right: .pillars)
+        }
+        return MediumSections(left: [.header], right: .none)
+    case .e7:
+        return MediumSections(left: [.header], right: .none)
+    }
+}
+
+// MARK: - Tamaño del widget (Analytics)
+
+/// Tamaño de widget de Elena. `rawValue` es el `widget_kind` de Analytics
+/// (lista cerrada) y el `kind` de la URL `elena://hoy?src=widget&kind=…`; el
+/// mismo texto que `WidgetKind.analytics` de Dart.
+enum WidgetSize: String, CaseIterable {
+    case lockRect = "lock_rect"
+    case lockCircular = "lock_circular"
+    case homeSmall = "home_small"
+    case homeMedium = "home_medium"
+}
+
+#if canImport(WidgetKit)
+extension WidgetSize {
+    /// Las cuatro familias que ofrece el widget. Cualquier otra no existe en
+    /// la galería; si llegara, se cuenta como el pequeño (como hasta la v2).
+    init(family: WidgetFamily) {
+        switch family {
+        case .accessoryRectangular: self = .lockRect
+        case .accessoryCircular: self = .lockCircular
+        case .systemMedium: self = .homeMedium
+        default: self = .homeSmall
+        }
+    }
+
+    /// De bloqueo: iOS pone el fondo y pinta todo de un color.
+    var isAccessory: Bool { self == .lockRect || self == .lockCircular }
+}
+#endif
 
 // MARK: - Barra del ayuno
 
@@ -96,7 +222,7 @@ struct WidgetPaletteSpec: Equatable {
     var ink: WidgetRGB
     var ink2: WidgetRGB
     var accent: WidgetRGB
-    /// Sueño, Agua, Ejercicio, Comidas.
+    /// Sueño, Agua, Ejercicio, Comida.
     var pillars: [WidgetRGB]
     /// Ícono calado dentro de un círculo relleno.
     var onFill: WidgetRGB

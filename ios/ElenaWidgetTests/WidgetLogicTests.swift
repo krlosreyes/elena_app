@@ -5,6 +5,7 @@
 // Se compilan junto con WidgetSnapshot.swift y WidgetDisplayLogic.swift (sin
 // SwiftUI ni WidgetKit): no necesitan abrir la app.
 
+import WidgetKit
 import XCTest
 
 final class WidgetLogicTests: XCTestCase {
@@ -188,5 +189,125 @@ final class WidgetLogicTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(p.onFill.contrast(with: c), 3.5, "ícono \(i) \(name)")
             }
         }
+    }
+
+    // MARK: - Ampliación V3: mediano de la pantalla de inicio
+
+    /// CA-V3-2: qué bloques ve el mediano en cada estado (tabla de la SPEC).
+    func testMediumSectionsFollowTheSpecTable() {
+        // Con metas vigentes.
+        let day: [(WidgetState, [MediumBlock])] = [
+            (.e1, [.header, .detail, .fastBar, .goalsCount]),
+            (.e2, [.header, .detail, .fastBar, .goalsCount]),
+            (.e3, [.header, .detail, .goalsCount]),
+            (.e4, [.header, .detail, .goalsCount]),
+            (.e5, [.header, .goalsCount]),
+        ]
+        for (state, left) in day {
+            let s = mediumSections(state: state, goalsVisible: true)
+            XCTAssertEqual(s, MediumSections(left: left, right: .pillars), state.rawValue)
+            XCTAssertTrue(s.isTwoColumns, state.rawValue)
+        }
+        // Metas vencidas (CA-9, CA-10): sin "X de 4" ni pilares; a la derecha,
+        // "Toca para registrar tu día".
+        let expired: [(WidgetState, [MediumBlock])] = [
+            (.e1, [.header, .detail, .fastBar]),
+            (.e2, [.header, .detail, .fastBar]),
+            (.e3, [.header, .detail]),
+            (.e4, [.header, .detail]),
+            (.e5, [.header]),
+        ]
+        for (state, left) in expired {
+            let s = mediumSections(state: state, goalsVisible: false)
+            XCTAssertEqual(s, MediumSections(left: left, right: .registerHint), state.rawValue)
+            XCTAssertFalse(s.left.contains(.goalsCount), state.rawValue)
+        }
+        // E6: "X de 4" grande y barra de 4 tramos a la izquierda, pilares a la
+        // derecha; con metas vencidas, una sola columna.
+        XCTAssertEqual(
+            mediumSections(state: .e6, goalsVisible: true),
+            MediumSections(left: [.header, .bigCount, .goalSegments], right: .pillars))
+        XCTAssertEqual(
+            mediumSections(state: .e6, goalsVisible: false),
+            MediumSections(left: [.header], right: .none))
+        // Una sola columna: sin sesión, datos vencidos y oculto.
+        XCTAssertEqual(
+            mediumSections(state: .e0, goalsVisible: false),
+            MediumSections(left: [.header, .detail], right: .none))
+        XCTAssertEqual(
+            mediumSections(state: .e7, goalsVisible: false),
+            MediumSections(left: [.header], right: .none))
+        XCTAssertEqual(
+            mediumSections(state: .hidden, goalsVisible: false),
+            MediumSections(left: [.header, .detail], right: .none))
+    }
+
+    /// CA-V3-7: Oculto no muestra datos (ni cronómetro, barra, conteo, círculos
+    /// ni nombres de pilar).
+    func testMediumHiddenShowsNoDataBlocks() {
+        let hidden = mediumSections(state: .hidden, goalsVisible: false)
+        XCTAssertFalse(hidden.showsData)
+        XCTAssertEqual(hidden.right, .none)
+        XCTAssertFalse(hidden.isTwoColumns)
+        // La resolución real con "Ocultar" y teléfono bloqueado da `hidden`.
+        let d = resolveWidgetDisplay(
+            fastingSnapshot(), now: date(ms: 1_796_000_000_000 + 3_600_000),
+            hideOnLock: true, deviceLocked: true)
+        XCTAssertEqual(d.state, .hidden)
+        XCTAssertFalse(mediumSections(state: d.state, goalsVisible: d.goalsVisible).showsData)
+        // Sin ocultar, el mismo instante sí muestra datos.
+        let shown = resolveWidgetDisplay(
+            fastingSnapshot(), now: date(ms: 1_796_000_000_000 + 3_600_000),
+            hideOnLock: false, deviceLocked: true)
+        XCTAssertTrue(mediumSections(state: shown.state, goalsVisible: shown.goalsVisible).showsData)
+    }
+
+    /// CA-V3-4: nombres y orden de Hoy, alineados con `goals.segments`.
+    func testPillarNamesAndOrderMatchHoyAndSegments() {
+        XCTAssertEqual(WidgetPillar.allCases.map { $0.name }, ["Sueño", "Agua", "Ejercicio", "Comida"])
+        XCTAssertEqual(WidgetPillar.allCases.map { $0.rawValue }, [0, 1, 2, 3])
+        XCTAssertEqual(WidgetPillar.allCases.count, WidgetGoals.total)
+        let only: [WidgetPillar: WidgetGoals] = [
+            .sleep: WidgetGoals(sleep: true, water: false, exercise: false, meals: false),
+            .water: WidgetGoals(sleep: false, water: true, exercise: false, meals: false),
+            .exercise: WidgetGoals(sleep: false, water: false, exercise: true, meals: false),
+            .meals: WidgetGoals(sleep: false, water: false, exercise: false, meals: true),
+        ]
+        for pillar in WidgetPillar.allCases {
+            let segments = only[pillar]!.segments
+            XCTAssertEqual(segments.filter { $0 }.count, 1, pillar.name)
+            XCTAssertTrue(segments[pillar.rawValue], pillar.name)
+        }
+    }
+
+    /// CA-V3-3: cada pilar del mediano está cumplido si y solo si su círculo
+    /// del pequeño está relleno, en las 16 combinaciones. Los dos leen
+    /// `segments[pilar.rawValue]`.
+    func testMediumAndSmallAgreeOnEveryGoalCombination() {
+        for bits in 0..<16 {
+            let g = WidgetGoals(
+                sleep: bits & 1 != 0, water: bits & 2 != 0,
+                exercise: bits & 4 != 0, meals: bits & 8 != 0)
+            let medium = WidgetPillar.allCases.map { g.segments[$0.rawValue] }
+            XCTAssertEqual(medium, [g.sleep, g.water, g.exercise, g.meals], "bits \(bits)")
+            XCTAssertEqual(medium.filter { $0 }.count, g.done, "bits \(bits)")
+        }
+    }
+
+    /// CA-V3-9: el valor de Analytics de cada tamaño; el mediano da
+    /// `home_medium`, no `home_small`. Mismos textos que `WidgetKind` de Dart.
+    func testWidgetSizeAnalyticsValuesPerFamily() {
+        XCTAssertEqual(
+            WidgetSize.allCases.map { $0.rawValue },
+            ["lock_rect", "lock_circular", "home_small", "home_medium"])
+        XCTAssertEqual(WidgetSize(family: .accessoryRectangular).rawValue, "lock_rect")
+        XCTAssertEqual(WidgetSize(family: .accessoryCircular).rawValue, "lock_circular")
+        XCTAssertEqual(WidgetSize(family: .systemSmall).rawValue, "home_small")
+        XCTAssertEqual(WidgetSize(family: .systemMedium).rawValue, "home_medium")
+        // Fondo y margen: solo los de bloqueo son "accesorio".
+        XCTAssertTrue(WidgetSize(family: .accessoryRectangular).isAccessory)
+        XCTAssertTrue(WidgetSize(family: .accessoryCircular).isAccessory)
+        XCTAssertFalse(WidgetSize(family: .systemSmall).isAccessory)
+        XCTAssertFalse(WidgetSize(family: .systemMedium).isAccessory)
     }
 }

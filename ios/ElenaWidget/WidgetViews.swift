@@ -9,6 +9,11 @@
 // Ampliación v2 (diseño A, docs/diseno/widget-v2): logo en los tres tamaños,
 // barra del ayuno hacia la meta efectiva con tope (`fastTarget`), metas por
 // forma, circular con anillo y paleta clara y oscura en el pequeño.
+//
+// Ampliación V3: tamaño mediano de la pantalla de inicio. Los mismos datos que
+// el pequeño en dos columnas: el estado a la izquierda y los 4 pilares con su
+// nombre a la derecha, con letras más grandes. Qué bloques se ven en cada
+// estado lo decide `mediumSections` (WidgetPresentation.swift).
 
 import SwiftUI
 import WidgetKit
@@ -120,6 +125,9 @@ struct SmallStyle {
     let onFill: Color?
     private let pillars: [Color]
     let accented: Bool
+    /// Texto secundario del mediano (SPEC V3): #334155 en claro y el color
+    /// principal en oscuro; nunca un gris con opacidad. Tintado: el de iOS.
+    let textSecondary: Color
 
     init(scheme: ColorScheme, renderingMode: WidgetRenderingMode) {
         let spec = scheme == .dark ? WidgetPaletteSpec.dark : WidgetPaletteSpec.light
@@ -132,6 +140,7 @@ struct SmallStyle {
             pillars = spec.pillars.map(Color.init)
             onFill = Color(spec.onFill)
             accented = false
+            textSecondary = scheme == .dark ? Color(spec.ink) : Color(spec.ink2)
         } else {
             ink = .primary
             ink2 = .primary
@@ -140,6 +149,7 @@ struct SmallStyle {
             pillars = Array(repeating: Color.primary, count: 4)
             onFill = nil
             accented = true
+            textSecondary = .primary
         }
     }
 
@@ -207,6 +217,8 @@ struct BrandHeader: View {
     /// Último recurso con texto muy grande: el texto se achica hasta 0,75
     /// antes de recortarse.
     var compact = false
+    /// El pequeño y el rectangular usan `.subheadline`; el mediano, `.headline`.
+    var font: Font = .subheadline.weight(.semibold)
 
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
@@ -214,7 +226,7 @@ struct BrandHeader: View {
                 ElenaMark(side: logoSide, tint: logoTint, decorative: true)
             }
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(font)
                 .lineLimit(2)
                 .minimumScaleFactor(compact ? 0.75 : 1)
                 .accessibilityLabel(spokenTitle ?? title)
@@ -305,16 +317,13 @@ struct GoalsRow: View {
     let goals: WidgetGoals
     let style: SmallStyle
 
-    private static let items: [(String, String)] = [
-        ("moon.fill", "Sueño"), ("drop.fill", "Agua"),
-        ("figure.run", "Ejercicio"), ("fork.knife", "Comidas"),
-    ]
-
     var body: some View {
         HStack(spacing: 7) {
             ForEach(0..<4, id: \.self) { i in
+                // Mismos nombres y orden que Hoy y que el mediano (V3: "Comida").
                 GoalBadge(
-                    symbol: Self.items[i].0, name: Self.items[i].1, done: goals.segments[i],
+                    symbol: WidgetPillar.allCases[i].symbol, name: WidgetPillar.allCases[i].name,
+                    done: goals.segments[i],
                     color: style.pillar(i), pendingColor: style.ink2, onFill: style.onFill
                 )
                 .widgetAccentableIf(goals.segments[i])
@@ -817,6 +826,276 @@ struct SmallLayout: View {
     }
 }
 
+// MARK: - Mediano (pantalla de inicio)
+
+/// Cabe solo si su ancho natural cabe en el ancho que le toca. Si no, ocupa un
+/// alto imposible: así el `ViewThatFits(in: .vertical)` de afuera pasa a la
+/// siguiente variante en vez de recortar un nombre a mitad de palabra.
+struct RequiresWidth<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            content
+            Color.clear.frame(width: 1, height: 10_000)
+        }
+    }
+}
+
+/// Los 4 pilares del mediano: lista con nombre, dos columnas de dos, o solo
+/// los círculos (último recurso, como en el pequeño).
+struct MediumPillars: View {
+    enum Mode { case list, grid, circles }
+
+    let goals: WidgetGoals
+    let style: SmallStyle
+    let mode: Mode
+
+    var body: some View {
+        switch mode {
+        case .list:
+            RequiresWidth {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(WidgetPillar.allCases, id: \.self) { row($0) }
+                }
+            }
+        case .grid:
+            RequiresWidth {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+                    GridRow { row(.sleep); row(.water) }
+                    GridRow { row(.exercise); row(.meals) }
+                }
+            }
+        case .circles:
+            GoalsRow(goals: goals, style: style)
+        }
+    }
+
+    /// Círculo (relleno = cumplido, aro = pendiente) y nombre. El nombre va
+    /// siempre en el color principal: el estado lo dice la forma. VoiceOver
+    /// lee solo el círculo ("Sueño, cumplida").
+    private func row(_ pillar: WidgetPillar) -> some View {
+        let done = goals.segments[pillar.rawValue]
+        return HStack(spacing: 8) {
+            GoalBadge(
+                symbol: pillar.symbol, name: pillar.name, done: done,
+                color: style.pillar(pillar.rawValue), pendingColor: style.ink2,
+                onFill: style.onFill, diameter: 24
+            )
+            .widgetAccentableIf(done)
+            Text(pillar.name)
+                .font(.body.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// "Metas de hoy" y "X de 4": en una línea; si no caben, "Metas"; si
+/// tampoco, una bajo la otra. Nunca se montan y nada baja de 15 pt.
+struct MediumGoalsCount: View {
+    let goals: WidgetGoals
+    let labelColor: Color
+    /// Último recurso con texto muy grande: solo "X de 4".
+    var countOnly = false
+
+    private var count: some View {
+        Text("\(goals.done) de \(WidgetGoals.total)").font(.headline).bold()
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(.subheadline.weight(.medium)).foregroundStyle(labelColor)
+    }
+
+    var body: some View {
+        if countOnly {
+            count.lineLimit(1)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    label(WidgetCopy.goalsTitle)
+                    Spacer(minLength: 2)
+                    count
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    label(WidgetCopy.goalsShort)
+                    Spacer(minLength: 2)
+                    count
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    label(WidgetCopy.goalsTitle)
+                    count
+                }
+            }
+            .lineLimit(1)
+        }
+    }
+}
+
+struct MediumView: View {
+    let entry: ElenaEntry
+    let display: WidgetDisplay
+
+    var body: some View {
+        // Texto grande, de más a menos: diseño completo, sin logo, sin barra,
+        // pilares en dos columnas de dos y, como último recurso, los 4 círculos
+        // sin nombres con el texto limitado a "xxxLarge".
+        ViewThatFits(in: .vertical) {
+            MediumLayout(entry: entry, display: display, logo: true, bar: true, pillars: .list)
+            MediumLayout(entry: entry, display: display, logo: false, bar: true, pillars: .list)
+            MediumLayout(entry: entry, display: display, logo: false, bar: false, pillars: .list)
+            MediumLayout(entry: entry, display: display, logo: false, bar: false, pillars: .grid)
+            MediumLayout(
+                entry: entry, display: display, logo: false, bar: false, pillars: .circles,
+                compact: true
+            )
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+struct MediumLayout: View {
+    let entry: ElenaEntry
+    let display: WidgetDisplay
+    let logo: Bool
+    let bar: Bool
+    let pillars: MediumPillars.Mode
+    var compact = false
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @ScaledMetric(relativeTo: .title2) private var timerSize: CGFloat = 34
+    @ScaledMetric(relativeTo: .title) private var bigSize: CGFloat = 34
+
+    private var style: SmallStyle { SmallStyle(scheme: scheme, renderingMode: renderingMode) }
+    private var goals: WidgetGoals { entry.snapshot.goals ?? .none }
+
+    var body: some View {
+        let sections = mediumSections(state: display.state, goalsVisible: display.goalsVisible)
+        let lines = entry.lines(for: display)
+        HStack(alignment: .top, spacing: 0) {
+            leftColumn(sections.left, lines)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if sections.isTwoColumns {
+                // Línea decorativa entre las dos columnas.
+                Rectangle()
+                    .fill(style.track)
+                    .frame(width: 1)
+                    .padding(.horizontal, 10)
+                    .accessibilityHidden(true)
+                rightColumn(sections.right)
+                    .frame(
+                        maxWidth: .infinity, maxHeight: .infinity,
+                        alignment: pillars == .circles ? .leading : .topLeading)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .foregroundStyle(style.ink)
+    }
+
+    // El estado (título, tiempo y barra) se lee de corrido, y después "Metas
+    // de hoy, X de 4"; los pilares, uno por uno.
+    private func leftColumn(_ blocks: [MediumBlock], _ lines: WidgetLines) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                if blocks.contains(.header) {
+                    BrandHeader(
+                        title: lines.title, spokenTitle: lines.spokenTitle, showsLogo: logo,
+                        logoSide: 20, logoTint: style.accent, compact: compact,
+                        font: .headline
+                    )
+                    .widgetAccentableIf(true)
+                }
+                if blocks.contains(.detail) { detail(lines) }
+                if blocks.contains(.bigCount) {
+                    Text("\(goals.done) de \(WidgetGoals.total)")
+                        .font(.system(size: bigSize, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                if bar && blocks.contains(.fastBar) { fastBar }
+                if bar && blocks.contains(.goalSegments) {
+                    GoalSegments(
+                        goals: goals, height: 10, doneColor: { style.pillar($0) },
+                        trackColor: style.track
+                    )
+                    .widgetAccentableIf(true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            if blocks.contains(.goalsCount) {
+                MediumGoalsCount(goals: goals, labelColor: style.textSecondary, countOnly: compact)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(entry.goalsAccessibility(for: display))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func detail(_ lines: WidgetLines) -> some View {
+        switch display.state {
+        case .e1, .e2:
+            DetailText(detail: lines.detail)
+                .font(.system(size: timerSize, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .e3:
+            if case .until(let end) = lines.detail {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(WidgetCopy.until)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(style.textSecondary)
+                    Text(end, style: .time)
+                        .font(.system(size: timerSize, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        default:
+            DetailText(detail: lines.detail)
+                .font(.body)
+                .lineLimit(compact ? 2 : 3)
+                .minimumScaleFactor(compact ? 0.75 : 1)
+        }
+    }
+
+    private var fastBar: some View {
+        let reached = display.state == .e2
+        return HStack(spacing: 4) {
+            FastBar(snapshot: entry.snapshot, full: reached, tint: style.accent, height: 10)
+                .widgetAccentableIf(true)
+            if reached {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(style.accent)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rightColumn(_ right: MediumRight) -> some View {
+        switch right {
+        case .pillars:
+            MediumPillars(goals: goals, style: style, mode: pillars)
+                .accessibilityElement(children: .contain)
+        case .registerHint:
+            // Metas vencidas: sin números ni pilares.
+            Text(WidgetCopy.stale)
+                .font(.body)
+                .lineLimit(compact ? 3 : 4)
+        case .none:
+            EmptyView()
+        }
+    }
+}
+
 // MARK: - Vista de entrada
 
 struct ElenaWidgetEntryView: View {
@@ -851,7 +1130,9 @@ struct ElenaWidgetContent: View {
             // iOS lo taparía también.
             .privacySensitive(entry.hideOnLock && display.state != .hidden)
             .widgetURL(deepLink)
-            .elenaWidgetBackground(isAccessory: family != .systemSmall)
+            // Los de inicio (pequeño y mediano) llevan fondo y margen propios;
+            // los de bloqueo los pone iOS.
+            .elenaWidgetBackground(isAccessory: WidgetSize(family: family).isAccessory)
     }
 
     @ViewBuilder
@@ -864,6 +1145,8 @@ struct ElenaWidgetContent: View {
             // ya es grande) para no montarse con el anillo y la marca.
             CircularView(entry: entry, display: display)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        case .systemMedium:
+            MediumView(entry: entry, display: display)
         default:
             SmallView(entry: entry, display: display)
         }
@@ -871,18 +1154,13 @@ struct ElenaWidgetContent: View {
 
     /// Abre Elena en Hoy. `kind` es la lista cerrada de Analytics.
     private var deepLink: URL? {
-        let kind: String
-        switch family {
-        case .accessoryRectangular: kind = "lock_rect"
-        case .accessoryCircular: kind = "lock_circular"
-        default: kind = "home_small"
-        }
+        let kind = WidgetSize(family: family).rawValue
         return URL(string: "elena://hoy?src=widget&kind=\(kind)")
     }
 }
 
 /// Fondo del contenedor. En la pantalla de bloqueo iOS pone el suyo. En el
-/// pequeño: `bgSurface` en oscuro y blanco en claro (la app no tiene tema
+/// pequeño y el mediano: `bgSurface` en oscuro y blanco en claro (la app no tiene tema
 /// claro); en el modo tintado, iOS reemplaza el fondo.
 struct ElenaBackground: ViewModifier {
     let isAccessory: Bool

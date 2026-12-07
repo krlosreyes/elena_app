@@ -1,6 +1,6 @@
 // SPEC-326 — Widget de Elena: ayuno y metas básicas del día sin abrir la app.
-// Tres tamaños (iOS 16): pantalla de bloqueo rectangular y circular, y
-// pequeño de inicio (también en StandBy).
+// Cuatro tamaños (iOS 16): pantalla de bloqueo rectangular y circular, y
+// pequeño (también en StandBy) y mediano de inicio.
 //
 // El tiempo de ayuno lo cuenta el propio widget (`Text(start, style: .timer)`):
 // siempre está al día aunque la app no se abra. Todo lo demás son horas que
@@ -78,7 +78,9 @@ struct ElenaWidget: Widget {
         }
         .configurationDisplayName("Elena")
         .description("Tu ayuno y tus metas de hoy, sin abrir la app.")
-        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .systemSmall])
+        .supportedFamilies([
+            .accessoryRectangular, .accessoryCircular, .systemSmall, .systemMedium,
+        ])
     }
 }
 
