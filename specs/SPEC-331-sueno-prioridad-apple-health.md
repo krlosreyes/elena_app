@@ -226,6 +226,11 @@ Las horas son locales del teléfono. "Perfil 22:00 a 6:00" = `profile.sleepTime`
 - Pruebas nuevas: `sleep_notifier_spec331_ronda2_test.dart`, `last_week_sleep_logs_provider_spec331_test.dart`, `sleep_pillar_ring_spec331_test.dart`, `goal_sleep_hours_spec331_test.dart`; el arnés `sleep_harness.dart` gana `ultimaComida` y `overridesAyunoQuieto()`.
 - También de la implementación y no listados arriba: `sleep_log.dart` (`copyWith`), `sleep_profile_estimate.dart`, `sleep_night_priority.dart` (dominio nuevo) y `.claude/agent-memory/flutter-dev/leccion-sueno-spec331.md`.
 
+**Archivos de la ronda 3** (7-dic-2026):
+- Nuevos: `lib/src/features/sleep/domain/ultima_comida_antes_de_dormir.dart` (la regla única de última comida), `lib/src/features/sleep/application/inicios_de_ayuno_provider.dart` (ciclo abierto y últimos 14 cerrados, la misma fuente de la importación de Apple Health).
+- Tocados: `health_import_service.dart` (usa la regla compartida; `lastMealBefore` queda como alias), `sleep_profile_estimate.dart` (recibe `iniciosDeAyuno`), `sleep_notifier.dart` (estimado, toque y manual; `cycleSleepIsUnconfirmedEstimateProvider`), `sleep_pillar_card.dart`, `pillar_card_ui.dart` (`benefitChip` con tamaño opcional), `orchestrator_engine.dart` y `orchestrator_provider.dart` (marca del estimado), `sleep_pillar_ring.dart`, `todays_progress_section.dart` (en `auth/presentation/widgets/`), `sleep_night_priority.dart` (solo un comentario).
+- Pruebas nuevas: `ultima_comida_antes_de_dormir_test.dart`, `sleep_notifier_spec331_ronda3_test.dart`, `orchestrator_sueno_spec331_test.dart`, `todays_progress_sleep_spec331_test.dart`; ampliadas `sleep_pillar_card_spec331_test.dart`, `sleep_pillar_ring_spec331_test.dart`, `sleep_night_priority_test.dart`, `sleep_profile_estimate_test.dart`, `sleep_notifier_spec331_ronda2_test.dart` y el arnés `sleep_harness.dart` (`iniciosDeAyuno`, `ruptura`).
+
 ## Publicación
 - Según P3. Commits con prefijo `SPEC-331:`.
 - Puerta completa de `docs/RELEASE_CHECKLIST.md`, con el veredicto de ciencia-coherencia.
@@ -385,3 +390,35 @@ Tras `ciencia-coherencia` (INCOHERENTE) y `qa-auditor` (APROBADO con sugerencias
 - La frase "edítala en la app Salud" se valida en TestFlight.
 - Los textos de `benefitChip` y `completionLabel` (12,5 y 11 pt) siguen por debajo de 14 pt en el estado con dato; son anteriores a esta SPEC.
 - Análisis lee hasta 2000 documentos; con dos por noche cubre unos 1000 días (unos 2,7 años), no los ~5 años de SPEC-168.4.7.
+
+## Ronda 3 de correcciones (7-dic-2026)
+Tras la segunda revisión de `ciencia-coherencia` (2 bloqueantes y 6 ajustes). Cada arreglo empezó con una prueba que fallaba por comportamiento y el árbol quedó en verde en cada commit. Ninguno depende del tope 0,7 (`eb70a28`): revertirlo deja el árbol en verde (ver más abajo).
+
+| Punto | Commit | Qué se corrigió | Prueba que demostró rojo |
+|---|---|---|---|
+| 1 (bloqueante) | `a6ea257`, `f8453c5` | La última comida solo es real mientras el ayuno está activo. Al romper el ayuno, `fastingProvider.startTime` pasa a ser la hora de la ruptura (después de dormir) y el estimado, el toque y el manual volvían a suponer 4 h con calidad máxima. Ahora los tres leen la MISMA regla que Apple Health (`ultimaComidaAntesDeDormir`: el inicio de ayuno más reciente anterior a dormir, de los ciclos; el ayuno activo cuenta mientras sigue activo). La importación de Apple Health usa esa misma función. | `sleep_notifier_spec331_ronda3_test.dart`: con perfiles de 8 h, 6,5 h y 5 h y ruptura a las 12:00 o en la mañana, la última comida salía 4 h antes de dormir y no la cena, y la calidad difería de la importación real de Apple Health. 20 de 21 pruebas fallaban contra el código anterior (`a6ea257`); la que pasaba es la del ayuno activo, que ya funcionaba. |
+| 2 (bloqueante) | `fe70739` | El texto de la hormona de crecimiento no tenía fuente: Tasali 2008 (`scientific_source.dart`) solo respalda la sensibilidad a la insulina. Se quitó "hormona de crecimiento", "repara músculo" y "reduce inflamación". No se añadió una fuente nueva (no se pudo verificar un PMID aquí). El texto queda con lo respaldado: 7 horas o más (AASM, Watson 2015) y el sueño profundo protege la sensibilidad a la insulina (Tasali 2008). | `sleep_pillar_card_spec331_test.dart`: los dos textos contenían las frases sin fuente. |
+| 3 | `fe70739` | Con estimado sin confirmar, "Acostado" pasa a "Hora de dormir" (como "Despertar"). Pruebas que protegen los dos rótulos en los dos estados. | La mutación "Acostado" fijo y las dos de "Despertar"/"Despertaste" ahora fallan (1, 2 y 1 pruebas). |
+| 6 | `fe70739` | El texto del sueño de `benefitChip` pasa a 14 pt (parámetro `fontSize` opcional, por defecto 12,5 como antes: los otros 4 usos no cambian). | Con el tamaño fijo en 12,5 fallan 2 pruebas. |
+| 4 | `76adeee` | El aviso "Dormiste poco" (`sleep_insufficient`) no se genera con un estimado sin confirmar. La marca viaja por `OrchestratorEngine.calculate(sleepEstimateUnconfirmed:)` y no por `MetabolicState`, para no depender del tope (`eb70a28`). | `orchestrator_sueno_spec331_test.dart`: el aviso salía con el estimado sin confirmar (motor y provider). |
+| 5 | `1c989e5` | El anillo de Sueño y "Tu avance de hoy" (Objetivos) no muestran avance lleno ni 100 % con el estimado sin confirmar: el anillo queda vacío y sin porcentaje; la fila de Objetivos dice "8.0h estimadas con tu horario" (14 pt, opaco) sin barra ni porcentaje. | `sleep_pillar_ring_spec331_test.dart` y `todays_progress_sleep_spec331_test.dart` (mostraba "8.0h de 8.0h sugeridas" con barra llena). |
+| 7 | `d44579c` | Ventanas que solo se tocan (se durmió de una == despertó de la otra): NO se cruzan; decide la clave de noche y, con empate, gana lo guardado. Un minuto de cruce sí es la misma noche. | Caracterización: ya se comportaba así. Con el cruce no estricto (`!isAfter`) falla 1 prueba. |
+
+**Consumidores del sueño del ciclo, antes de cerrar el alcance del punto 5.**
+- Muestran avance y ya tratan el estimado sin confirmar como estimado: pilar (`sleep_pillar_card.dart`), anillo (`sleep_pillar_ring.dart`), "Tu avance de hoy" (`todays_progress_section.dart`), meta de "Mis objetivos" (`goalSleepHoursProvider`, `countedLog`).
+- Solo cuentan lo confirmado (`countedLog`): racha, puntaje del día, cierre del día, aviso interactivo del coaching.
+- Lo reciben con el tope de calidad 0,7 (`eb70a28`): IMR.
+- Lo reciben sin cambio, a propósito: glucosa en ayunas (`glucose_providers.dart`, minutos desde la hora de despertar del perfil; ver L15).
+- `shared/providers/sleep_provider.dart` (`sleepDurationProvider` y derivados) no tiene consumidores en `lib/`.
+- Siguen reaccionando al estimado sin confirmar (no se tocan aquí; deuda): las reglas del orquestador que leen `sleepQuality` (ejercicio seguro en autofagia con calidad menor de 0,4, tipo de ejercicio recomendado, y la violación "Recovery bajo: calidad sueño X %").
+
+**Supuestos y decisiones que quedan anotados.**
+- El factor 3 de `last_week_sleep_logs_provider.dart:35` (lee el triple de documentos que noches muestra) es un **supuesto**: como mucho 3 documentos por noche. No está medido. La importación guarda cada sesión de Apple Health con su propio id (`hk_sleep_*`, ver SPEC-245), así que una noche con varias sesiones puede superar 3 documentos y la tarjeta mostraría menos de 7 noches. Hay que medirlo con datos de prueba de un Watch real en TestFlight.
+- La última comida sin ningún inicio de ayuno conocido se supone **3 h antes de dormir** en los tres caminos (antes 4 h en estimado, toque y manual; 3 h solo en Apple Health). Es la regla de Apple Health aplicada a todos.
+- Con el ayuno roto, la comida de la noche se toma del ciclo (`startedAt` del ciclo abierto y de los últimos 14 cerrados); `fastingProvider.startTime` solo cuenta mientras el ayuno está activo.
+
+**Deuda registrada en esta ronda (fuera de alcance, no se toca):**
+- `SleepStageScience.deep` (`sleep_stage_science.dart`) sigue diciendo que el sueño profundo "concentra la hormona de crecimiento" y cita a Tasali 2008, que no respalda esa frase (SPEC-304). La tarjeta del pilar ya no la repite; falta corregir o respaldar ese texto.
+- El chip del estado de espera del pilar ("En el profundo repara músculo…", `sleep_pillar_card.dart`, de 2026-06-11) tiene la misma afirmación sin fuente y 12,5 pt.
+- Las demás reglas del orquestador que reaccionan a la calidad del estimado (arriba).
+- Las filas de "Tu avance de hoy" (11,5 pt, blanco al 70 %) y su cabecera desbordan a texto muy grande en pruebas con Ahem; solo el texto nuevo del estimado está a 14 pt.
