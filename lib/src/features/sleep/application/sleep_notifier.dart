@@ -724,6 +724,19 @@ class SleepCycleMembership {
   }
 }
 
+/// SPEC-331: `true` cuando el sueño del ciclo actual es el ESTIMADO del
+/// horario del perfil que la persona no confirmó. Las pantallas que muestran
+/// avance de sueño (anillo de Hoy, "Tu avance de hoy" en Objetivos) lo usan
+/// para indicar horas estimadas, sin barra ni 100 %. El pilar y el IMR leen el
+/// mismo dato por su cuenta.
+final cycleSleepIsUnconfirmedEstimateProvider = Provider<bool>((ref) {
+  final log = ref.watch(currentCycleSleepProvider);
+  if (log == null) return false;
+  final sinConfirmar =
+      ref.watch(sleepProvider.select((s) => s.isEstimateUnconfirmed));
+  return sinConfirmar && fuenteDeSueno(log) == FuenteSueno.estimado;
+});
+
 final currentCycleSleepProvider = Provider<SleepLog?>((ref) {
   final sleep = ref.watch(sleepProvider);
   if (sleep.lastLog == null) {

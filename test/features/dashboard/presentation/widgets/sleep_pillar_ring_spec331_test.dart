@@ -59,18 +59,23 @@ Future<PillarRing> _montar(
 
 void main() {
   testWidgets(
-      'estimado sin confirmar de 8 h con meta de 8 h: el anillo se llena pero '
-      'no queda cumplido', (tester) async {
+      'estimado sin confirmar de 8 h con meta de 8 h: el anillo no se llena, '
+      'no muestra 100 % y no queda cumplido', (tester) async {
     final ring = await _montar(tester, log: _estimado8h(), sinConfirmar: true);
-    expect(ring.progress, 1.0);
+    expect(ring.progress, 0.0,
+        reason: 'las horas estimadas no se presentan como avance');
+    expect(ring.showPercent, isFalse);
     expect(ring.completed, isFalse,
         reason: 'el estimado sin confirmar no marca el pilar como cumplido');
+    expect(find.text('100%'), findsNothing);
   });
 
   testWidgets('el mismo sueño ya confirmado sí queda cumplido', (tester) async {
     final ring = await _montar(tester, log: _estimado8h(), sinConfirmar: false);
     expect(ring.progress, 1.0);
+    expect(ring.showPercent, isTrue);
     expect(ring.completed, isTrue);
+    expect(find.text('100%'), findsOneWidget);
   });
 
   testWidgets('sin sueño: anillo en cero y sin cumplir', (tester) async {

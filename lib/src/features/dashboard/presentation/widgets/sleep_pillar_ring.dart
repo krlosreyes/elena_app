@@ -37,13 +37,15 @@ class SleepPillarRing extends ConsumerWidget {
     // fallback a 8h. Antes el progreso usaba 8h y el completado 7h hardcoded;
     // ahora ambos siguen el objetivo del usuario.
     final sleepTargetH = ref.watch(effectiveSleepGoalProvider);
-    final sleepProgress = cycleSleep == null
+    // SPEC-331 (P4, ronda 3): el estimado sin confirmar no se presenta como
+    // avance: el anillo queda vacío y sin porcentaje (igual que el pilar, que
+    // muestra "Horas estimadas" sin barra), y tampoco marca el pilar como
+    // cumplido (igual que la racha y el puntaje).
+    final sleepEstimateUnconfirmed =
+        ref.watch(cycleSleepIsUnconfirmedEstimateProvider);
+    final sleepProgress = cycleSleep == null || sleepEstimateUnconfirmed
         ? 0.0
         : (cycleSleep.duration.inMinutes / (sleepTargetH * 60)).clamp(0.0, 1.0);
-    // SPEC-331 (P4): el estimado sin confirmar se muestra en el anillo, pero
-    // no marca el pilar como cumplido (igual que la racha y el puntaje).
-    final sleepEstimateUnconfirmed =
-        ref.watch(sleepProvider.select((s) => s.isEstimateUnconfirmed));
     final sleepCompleted = cycleSleep != null &&
         !sleepEstimateUnconfirmed &&
         cycleSleep.duration.inHours >= sleepTargetH;
@@ -56,7 +58,7 @@ class SleepPillarRing extends ConsumerWidget {
       compact: true,
       isSelected: isSelected,
       completed: sleepCompleted,
-      showPercent: true,
+      showPercent: !sleepEstimateUnconfirmed,
       isStreakAnchor: isStreakAnchor,
       onTap: onTap,
     );
