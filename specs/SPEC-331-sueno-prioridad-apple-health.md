@@ -422,3 +422,15 @@ Tras la segunda revisión de `ciencia-coherencia` (2 bloqueantes y 6 ajustes). C
 - El chip del estado de espera del pilar ("En el profundo repara músculo…", `sleep_pillar_card.dart`, de 2026-06-11) tiene la misma afirmación sin fuente y 12,5 pt.
 - Las demás reglas del orquestador que reaccionan a la calidad del estimado (arriba).
 - Las filas de "Tu avance de hoy" (11,5 pt, blanco al 70 %) y su cabecera desbordan a texto muy grande en pruebas con Ahem; solo el texto nuevo del estimado está a 14 pt.
+- "Meta: 7-9 horas" (`sleep_pillar_card.dart`): 12 pt, blanco al 70 % (incumple CA-13) y sin fuente para el rango 7-9. Según `ciencia-coherencia`, solo Watson 2015 (AASM) respalda "7 horas o más". Va en la SPEC de deuda.
+- El texto del estado de espera ("En el profundo repara músculo…") debe ir PRIMERO en esa SPEC de deuda: es la afirmación sin fuente más visible (ver arriba).
+
+## Ronda 4 de correcciones (7-dic-2026)
+`qa-auditor` rechazó la ronda 3 por un bloqueante de pruebas; el código se considera correcto (`ciencia-coherencia` lo dio por COHERENTE). Esta ronda solo agrega pruebas y esta nota: no cambia ninguna línea de `lib/`.
+
+| Punto | Prueba | Mutación que atrapa |
+|---|---|---|
+| 1 (bloqueante) | `test/features/sleep/application/inicios_de_ayuno_provider_test.dart`: el provider REAL con `ProviderContainer`, sobrescribiendo `currentMetabolicCycleProvider` y `last14ClosedCyclesProvider`. Casos: solo abierto, solo cerrados, ambos (el abierto primero) y ninguno. Mismo resultado que el cargador de la importación (`health_auto_sync_controller.dart`). | Quitar el ciclo abierto: fallan 2 pruebas. Quitar los cerrados: fallan 2. |
+| 2 | `sleep_notifier_spec331_ronda3_test.dart`: ayuno roto a las 12:00 de ayer (dentro de las 14 h previas a dormir), sin ayuno nuevo; la última comida sigue siendo la supuesta (19:00, brecha de 3 h). | Quitar `isActive` de `_iniciosDeAyuno`: falla 1 prueba (antes sobrevivía). |
+| 3 | `ultima_comida_antes_de_dormir_test.dart`: un inicio de ayuno exactamente a la hora de dormir SÍ cuenta (la regla dice "entre 14 h antes y el momento de dormirse", con ambos límites inclusivos); un minuto después no. | `isAfter(fellAsleep)` a `!isBefore(fellAsleep)` (el `<` a `<=` del informe): falla 1 prueba (antes sobrevivía). |
+| 4 | Esta SPEC: "Meta: 7-9 horas" y el estado de espera, anotados en la deuda de la ronda 3. | No aplica. |
