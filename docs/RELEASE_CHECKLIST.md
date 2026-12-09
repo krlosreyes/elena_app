@@ -402,6 +402,10 @@ Decisión de Carlos (7-dic): solo TestFlight interno, sin revisión (P-V3-3).
    ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud)
 4. validar.sh / release_ios.sh:      ☑ validar.sh --reglas VERDE sobre 5a15d3f, 9-dic 14:57 (3630 pruebas, 69/69 reglas, 24 avisos, 0 errores).
                                        release_ios.sh: ☑ bump 6414976 (push OK), .ipa 65,3 MB, sin modo de prueba en Release.
+                                       9-dic: el 99 no se pudo usar en App Store Connect (Transporter: "-19232, ya cargada";
+                                       Carlos lo anuló). Se recompiló como 1.0.1+100 con el mismo código: validar.sh --reglas
+                                       VERDE sobre 7d8f8ee 17:10 (3630 pruebas, 69/69 reglas, 24 avisos, 0 errores), bump d654a72
+                                       (push OK), .ipa 65,3 MB, sin modo de prueba. Los puntos 5 y 6 se recorren con el 100.
 5. Recorrido en TestFlight (Carlos): ☐  solo un mediano: la fila de Perfil desaparece y vuelve al quitarlo ☐  tocar el mediano abre Hoy
                                      ☐  mediano y pequeño a la vez: mismos datos ☐  "Ocultar" con el iPhone bloqueado (vista Hoy): solo logo, "Elena" y "Desbloquea para ver tu día"
                                      ☐  claro, oscuro, tintado y letra grande: sin texto montado ni cortado ☐  VoiceOver (estado, "Metas de hoy, X de 4", cada pilar)
