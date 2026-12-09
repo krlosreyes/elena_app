@@ -397,10 +397,11 @@ Decisión de Carlos (7-dic): solo TestFlight interno, sin revisión (P-V3-3).
 1. format / analyze / test:          ☑ dart format 0 cambios · flutter analyze 0 errores, 26 issues previos (0 nuevos) ·
                                        flutter test 3630 pruebas verdes (2 omitidas) · Swift ElenaWidgetTests 17/17
 2. Prueba de todas las pantallas:    ☑ incluida en flutter test (sin cambios de rutas)
-3. qa-auditor (veredicto, fecha):    ☐ pendiente
+3. qa-auditor (veredicto, fecha):    ☑ APROBADO, 9-dic-2026 (rango 6cf7fb7..5a15d3f; sin bloqueantes; mutaciones mueren).
+                                       Pregunta abierta aceptada por defecto: "Metas · X de 4" a Large en el mediano.
    ciencia-coherencia (si aplica):   no aplica (sin cálculos ni textos de salud)
-4. validar.sh / release_ios.sh:      ☑ validar.sh --reglas VERDE sobre eb454a3 (3630 pruebas, 69 reglas, 24 avisos, 0 errores).
-                                       release_ios.sh: ☐ pendiente (lo corre Carlos)
+4. validar.sh / release_ios.sh:      ☑ validar.sh --reglas VERDE sobre 5a15d3f, 9-dic 14:57 (3630 pruebas, 69/69 reglas, 24 avisos, 0 errores).
+                                       release_ios.sh: ☑ bump 6414976 (push OK), .ipa 65,3 MB, sin modo de prueba en Release.
 5. Recorrido en TestFlight (Carlos): ☐  solo un mediano: la fila de Perfil desaparece y vuelve al quitarlo ☐  tocar el mediano abre Hoy
                                      ☐  mediano y pequeño a la vez: mismos datos ☐  "Ocultar" con el iPhone bloqueado (vista Hoy): solo logo, "Elena" y "Desbloquea para ver tu día"
                                      ☐  claro, oscuro, tintado y letra grande: sin texto montado ni cortado ☐  VoiceOver (estado, "Metas de hoy, X de 4", cada pilar)
