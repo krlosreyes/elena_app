@@ -87,6 +87,8 @@ List<Override> pillarOverrides({
   double sleepGoal = 8,
   bool sleepUnconfirmed = false,
   bool hydrationReached = false,
+  double waterLiters = 0,
+  double waterGoalLiters = 2.5,
   int exerciseMinutes = 0,
   int exerciseGoal = 20,
   int meals = 0,
@@ -97,8 +99,11 @@ List<Override> pillarOverrides({
       displayDailyScoreProvider.overrideWithValue(0),
       fastingProvider.overrideWith((ref) => _FakeFasting(FastingState())),
       hydrationProvider.overrideWith(
-        (ref) =>
-            _FakeHydration(HydrationState(isGoalReached: hydrationReached)),
+        (ref) => _FakeHydration(HydrationState(
+          isGoalReached: hydrationReached,
+          currentAmountLiters: waterLiters,
+          dailyGoalLiters: waterGoalLiters,
+        )),
       ),
       exerciseProvider.overrideWith(
         (ref) => _FakeExercise(ExerciseState(todayMinutes: exerciseMinutes)),

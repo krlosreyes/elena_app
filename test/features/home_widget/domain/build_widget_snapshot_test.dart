@@ -22,6 +22,7 @@ WidgetSnapshot _build({
   DateTime? anchor,
   DateTime? cycle,
   WidgetGoals goals = _goals,
+  WidgetProgress? progress,
 }) =>
     buildWidgetSnapshot(
       now: now,
@@ -31,6 +32,7 @@ WidgetSnapshot _build({
       fastingAnchor: anchor,
       cycleStartedAt: cycle,
       goals: goals,
+      progress: progress,
     );
 
 WidgetDisplay _at(WidgetSnapshot s, DateTime now) =>
@@ -331,6 +333,171 @@ void main() {
       final a = _build(now: start, fasting: true, anchor: start, cycle: start);
       final b = _build(now: start, fasting: true, anchor: start, cycle: start);
       expect(a.encode(), b.encode());
+    });
+  });
+
+  group('Avance por pilar (V4, CA-V4-1, CA-V4-2)', () {
+    const progress = WidgetProgress(
+      sleep: WidgetPillarAmount(cur: 400, goal: 480),
+      water: WidgetPillarAmount(cur: 1250, goal: 2500),
+      exercise: WidgetPillarAmount(cur: 20, goal: 30),
+      meals: WidgetPillarAmount(cur: 1, goal: 2),
+    );
+    const estimated = WidgetProgress(
+      sleep: WidgetPillarAmount(cur: 480, goal: 480, estimated: true),
+      water: WidgetPillarAmount(cur: 0, goal: 2500),
+      exercise: WidgetPillarAmount(cur: 0, goal: 20),
+      meals: WidgetPillarAmount(cur: 0, goal: 2),
+    );
+
+    test('el snapshot lleva progress con las unidades de la tabla', () {
+      final s = _build(
+        now: start,
+        fasting: true,
+        anchor: start,
+        cycle: start,
+        progress: progress,
+      );
+      final json = s.toJson();
+      expect(json['progress'], {
+        'sleep': {'cur': 400, 'goal': 480},
+        'water': {'cur': 1250, 'goal': 2500},
+        'exercise': {'cur': 20, 'goal': 30},
+        'meals': {'cur': 1, 'goal': 2},
+      });
+      expect(json['v'], 1);
+    });
+
+    test('progress viaja en todos los estados con metas', () {
+      for (final s in [
+        _build(
+            now: start,
+            fasting: true,
+            anchor: start,
+            cycle: start,
+            progress: progress),
+        _build(now: start, anchor: target, cycle: start, progress: progress),
+        _build(now: start, cycle: start, progress: progress),
+        _build(now: start, progress: progress),
+        _build(now: start, hours: 0, progress: progress),
+      ]) {
+        expect(s.progress, progress, reason: '${s.kind}');
+      }
+    });
+
+    test('sin sesión no se escribe progress', () {
+      final s = _build(now: start, signedIn: false, progress: progress);
+      expect(s.toJson().containsKey('progress'), isFalse);
+      expect(s.progress, isNull);
+    });
+
+    test('sin progress (o vacío) la llave no se escribe', () {
+      expect(_build(now: start).toJson().containsKey('progress'), isFalse);
+      final vacio = _build(now: start, progress: WidgetProgress.none);
+      expect(vacio.toJson().containsKey('progress'), isFalse);
+    });
+
+    test('est se escribe solo con true y nunca como false', () {
+      final json = _build(now: start, progress: estimated).toJson();
+      final p = json['progress'] as Map;
+      expect((p['sleep'] as Map)['est'], true);
+      for (final k in ['water', 'exercise', 'meals']) {
+        expect((p[k] as Map).containsKey('est'), isFalse, reason: k);
+      }
+      final raw = jsonEncode(_build(now: start, progress: progress).toJson());
+      expect(raw, isNot(contains('"est"')));
+    });
+
+    test('CA-17: las llaves internas están en la lista cerrada', () {
+      for (final pr in [progress, estimated]) {
+        final p = _build(now: start, progress: pr).toJson()['progress'] as Map;
+        expect(WidgetProgress.pillarKeys.containsAll(p.keys), isTrue);
+        for (final v in p.values) {
+          expect(WidgetPillarAmount.progressKeys.containsAll((v as Map).keys),
+              isTrue);
+          expect(v.values.every((x) => x is int || x == true), isTrue);
+        }
+      }
+    });
+
+    test('ida y vuelta por JSON conserva progress', () {
+      for (final pr in [progress, estimated]) {
+        final s = _build(now: start, cycle: start, progress: pr);
+        expect(WidgetSnapshot.decode(s.encode()).progress, pr);
+        expect(WidgetSnapshot.decode(s.encode()), s);
+      }
+    });
+
+    WidgetSnapshot decodeWith(Object? progressJson) => WidgetSnapshot.decode(
+          jsonEncode({
+            'v': 1,
+            'kind': 'noFast',
+            'metasValidUntilMs': 1,
+            'goals': {
+              'sleep': false,
+              'water': false,
+              'exercise': false,
+              'meals': false,
+            },
+            'progress': progressJson,
+          }),
+        );
+
+    test('un payload sin progress sigue leyéndose (build 100)', () {
+      final s = WidgetSnapshot.decode(jsonEncode({
+        'v': 1,
+        'kind': 'noFast',
+        'goals': {'sleep': true, 'water': false, 'exercise': false},
+      }));
+      expect(s.kind, WidgetSnapshotKind.noFast);
+      expect(s.progress, isNull);
+      expect(s.goals!.sleep, isTrue);
+    });
+
+    test('un pilar faltante o no válido se descarta; los demás se conservan',
+        () {
+      final s = decodeWith({
+        'sleep': {'cur': true, 'goal': 480},
+        'water': {'cur': 1250, 'goal': 2500},
+        'exercise': {'cur': 1.5, 'goal': 30},
+        'meals': {'cur': 1, 'goal': '2'},
+      });
+      expect(s.progress!.sleep, isNull);
+      expect(s.progress!.exercise, isNull);
+      expect(s.progress!.meals, isNull);
+      expect(
+          s.progress!.water, const WidgetPillarAmount(cur: 1250, goal: 2500));
+    });
+
+    test('negativo, meta 0 y est distinto de true no son válidos', () {
+      for (final bad in [
+        {'cur': -1, 'goal': 480},
+        {'cur': 10, 'goal': 0},
+        {'cur': 10, 'goal': -5},
+        {'cur': 10, 'goal': 480, 'est': false},
+        {'cur': 10, 'goal': 480, 'est': 1},
+        {'cur': 10, 'goal': 480, 'est': 'true'},
+        {'cur': 10},
+      ]) {
+        expect(WidgetPillarAmount.fromJson(bad), isNull, reason: '$bad');
+      }
+      expect(
+        WidgetPillarAmount.fromJson({'cur': 0, 'goal': 480, 'est': true}),
+        const WidgetPillarAmount(cur: 0, goal: 480, estimated: true),
+      );
+    });
+
+    test('progress que no es un objeto no rompe nada ni da E0', () {
+      for (final bad in [
+        'x',
+        3,
+        [1],
+        null
+      ]) {
+        final s = decodeWith(bad);
+        expect(s.kind, WidgetSnapshotKind.noFast, reason: '$bad');
+        expect(s.progress, isNull);
+      }
     });
   });
 }

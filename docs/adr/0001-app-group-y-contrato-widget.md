@@ -64,3 +64,30 @@ nuevo perfil de firma. Quien lo mantiene es una sola persona.
   App Intents y, probablemente, escribir desde la extensión.
 - Se activa la Live Activity (SPEC-235): compartiría este grupo.
 - Se cambia el identificador de la app.
+
+## Enmienda 10-dic-2026: `progress` opcional, enteros, compatible con v1 (SPEC-326, V4)
+- **Qué cambia el punto 3:** además de `goals`, el snapshot puede llevar
+  `progress` con un objeto por pilar (`sleep`, `water`, `exercise`, `meals`).
+  Cada uno tiene `cur` y `goal`, enteros >= 0 (`goal` > 0), en minutos (sueño y
+  ejercicio), ml (agua) o conteo (comidas). `sleep` puede llevar además
+  `est: true`, solo cuando el sueño es el estimado sin confirmar (SPEC-331);
+  `est` nunca se escribe como `false`. Nada más: ni fuente del sueño, ni
+  nombres, ni peso, IMR, % de grasa, glucosa o diagnósticos.
+- **`v` sigue en 1** (punto 4). Un campo opcional es compatible en los dos
+  sentidos: un widget del build 100 ignora `progress` y se ve como hoy; el
+  widget nuevo con datos del build 100 (sin `progress`) dibuja como hoy. Un
+  pilar faltante o no válido (no entero, negativo, meta 0, `est` distinto de
+  `true`) se dibuja como hoy y los demás con avance; nunca da E0.
+- **El ✓ sigue saliendo de `goals`.** `progress` solo dibuja el anillo y la
+  cifra, así el ✓ y el anillo lleno no pueden contradecirse.
+- **Alternativa descartada:** subir a v2. Por el punto 4, los datos v1 sin
+  releer darían E0 en el widget nuevo, y un widget viejo daría E0 con datos
+  v2, sin ganar nada.
+- **Consecuencia negativa:** el teléfono guarda un dato de salud más fino que
+  el sí/no de las metas (minutos de sueño, ml de agua, minutos de ejercicio).
+  Se mitiga igual que las metas: solo en el `UserDefaults` del grupo, se borra
+  al cerrar sesión, eliminar la cuenta o cambiar de cuenta, y no va a
+  Firestore, Analytics ni a los registros.
+- Los mismos casos de lectura (`widget_cases.json`), de formato de litros
+  (`liters_format_cases.json`) y de anillo (`ring_cases.json`) se prueban en
+  Dart y en Swift.

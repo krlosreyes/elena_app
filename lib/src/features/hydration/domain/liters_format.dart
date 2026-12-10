@@ -8,7 +8,7 @@
 //
 // El widget del iPhone repite esta regla en Swift (`formatLiters` de
 // `WidgetPresentation.swift`); los casos compartidos están en
-// `test/fixtures/liters_format_cases.json` y los prueban las dos lenguas.
+// `ios/ElenaWidgetTests/Fixtures/liters_format_cases.json` y los prueban las dos lenguas.
 // La SPEC del agua adopta esta función en Hoy sin duplicar la lógica.
 
 /// Formatea [ml] mililitros como litros, con coma decimal y sin unidad.

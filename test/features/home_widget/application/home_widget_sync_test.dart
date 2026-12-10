@@ -23,6 +23,7 @@ WidgetSnapshotInputs _inputs({
   DateTime? anchor,
   DateTime? cycle,
   WidgetGoals goals = WidgetGoals.none,
+  WidgetProgress progress = WidgetProgress.none,
 }) =>
     WidgetSnapshotInputs(
       authKnown: authKnown,
@@ -33,6 +34,7 @@ WidgetSnapshotInputs _inputs({
       fastingAnchor: anchor ?? _start,
       cycleStartedAt: cycle ?? _start,
       goals: goals,
+      progress: progress,
     );
 
 void main() {
@@ -201,15 +203,118 @@ void main() {
     });
   });
 
+  group('avance por pilar (V4, CA-V4-6, CA-V4-15)', () {
+    const base = WidgetProgress(
+      sleep: WidgetPillarAmount(cur: 480, goal: 480, estimated: true),
+      water: WidgetPillarAmount(cur: 0, goal: 2500),
+      exercise: WidgetPillarAmount(cur: 0, goal: 20),
+      meals: WidgetPillarAmount(cur: 0, goal: 2),
+    );
+
+    WidgetProgress withWater(int ml) => WidgetProgress(
+          sleep: base.sleep,
+          water: WidgetPillarAmount(cur: ml, goal: 2500),
+          exercise: base.exercise,
+          meals: base.meals,
+        );
+
+    test('sumar agua, ejercicio o comida reescribe', () async {
+      setUpWith(_inputs(progress: base));
+      await settle();
+      expect(bridge.writeCount, 1);
+      emit(_inputs(progress: withWater(250)));
+      await settle();
+      expect(bridge.writeCount, 2);
+      expect(jsonDecode(bridge.stored!)['progress']['water']['cur'], 250);
+      emit(_inputs(
+        progress: WidgetProgress(
+          sleep: base.sleep,
+          water: withWater(250).water,
+          exercise: const WidgetPillarAmount(cur: 10, goal: 20),
+          meals: base.meals,
+        ),
+      ));
+      await settle();
+      expect(bridge.writeCount, 3);
+      emit(_inputs(
+        progress: WidgetProgress(
+          sleep: base.sleep,
+          water: withWater(250).water,
+          exercise: const WidgetPillarAmount(cur: 10, goal: 20),
+          meals: const WidgetPillarAmount(cur: 1, goal: 2),
+        ),
+      ));
+      await settle();
+      expect(bridge.writeCount, 4);
+    });
+
+    test('pasar de estimado sin confirmar a confirmado reescribe', () async {
+      setUpWith(_inputs(progress: base));
+      await settle();
+      expect(jsonDecode(bridge.stored!)['progress']['sleep']['est'], true);
+      emit(_inputs(
+        progress: WidgetProgress(
+          sleep: const WidgetPillarAmount(cur: 480, goal: 480),
+          water: base.water,
+          exercise: base.exercise,
+          meals: base.meals,
+        ),
+        goals: const WidgetGoals(
+            sleep: true, water: false, exercise: false, meals: false),
+      ));
+      await settle();
+      expect(bridge.writeCount, 2);
+      final sleep = jsonDecode(bridge.stored!)['progress']['sleep'] as Map;
+      expect(sleep.containsKey('est'), isFalse);
+    });
+
+    test('repetir el mismo valor no reescribe (CA-13)', () async {
+      setUpWith(_inputs(progress: base));
+      await settle();
+      emit(_inputs(progress: withWater(0)));
+      await settle();
+      expect(bridge.writeCount, 1);
+    });
+
+    test('cerrar sesión borra todo, incluido progress (CA-V4-15)', () async {
+      setUpWith(_inputs(progress: base));
+      await settle();
+      expect(bridge.stored, contains('progress'));
+      emit(_inputs(uid: null, progress: base));
+      await settle();
+      expect(bridge.stored, isNull);
+    });
+
+    test('con otra cuenta no queda progress de la anterior', () async {
+      setUpWith(_inputs(uid: 'cuenta-a', progress: withWater(1250)));
+      await settle();
+      emit(_inputs(uid: 'cuenta-b', ready: false, progress: withWater(1250)));
+      await settle();
+      expect(bridge.stored, isNull);
+    });
+  });
+
   group('contenido (CA-17)', () {
     test('lo escrito solo tiene campos permitidos', () async {
       setUpWith(_inputs(
         goals: const WidgetGoals(
             sleep: true, water: true, exercise: true, meals: true),
+        progress: const WidgetProgress(
+          sleep: WidgetPillarAmount(cur: 480, goal: 480, estimated: true),
+          water: WidgetPillarAmount(cur: 2500, goal: 2500),
+          exercise: WidgetPillarAmount(cur: 20, goal: 20),
+          meals: WidgetPillarAmount(cur: 2, goal: 2),
+        ),
       ));
       await settle();
       final json = jsonDecode(bridge.stored!) as Map<String, dynamic>;
       expect(WidgetSnapshot.allowedKeys.containsAll(json.keys), isTrue);
+      final progress = json['progress'] as Map<String, dynamic>;
+      expect(WidgetProgress.pillarKeys.containsAll(progress.keys), isTrue);
+      for (final v in progress.values) {
+        expect(WidgetPillarAmount.progressKeys.containsAll((v as Map).keys),
+            isTrue);
+      }
       expect(bridge.stored, isNot(contains('cuenta-a')),
           reason: 'el uid nunca va al widget');
     });

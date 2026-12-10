@@ -31,23 +31,28 @@ final homeWidgetWriterProvider = Provider<HomeWidgetWriter>(
   (ref) => HomeWidgetWriter(ref.watch(homeWidgetBridgeProvider)),
 );
 
-/// Las 4 metas de "Metas de hoy". Lee los MISMOS providers que
-/// `DashboardPillarsRow` y aplica `PillarChecks`: cada meta cuenta
-/// exactamente cuando Hoy muestra su check verde (CA-8).
-final widgetGoalChecksProvider = Provider<WidgetGoals>((ref) {
+/// Las 4 metas de "Metas de hoy" y el avance de cada una. Lee los MISMOS
+/// providers que `DashboardPillarsRow` y aplica `PillarChecks`: cada meta
+/// cuenta exactamente cuando Hoy muestra su check verde (CA-8). El avance
+/// (V4) sale de los mismos `ref.watch`, en un solo provider, para que el ✓,
+/// la cifra y "est." no puedan leer fuentes distintas (CA-V4-3).
+final widgetGoalChecksProvider = Provider<(WidgetGoals, WidgetProgress)>((ref) {
   final cycleSleep = ref.watch(currentCycleSleepProvider);
   final sleepGoal = ref.watch(effectiveSleepGoalProvider);
   // CA-V4-18: el estimado sin confirmar no cumple Sueño (igual que en Hoy).
   final sleepUnconfirmed = ref.watch(cycleSleepIsUnconfirmedEstimateProvider);
-  final hydrationReached =
-      ref.watch(hydrationProvider.select((s) => s.isGoalReached));
+  final (hydrationReached, waterLiters, waterGoalLiters) = ref.watch(
+    hydrationProvider.select(
+      (s) => (s.isGoalReached, s.currentAmountLiters, s.dailyGoalLiters),
+    ),
+  );
   final exerciseMinutes =
       ref.watch(exerciseProvider.select((s) => s.todayMinutes));
   final exerciseGoal = ref.watch(effectiveExerciseGoalProvider).clamp(1, 240);
   final (mealsLogged, mealsPlanned) = ref.watch(
     nutritionProvider.select((s) => (s.mealsLoggedToday, s.targetMeals)),
   );
-  return WidgetGoals(
+  final goals = WidgetGoals(
     sleep: PillarChecks.sleep(
       cycleSleepDuration: cycleSleep?.duration,
       goalHours: sleepGoal,
@@ -60,7 +65,39 @@ final widgetGoalChecksProvider = Provider<WidgetGoals>((ref) {
     ),
     meals: PillarChecks.meals(logged: mealsLogged, planned: mealsPlanned),
   );
+  final progress = WidgetProgress(
+    // Sin ningún sueño del ciclo (ni registro ni estimado) no hay cifra.
+    sleep: cycleSleep == null
+        ? null
+        : _amount(
+            cur: cycleSleep.duration.inMinutes,
+            goal: (sleepGoal * 60).round(),
+            estimated: sleepUnconfirmed,
+          ),
+    water: _amount(
+      cur: (waterLiters * 1000).round(),
+      goal: (waterGoalLiters * 1000).round(),
+    ),
+    exercise: _amount(cur: exerciseMinutes, goal: exerciseGoal),
+    meals: _amount(cur: mealsLogged, goal: mealsPlanned),
+  );
+  return (goals, progress);
 });
+
+/// Un avance válido para el contrato (`cur >= 0`, `goal > 0`), o `null` si la
+/// meta no lo es: ese pilar se dibuja sin avance.
+WidgetPillarAmount? _amount({
+  required int cur,
+  required int goal,
+  bool estimated = false,
+}) =>
+    goal > 0
+        ? WidgetPillarAmount(
+            cur: cur < 0 ? 0 : cur,
+            goal: goal,
+            estimated: estimated,
+          )
+        : null;
 
 /// Todo lo que el widget necesita saber de la app, sin el reloj. `now` lo
 /// aporta quien escribe (el borde), no el provider.
@@ -74,6 +111,7 @@ class WidgetSnapshotInputs {
     required this.fastingAnchor,
     required this.cycleStartedAt,
     required this.goals,
+    required this.progress,
   });
 
   /// Firebase ya dijo si hay sesión o no (evita tomar "cargando" por "sin
@@ -89,6 +127,7 @@ class WidgetSnapshotInputs {
   final DateTime? fastingAnchor;
   final DateTime? cycleStartedAt;
   final WidgetGoals goals;
+  final WidgetProgress progress;
 
   bool get signedIn => uid != null;
 
@@ -100,6 +139,7 @@ class WidgetSnapshotInputs {
         fastingAnchor: fastingAnchor,
         cycleStartedAt: cycleStartedAt,
         goals: goals,
+        progress: progress,
       );
 
   @override
@@ -112,11 +152,12 @@ class WidgetSnapshotInputs {
       other.fastingActive == fastingActive &&
       other.fastingAnchor == fastingAnchor &&
       other.cycleStartedAt == cycleStartedAt &&
-      other.goals == goals;
+      other.goals == goals &&
+      other.progress == progress;
 
   @override
   int get hashCode => Object.hash(authKnown, uid, ready, protocolHours,
-      fastingActive, fastingAnchor, cycleStartedAt, goals);
+      fastingActive, fastingAnchor, cycleStartedAt, goals, progress);
 }
 
 bool _settled(AsyncValue<Object?> v) => v.hasValue && !v.isLoading;
@@ -145,6 +186,7 @@ final widgetSnapshotInputsProvider = Provider<WidgetSnapshotInputs>((ref) {
           protocolHours: fastingHoursForProtocol(protocol) ?? 0,
           user: loaded,
         );
+  final checks = ref.watch(widgetGoalChecksProvider);
   return WidgetSnapshotInputs(
     authKnown: auth.hasValue,
     uid: auth.valueOrNull?.uid,
@@ -153,7 +195,8 @@ final widgetSnapshotInputsProvider = Provider<WidgetSnapshotInputs>((ref) {
     fastingActive: active,
     fastingAnchor: anchor,
     cycleStartedAt: cycle.valueOrNull?.startedAt,
-    goals: ref.watch(widgetGoalChecksProvider),
+    goals: checks.$1,
+    progress: checks.$2,
   );
 });
 

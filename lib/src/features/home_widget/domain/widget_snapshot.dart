@@ -2,8 +2,9 @@
 // (Swift). Valor puro: sin Flutter, sin plataforma, sin reloj.
 //
 // El snapshot es lo ÚNICO que el widget lee del teléfono. Solo contiene el
-// estado, las horas (instantes absolutos en milisegundos) y las 4 metas del
-// día (sí/no). Nunca nombre, correo, peso, IMR, % de grasa, glucosa,
+// estado, las horas (instantes absolutos en milisegundos), las 4 metas del
+// día (sí/no) y, desde la V4, el avance de cada meta (enteros: minutos, ml o
+// conteos, con su meta). Nunca nombre, correo, peso, IMR, % de grasa, glucosa,
 // diagnósticos ni respuestas del cribado (sección 6 de la SPEC, CA-17).
 //
 // El widget no calcula nada de salud: solo compara fechas contra estos
@@ -111,6 +112,110 @@ class WidgetGoals {
   int get hashCode => Object.hash(sleep, water, exercise, meals);
 }
 
+/// Avance de un pilar para dibujar su anillo y su cifra (SPEC-326, V4).
+/// Enteros en unidades fijas: minutos (sueño y ejercicio), ml (agua) o
+/// conteo (comidas). El ✓ NO sale de aquí sino de [WidgetGoals].
+class WidgetPillarAmount {
+  const WidgetPillarAmount({
+    required this.cur,
+    required this.goal,
+    this.estimated = false,
+  });
+
+  /// Lo que lleva el día, en la unidad del pilar. >= 0.
+  final int cur;
+
+  /// La meta, en la misma unidad. > 0.
+  final int goal;
+
+  /// Solo Sueño: las horas son el estimado del horario del perfil que la
+  /// persona no confirmó (SPEC-331). Se escribe solo con `true`.
+  final bool estimated;
+
+  /// Llaves internas permitidas (CA-17).
+  static const Set<String> progressKeys = {'cur', 'goal', 'est'};
+
+  Map<String, Object?> toJson() => {
+        'cur': cur,
+        'goal': goal,
+        if (estimated) 'est': true,
+      };
+
+  /// Lee un pilar; `null` si falta o trae valores no válidos (no entero,
+  /// negativo, meta 0, `est` distinto de `true`). Nunca lanza.
+  static WidgetPillarAmount? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final cur = json['cur'];
+    final goal = json['goal'];
+    if (cur is! int || goal is! int || cur < 0 || goal <= 0) return null;
+    final est = json['est'];
+    if (json.containsKey('est') && est != true) return null;
+    return WidgetPillarAmount(cur: cur, goal: goal, estimated: est == true);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetPillarAmount &&
+      other.cur == cur &&
+      other.goal == goal &&
+      other.estimated == estimated;
+
+  @override
+  int get hashCode => Object.hash(cur, goal, estimated);
+
+  @override
+  String toString() =>
+      'WidgetPillarAmount($cur/$goal${estimated ? ' est' : ''})';
+}
+
+/// Avance de los 4 pilares (SPEC-326, V4). Cada uno es opcional: si falta o
+/// no es válido, el widget dibuja ese pilar como en el build 100.
+class WidgetProgress {
+  const WidgetProgress({this.sleep, this.water, this.exercise, this.meals});
+
+  static const none = WidgetProgress();
+
+  final WidgetPillarAmount? sleep;
+  final WidgetPillarAmount? water;
+  final WidgetPillarAmount? exercise;
+  final WidgetPillarAmount? meals;
+
+  /// Llaves de pilar permitidas (CA-17).
+  static const Set<String> pillarKeys = {'sleep', 'water', 'exercise', 'meals'};
+
+  bool get isEmpty =>
+      sleep == null && water == null && exercise == null && meals == null;
+
+  Map<String, Object?> toJson() => {
+        if (sleep != null) 'sleep': sleep!.toJson(),
+        if (water != null) 'water': water!.toJson(),
+        if (exercise != null) 'exercise': exercise!.toJson(),
+        if (meals != null) 'meals': meals!.toJson(),
+      };
+
+  static WidgetProgress? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final p = WidgetProgress(
+      sleep: WidgetPillarAmount.fromJson(json['sleep']),
+      water: WidgetPillarAmount.fromJson(json['water']),
+      exercise: WidgetPillarAmount.fromJson(json['exercise']),
+      meals: WidgetPillarAmount.fromJson(json['meals']),
+    );
+    return p.isEmpty ? null : p;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetProgress &&
+      other.sleep == sleep &&
+      other.water == water &&
+      other.exercise == exercise &&
+      other.meals == meals;
+
+  @override
+  int get hashCode => Object.hash(sleep, water, exercise, meals);
+}
+
 class WidgetSnapshot {
   const WidgetSnapshot({
     required this.kind,
@@ -121,6 +226,7 @@ class WidgetSnapshot {
     this.staleAt,
     this.metasValidUntil,
     this.goals,
+    this.progress,
   });
 
   /// Sin datos de ninguna cuenta (E0).
@@ -148,6 +254,10 @@ class WidgetSnapshot {
 
   final WidgetGoals? goals;
 
+  /// Avance por pilar (V4). Opcional: sin él, el widget dibuja como el
+  /// build 100.
+  final WidgetProgress? progress;
+
   /// Campos que puede tener el JSON. Lo que no esté aquí no se escribe
   /// nunca (CA-17).
   static const Set<String> allowedKeys = {
@@ -160,6 +270,7 @@ class WidgetSnapshot {
     'staleMs',
     'metasValidUntilMs',
     'goals',
+    'progress',
   };
 
   Map<String, Object?> toJson() {
@@ -174,6 +285,8 @@ class WidgetSnapshot {
       if (staleAt != null) 'staleMs': ms(staleAt!),
       if (metasValidUntil != null) 'metasValidUntilMs': ms(metasValidUntil!),
       if (goals != null) 'goals': goals!.toJson(),
+      if (progress != null && !progress!.isEmpty)
+        'progress': progress!.toJson(),
     };
   }
 
@@ -205,6 +318,7 @@ class WidgetSnapshot {
         staleAt: at('staleMs'),
         metasValidUntil: at('metasValidUntilMs'),
         goals: WidgetGoals.fromJson(json['goals']),
+        progress: WidgetProgress.fromJson(json['progress']),
       );
     } catch (_) {
       return signedOut;
@@ -336,6 +450,7 @@ WidgetSnapshot buildWidgetSnapshot({
   required DateTime? fastingAnchor,
   required DateTime? cycleStartedAt,
   required WidgetGoals goals,
+  WidgetProgress? progress,
 }) {
   if (!signedIn) return WidgetSnapshot.signedOut;
 
@@ -348,6 +463,7 @@ WidgetSnapshot buildWidgetSnapshot({
       kind: WidgetSnapshotKind.noFast,
       metasValidUntil: midnight,
       goals: goals,
+      progress: progress,
     );
   }
 
@@ -370,6 +486,7 @@ WidgetSnapshot buildWidgetSnapshot({
       staleAt: (cycleStartedAt ?? fastingAnchor).add(kAbsoluteCycleLimit),
       metasValidUntil: close,
       goals: goals,
+      progress: progress,
     );
   }
 
@@ -381,6 +498,7 @@ WidgetSnapshot buildWidgetSnapshot({
         kind: WidgetSnapshotKind.closeDay,
         staleAt: stale,
         goals: goals,
+        progress: progress,
       );
     }
     final windowEnd = MetabolicDayReminders.estimatedWindowEnd(
@@ -396,6 +514,7 @@ WidgetSnapshot buildWidgetSnapshot({
       staleAt: stale,
       metasValidUntil: close,
       goals: goals,
+      progress: progress,
     );
   }
 
@@ -403,5 +522,6 @@ WidgetSnapshot buildWidgetSnapshot({
     kind: WidgetSnapshotKind.noDay,
     metasValidUntil: midnight,
     goals: goals,
+    progress: progress,
   );
 }

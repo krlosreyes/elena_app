@@ -1,5 +1,5 @@
 // SPEC-326 (V4) — Formato único de litros. Los casos están en
-// `test/fixtures/liters_format_cases.json` y los repite la prueba Swift.
+// `ios/ElenaWidgetTests/Fixtures/liters_format_cases.json` y los repite la prueba Swift.
 
 import 'dart:convert';
 import 'dart:io';
@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final cases = (jsonDecode(
-    File('test/fixtures/liters_format_cases.json').readAsStringSync(),
+    File('ios/ElenaWidgetTests/Fixtures/liters_format_cases.json')
+        .readAsStringSync(),
   ) as List)
       .cast<Map<String, dynamic>>();
 
