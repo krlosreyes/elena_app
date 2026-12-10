@@ -10,11 +10,18 @@ class PillarChecks {
 
   /// Sueño: hay un registro del ciclo y sus horas ENTERAS alcanzan la meta
   /// de "Mis objetivos" (7 h 59 min con meta de 8 h no cuenta).
+  ///
+  /// SPEC-331 / CA-V4-18: si el sueño es un estimado del horario del perfil
+  /// que la persona no confirmó ([estimateUnconfirmed]), no cuenta como
+  /// cumplido aunque sus horas alcancen la meta.
   static bool sleep({
     required Duration? cycleSleepDuration,
     required double goalHours,
+    bool estimateUnconfirmed = false,
   }) =>
-      cycleSleepDuration != null && cycleSleepDuration.inHours >= goalHours;
+      cycleSleepDuration != null &&
+      !estimateUnconfirmed &&
+      cycleSleepDuration.inHours >= goalHours;
 
   /// Agua: la bandera `isGoalReached` del estado de hidratación.
   static bool hydration({required bool goalReached}) => goalReached;

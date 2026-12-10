@@ -48,11 +48,11 @@ class SleepPillarRing extends ConsumerWidget {
         ? 0.0
         : (cycleSleep.duration.inMinutes / (sleepTargetH * 60)).clamp(0.0, 1.0);
     // SPEC-326: la regla del check vive en `PillarChecks` (la comparte el
-    // widget del iPhone). Un estimado sin confirmar no cuenta como horas.
+    // widget del iPhone).
     final sleepCompleted = PillarChecks.sleep(
-      cycleSleepDuration:
-          sleepEstimateUnconfirmed ? null : cycleSleep?.duration,
+      cycleSleepDuration: cycleSleep?.duration,
       goalHours: sleepTargetH,
+      estimateUnconfirmed: sleepEstimateUnconfirmed,
     );
 
     return PillarRing(

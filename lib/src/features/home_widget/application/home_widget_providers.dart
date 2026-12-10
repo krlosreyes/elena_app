@@ -37,6 +37,8 @@ final homeWidgetWriterProvider = Provider<HomeWidgetWriter>(
 final widgetGoalChecksProvider = Provider<WidgetGoals>((ref) {
   final cycleSleep = ref.watch(currentCycleSleepProvider);
   final sleepGoal = ref.watch(effectiveSleepGoalProvider);
+  // CA-V4-18: el estimado sin confirmar no cumple Sueño (igual que en Hoy).
+  final sleepUnconfirmed = ref.watch(cycleSleepIsUnconfirmedEstimateProvider);
   final hydrationReached =
       ref.watch(hydrationProvider.select((s) => s.isGoalReached));
   final exerciseMinutes =
@@ -49,6 +51,7 @@ final widgetGoalChecksProvider = Provider<WidgetGoals>((ref) {
     sleep: PillarChecks.sleep(
       cycleSleepDuration: cycleSleep?.duration,
       goalHours: sleepGoal,
+      estimateUnconfirmed: sleepUnconfirmed,
     ),
     water: PillarChecks.hydration(goalReached: hydrationReached),
     exercise: PillarChecks.exercise(

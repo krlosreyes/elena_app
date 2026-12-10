@@ -23,6 +23,18 @@ void main() {
       expect(s(const Duration(hours: 7), 7.5), isFalse);
     });
 
+    test('sueño: el estimado sin confirmar no cuenta aunque alcance la meta',
+        () {
+      expect(
+        PillarChecks.sleep(
+          cycleSleepDuration: const Duration(hours: 8),
+          goalHours: 8,
+          estimateUnconfirmed: true,
+        ),
+        isFalse,
+      );
+    });
+
     test('agua: es la bandera del estado', () {
       expect(PillarChecks.hydration(goalReached: true), isTrue);
       expect(PillarChecks.hydration(goalReached: false), isFalse);

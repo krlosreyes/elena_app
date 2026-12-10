@@ -67,4 +67,43 @@ void main() {
       expect(WidgetGoals.total, 4);
     }
   });
+
+  // CA-V4-18: con el sueño estimado sin confirmar, Hoy no marca Sueño
+  // cumplido; el widget tampoco, aunque las horas estimadas alcancen la meta.
+  testWidgets(
+      'sueño estimado sin confirmar: el widget no lo cuenta, igual '
+      'que Hoy', (tester) async {
+    for (final sinConfirmar in [true, false]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: pillarOverrides(
+            sleep: const Duration(hours: 8),
+            sleepUnconfirmed: sinConfirmar,
+          ),
+          child: MaterialApp(
+            home: Scaffold(
+              body: DashboardPillarsRow(
+                selectedPillar: null,
+                onSelectPillar: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final hoy = tester
+          .widgetList<PillarRing>(find.byType(PillarRing))
+          .firstWhere((r) => r.label == 'Sueño')
+          .completed;
+      final widgetSleep = ProviderScope.containerOf(
+        tester.element(find.byType(DashboardPillarsRow)),
+      ).read(widgetGoalChecksProvider).sleep;
+
+      final reason = 'sinConfirmar=$sinConfirmar';
+      expect(hoy, !sinConfirmar, reason: reason);
+      expect(widgetSleep, hoy, reason: reason);
+    }
+  });
 }
