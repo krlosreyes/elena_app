@@ -47,6 +47,17 @@ final class WidgetLogicTests: XCTestCase {
             let expected = try XCTUnwrap(c["expect"] as? [String: Any], name)
             XCTAssertEqual(display.state.rawValue, expected["state"] as? String, name)
             XCTAssertEqual(display.goalsVisible, expected["goalsVisible"] as? Bool, name)
+            // V4: qué pilares del `progress` se leen y si el sueño es estimado.
+            if let pillars = expected["progressPillars"] as? [String] {
+                let p = snapshot.progress
+                var read: [String] = []
+                if p?.sleep != nil { read.append("sleep") }
+                if p?.water != nil { read.append("water") }
+                if p?.exercise != nil { read.append("exercise") }
+                if p?.meals != nil { read.append("meals") }
+                XCTAssertEqual(read, pillars, name)
+                XCTAssertEqual(p?.sleep?.estimated ?? false, expected["sleepEstimated"] as? Bool, name)
+            }
         }
     }
 
@@ -309,5 +320,230 @@ final class WidgetLogicTests: XCTestCase {
         XCTAssertTrue(WidgetSize(family: .accessoryCircular).isAccessory)
         XCTAssertFalse(WidgetSize(family: .systemSmall).isAccessory)
         XCTAssertFalse(WidgetSize(family: .systemMedium).isAccessory)
+    }
+}
+
+// MARK: - Ampliación V4: avance por pilar
+
+final class WidgetProgressTests: XCTestCase {
+
+    private func fixture(_ name: String) throws -> Any {
+        let bundle = Bundle(for: WidgetProgressTests.self)
+        let url = try XCTUnwrap(
+            bundle.url(forResource: name, withExtension: "json"), "Falta \(name).json")
+        return try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+    }
+
+    private func decode(progress: String) -> WidgetSnapshot {
+        WidgetSnapshot.decode(
+            #"{"v":1,"kind":"noFast","metasValidUntilMs":1,"goals":{"sleep":false,"water":false,"exercise":false,"meals":false},"progress":"# + progress + "}")
+    }
+
+    private func amount(_ cur: Int, _ goal: Int, est: Bool = false) -> WidgetPillarAmount {
+        WidgetPillarAmount(cur: cur, goal: goal, estimated: est)
+    }
+
+    // MARK: Prueba 1: decodificar (CA-V4-2)
+
+    func testDecodeFullProgressAndEstimate() {
+        let s = decode(progress: #"{"sleep":{"cur":480,"goal":480,"est":true},"water":{"cur":1250,"goal":2500},"exercise":{"cur":20,"goal":30},"meals":{"cur":1,"goal":2}}"#)
+        XCTAssertEqual(s.progress?.sleep, amount(480, 480, est: true))
+        XCTAssertEqual(s.progress?.water, amount(1250, 2500))
+        XCTAssertEqual(s.progress?.exercise, amount(20, 30))
+        XCTAssertEqual(s.progress?.meals, amount(1, 2))
+    }
+
+    func testMissingProgressDrawsLikeBuild100() {
+        let s = WidgetSnapshot.decode(#"{"v":1,"kind":"noFast","goals":{"sleep":true,"water":false,"exercise":false,"meals":false}}"#)
+        XCTAssertNil(s.progress)
+        XCTAssertEqual(s.kind, .noFast)
+        XCTAssertEqual(s.goals?.sleep, true)
+    }
+
+    func testInvalidPillarsAreDroppedByRealType() {
+        // Tipo real, no solo conversión: true, 1.5, "480", est 1 y est "true".
+        let invalid = [
+            #"{"cur":true,"goal":480}"#,
+            #"{"cur":1.5,"goal":480}"#,
+            #"{"cur":10.0,"goal":480}"#,
+            #"{"cur":10,"goal":"480"}"#,
+            #"{"cur":10,"goal":true}"#,
+            #"{"cur":10,"goal":480,"est":1}"#,
+            #"{"cur":10,"goal":480,"est":"true"}"#,
+            #"{"cur":10,"goal":480,"est":false}"#,
+            #"{"cur":-1,"goal":480}"#,
+            #"{"cur":10,"goal":0}"#,
+            #"{"cur":10}"#,
+            #""mucho""#,
+        ]
+        for bad in invalid {
+            let s = decode(progress: #"{"sleep":"# + bad + #","water":{"cur":1250,"goal":2500}}"#)
+            XCTAssertNil(s.progress?.sleep, bad)
+            XCTAssertEqual(s.progress?.water, amount(1250, 2500), "los demás pilares se conservan: \(bad)")
+        }
+        // Un progress que no es un objeto no rompe ni da E0.
+        let notObject = decode(progress: #""mucho""#)
+        XCTAssertNil(notObject.progress)
+        XCTAssertEqual(notObject.kind, .noFast)
+        // Un 0 de verdad sí vale.
+        XCTAssertEqual(WidgetPillarAmount(json: ["cur": 0, "goal": 480, "est": true]), amount(0, 480, est: true))
+    }
+
+    // MARK: Prueba 2: fracción y estilo (CA-V4-4, CA-V4-10)
+
+    func testRingFractionRules() {
+        XCTAssertEqual(ringFraction(done: true, amount: amount(30, 30)), 1)
+        XCTAssertEqual(ringFraction(done: true, amount: amount(45, 30)), 1)
+        XCTAssertEqual(ringFraction(done: false, amount: amount(0, 30)), 0)
+        XCTAssertEqual(ringFraction(done: false, amount: amount(15, 30)), 0.5)
+        // Pendiente nunca se ve lleno, aunque cur >= goal (media hora, 7 h 45).
+        XCTAssertEqual(ringFraction(done: false, amount: amount(465, 450)), ringPendingCap)
+        XCTAssertEqual(ringFraction(done: false, amount: amount(2450, 2450)), ringPendingCap)
+        XCTAssertEqual(ringFraction(done: false, amount: amount(29, 30)), ringPendingCap)
+        // Estimado sin confirmar: 8 h est. de 8 h al 90 %, nunca lleno.
+        XCTAssertEqual(ringFraction(done: false, amount: amount(480, 480, est: true)), ringPendingCap)
+        XCTAssertEqual(ringFraction(done: true, amount: amount(480, 480, est: true)), ringPendingCap,
+                       "aunque done llegara en true, el estimado nunca se llena")
+        // Sin avance utilizable: como hoy (lleno si cumplido, vacío si no).
+        XCTAssertEqual(ringFraction(done: true, amount: nil), 1)
+        XCTAssertEqual(ringFraction(done: false, amount: nil), 0)
+    }
+
+    func testRingStyle() {
+        XCTAssertEqual(ringStyle(done: false, amount: nil), .plain)
+        XCTAssertEqual(ringStyle(done: true, amount: nil), .plain)
+        XCTAssertEqual(ringStyle(done: false, amount: amount(1, 2)), .normal)
+        XCTAssertEqual(ringStyle(done: true, amount: amount(2, 2)), .normal)
+        XCTAssertEqual(ringStyle(done: false, amount: amount(480, 480, est: true)), .estimated)
+        XCTAssertEqual(ringStyle(done: false, amount: amount(1, 2, est: false)), .normal)
+    }
+
+    /// Prueba 10: la grilla que genera Dart con las reglas de Hoy. La fracción
+    /// dibujada es 1 si y solo si el ✓ es true; si es false, es <= 0,9; y con
+    /// la marca el ✓ nunca es true.
+    func testGridCheckIfAndOnlyIfFilled() throws {
+        let root = try XCTUnwrap(try fixture("ring_cases") as? [String: Any])
+        let cases = try XCTUnwrap(root["cases"] as? [[Any]])
+        XCTAssertGreaterThan(cases.count, 5000)
+        for c in cases {
+            let pillar = try XCTUnwrap(c[0] as? String)
+            let cur = try XCTUnwrap(c[1] as? Int), goal = try XCTUnwrap(c[2] as? Int)
+            let est = (c[3] as? Int) == 1, done = (c[4] as? Int) == 1
+            let a = amount(cur, goal, est: est)
+            let f = ringFraction(done: done, amount: a)
+            let label = "\(pillar) \(cur)/\(goal) est=\(est) done=\(done)"
+            XCTAssertEqual(f == 1, done, label)
+            XCTAssertEqual(ringIsFilled(done: done, amount: a), done, label)
+            if !done { XCTAssertLessThanOrEqual(f, 0.9, label) }
+            if est { XCTAssertFalse(done, label) }
+        }
+    }
+
+    // MARK: Prueba 3: cifras (CA-V4-5, CA-V4-13)
+
+    func testLitersSharedCasesMatchDart() throws {
+        let cases = try XCTUnwrap(try fixture("liters_format_cases") as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            let ml = try XCTUnwrap(c["ml"] as? Int)
+            XCTAssertEqual(formatLiters(ml: ml), c["text"] as? String, "\(ml) ml")
+        }
+    }
+
+    private func figure(_ p: WidgetPillar, _ a: WidgetPillarAmount?, done: Bool = false) -> String? {
+        pillarFigure(p, amount: a, done: done)?.text
+    }
+
+    func testFiguresMatchTheSpecTable() {
+        XCTAssertEqual(figure(.sleep, amount(400, 480)), "6 h 40 min de 8 h")
+        XCTAssertEqual(figure(.sleep, amount(480, 450), done: true), "8 h de 7,5 h")
+        XCTAssertEqual(figure(.sleep, amount(465, 450)), "7 h 45 min de 7,5 h")
+        XCTAssertEqual(figure(.sleep, amount(400, 450)), "6 h 40 min de 7,5 h")
+        XCTAssertEqual(figure(.sleep, amount(45, 480)), "45 min de 8 h")
+        XCTAssertEqual(figure(.sleep, amount(0, 480)), "0 min de 8 h")
+        XCTAssertEqual(figure(.sleep, amount(480, 480, est: true)), "8 h est. de 8 h")
+        XCTAssertEqual(figure(.sleep, amount(450, 450, est: true)), "7 h 30 min est. de 7,5 h")
+        XCTAssertEqual(figure(.water, amount(1250, 2500)), "1,25 de 2,5 L")
+        XCTAssertEqual(figure(.exercise, amount(20, 30)), "20 de 30 min")
+        XCTAssertEqual(figure(.exercise, amount(0, 20)), "0 de 20 min")
+        XCTAssertEqual(figure(.exercise, amount(45, 30), done: true), "45 de 30 min")
+        XCTAssertEqual(figure(.exercise, amount(120, 120), done: true), "120 de 120 min")
+        XCTAssertEqual(figure(.meals, amount(1, 2)), "1 de 2")
+        XCTAssertEqual(figure(.meals, amount(3, 2), done: true), "3 de 2")
+        XCTAssertNil(figure(.water, nil))
+        XCTAssertNil(figure(.sleep, nil))
+    }
+
+    func testFigureIsSplitOnlyBeforeDe() throws {
+        let f = try XCTUnwrap(pillarFigure(.sleep, amount: amount(450, 450, est: true), done: false))
+        XCTAssertEqual(f.actual, "7 h 30 min est.")
+        XCTAssertEqual(f.target, "7,5 h")
+    }
+
+    func testWaterRulesKeepFigureCoherentWithTheCheck() {
+        // Meta de 2,45 L: 2,44 L sin ✓ se ve "2,44"; con 2,45 L y ✓, "2,45".
+        XCTAssertEqual(figure(.water, amount(2440, 2450)), "2,44 de 2,45 L")
+        XCTAssertEqual(figure(.water, amount(2450, 2450), done: true), "2,45 de 2,45 L")
+        XCTAssertEqual(figure(.water, amount(0, 2450)), "0,0 de 2,45 L")
+        // Sin ✓ y cur >= goal (suma en coma flotante): baja a meta − 0,01 L.
+        XCTAssertEqual(figure(.water, amount(2450, 2450)), "2,44 de 2,45 L")
+        XCTAssertEqual(figure(.water, amount(2600, 2500)), "2,49 de 2,5 L")
+        // Con ✓ y cifra cortada menor que la meta: igual a la meta.
+        XCTAssertEqual(figure(.water, amount(2449, 2450), done: true), "2,45 de 2,45 L")
+        XCTAssertEqual(figure(.water, amount(3100, 2500), done: true), "3,1 de 2,5 L")
+        // Cortada, no redondeada: 1,999 se ve 1,99.
+        XCTAssertEqual(figure(.water, amount(1999, 2500)), "1,99 de 2,5 L")
+        // Propiedad: sin ✓ nunca >= meta; con ✓ nunca < meta.
+        for goal in [1000, 1600, 2000, 2450, 2500, 4000] {
+            for cur in stride(from: 0, through: 4100, by: 10) {
+                for done in [false, true] {
+                    let shown = shownWaterMl(amount(cur, goal), done: done)
+                    if done { XCTAssertGreaterThanOrEqual(shown, goal, "\(cur)/\(goal)") }
+                    else { XCTAssertLessThan(shown, goal, "\(cur)/\(goal)") }
+                }
+            }
+        }
+    }
+
+    func testSpokenFigureAlwaysStartsWithThePillarName() {
+        func spoken(_ p: WidgetPillar, _ a: WidgetPillarAmount?, done: Bool = false) -> String {
+            pillarSpoken(p, amount: a, done: done)
+        }
+        XCTAssertEqual(spoken(.water, amount(1250, 2500)), "Agua, 1,25 de 2,5 litros, pendiente")
+        XCTAssertEqual(spoken(.exercise, amount(20, 30)), "Ejercicio, 20 de 30 minutos, pendiente")
+        XCTAssertEqual(spoken(.sleep, amount(400, 480)), "Sueño, 6 horas 40 minutos de 8 horas, pendiente")
+        XCTAssertEqual(spoken(.sleep, amount(480, 450), done: true), "Sueño, 8 horas de 7,5 horas, cumplida")
+        XCTAssertEqual(spoken(.meals, amount(1, 2)), "Comida, 1 de 2 comidas, pendiente")
+        // Singular con 1.
+        XCTAssertEqual(spoken(.sleep, amount(421, 450)), "Sueño, 7 horas 1 minuto de 7,5 horas, pendiente")
+        XCTAssertEqual(spoken(.sleep, amount(61, 480)), "Sueño, 1 hora 1 minuto de 8 horas, pendiente")
+        XCTAssertEqual(spoken(.sleep, amount(30, 60)), "Sueño, 30 minutos de 1 hora, pendiente")
+        XCTAssertEqual(spoken(.meals, amount(0, 1)), "Comida, 0 de 1 comida, pendiente")
+        XCTAssertEqual(spoken(.exercise, amount(0, 1)), "Ejercicio, 0 de 1 minuto, pendiente")
+        // Estimado sin confirmar (P-V4-6).
+        XCTAssertEqual(spoken(.sleep, amount(450, 450, est: true)),
+                       "Sueño, estimado, 7 horas 30 minutos de 7,5 horas, sin confirmar")
+        XCTAssertEqual(spoken(.sleep, amount(421, 480, est: true)),
+                       "Sueño, estimado, 7 horas 1 minuto de 8 horas, sin confirmar")
+        // Sin cifra, como hoy.
+        for p in WidgetPillar.allCases {
+            XCTAssertEqual(spoken(p, nil), "\(p.name), pendiente")
+            XCTAssertEqual(spoken(p, nil, done: true), "\(p.name), cumplida")
+            XCTAssertTrue(spoken(p, amount(1, 2)).hasPrefix(p.name))
+        }
+    }
+
+    // MARK: Prueba 4: qué estados dibujan avance (CA-V4-7)
+
+    func testWhichStatesDrawProgress() {
+        let drawing: [WidgetState] = [.e1, .e2, .e3, .e5, .e6]
+        for s in drawing {
+            XCTAssertTrue(drawsPillarProgress(state: s, goalsVisible: true), s.rawValue)
+            XCTAssertFalse(drawsPillarProgress(state: s, goalsVisible: false), "\(s.rawValue) vencidas")
+        }
+        for s in [WidgetState.e0, .e4, .e7, .hidden] {
+            XCTAssertFalse(drawsPillarProgress(state: s, goalsVisible: true), s.rawValue)
+            XCTAssertFalse(drawsPillarProgress(state: s, goalsVisible: false), s.rawValue)
+        }
     }
 }

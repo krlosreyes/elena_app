@@ -35,6 +35,18 @@ void main() {
         final expected = c['expect'] as Map<String, dynamic>;
         expect(display.state.code, expected['state']);
         expect(display.goalsVisible, expected['goalsVisible']);
+        // V4: qué pilares del `progress` se leen y si el sueño es estimado.
+        if (expected.containsKey('progressPillars')) {
+          final p = snapshot.progress;
+          final read = <String>[
+            if (p?.sleep != null) 'sleep',
+            if (p?.water != null) 'water',
+            if (p?.exercise != null) 'exercise',
+            if (p?.meals != null) 'meals',
+          ];
+          expect(read, expected['progressPillars']);
+          expect(p?.sleep?.estimated ?? false, expected['sleepEstimated']);
+        }
       });
     }
   });

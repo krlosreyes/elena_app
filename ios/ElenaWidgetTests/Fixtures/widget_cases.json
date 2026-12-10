@@ -596,6 +596,615 @@
     "v": 1,
     "kind": "signedOut"
    }
+  },
+  {
+   "name": "V4 sin progress se dibuja como el build 100",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    }
+   }
+  },
+  {
+   "name": "V4 progress completo",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "sleep",
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 sueño estimado sin confirmar",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "sleep",
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": true
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 480,
+      "goal": 480,
+      "est": true
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 sin sueño (sin ningún dato)",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 pilar con negativo",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "sleep",
+     "water",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": -1,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 meta 0",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "sleep",
+     "water",
+     "exercise"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 cur booleano",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": true,
+      "goal": 480
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 cur decimal",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "sleep",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480
+     },
+     "water": {
+      "cur": 1.5,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 goal como texto",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": "480"
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 est como número",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480,
+      "est": 1
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 est como texto",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480,
+      "est": "true"
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 est false no es válido",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [
+     "water",
+     "exercise",
+     "meals"
+    ],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": {
+     "sleep": {
+      "cur": 400,
+      "goal": 480,
+      "est": false
+     },
+     "water": {
+      "cur": 1250,
+      "goal": 2500
+     },
+     "exercise": {
+      "cur": 20,
+      "goal": 30
+     },
+     "meals": {
+      "cur": 1,
+      "goal": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "V4 progress que no es un objeto",
+   "nowMs": 1796003600000,
+   "hideOnLock": false,
+   "deviceLocked": false,
+   "expect": {
+    "state": "E1",
+    "goalsVisible": true,
+    "progressPillars": [],
+    "sleepEstimated": false
+   },
+   "snapshot": {
+    "v": 1,
+    "kind": "fasting",
+    "fastStartMs": 1796000000000,
+    "fastTargetMs": 1796057600000,
+    "windowEndMs": 1796086400000,
+    "closeDayMs": 1796088200000,
+    "staleMs": 1796180000000,
+    "metasValidUntilMs": 1796088200000,
+    "goals": {
+     "sleep": true,
+     "water": true,
+     "exercise": false,
+     "meals": false
+    },
+    "progress": "mucho"
+   }
   }
  ]
 }

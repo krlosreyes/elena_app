@@ -110,6 +110,183 @@ func mediumSections(state: WidgetState, goalsVisible: Bool) -> MediumSections {
     }
 }
 
+// MARK: - Avance por pilar (V4)
+
+extension WidgetPillar {
+    /// Avance de este pilar dentro del snapshot.
+    func amount(in progress: WidgetProgress?) -> WidgetPillarAmount? {
+        progress?.amounts[rawValue]
+    }
+}
+
+/// Qué estados dibujan el avance (CA-V4-7): E1, E2, E3, E5 y E6 con metas
+/// vigentes. E0, E4, E7, metas vencidas y Oculto no.
+func drawsPillarProgress(state: WidgetState, goalsVisible: Bool) -> Bool {
+    guard goalsVisible else { return false }
+    switch state {
+    case .e1, .e2, .e3, .e5, .e6: return true
+    case .e0, .e4, .e7, .hidden: return false
+    }
+}
+
+/// Cómo se dibuja el arco de un anillo.
+enum RingStyle: Equatable {
+    /// Sin avance utilizable: como en el build 100 (relleno con el ícono si
+    /// está cumplido; aro con el ícono si está pendiente).
+    case plain
+    /// Arco continuo en el color del pilar.
+    case normal
+    /// Sueño estimado sin confirmar: arco discontinuo y en tono suave.
+    case estimated
+}
+
+/// Tope de un pilar pendiente: nunca se ve lleno (CA-V4-4).
+let ringPendingCap = 0.9
+
+/// Estilo del anillo. El estimado sin confirmar nunca se dibuja como normal.
+func ringStyle(done: Bool, amount: WidgetPillarAmount?) -> RingStyle {
+    guard let amount = amount else { return .plain }
+    return amount.estimated ? .estimated : .normal
+}
+
+/// Fracción dibujada del anillo. Es 1 si y solo si el pilar está cumplido
+/// (`done`, que sale de `goals`); si no, `cur / goal` con tope de
+/// `ringPendingCap`. Un estimado sin confirmar nunca es 1, aunque `done`
+/// llegara en `true` (no debería: Dart lo da siempre `false`).
+func ringFraction(done: Bool, amount: WidgetPillarAmount?) -> Double {
+    guard let amount = amount else { return done ? 1 : 0 }
+    if done && !amount.estimated { return 1 }
+    guard amount.cur > 0 else { return 0 }
+    return min(ringPendingCap, Double(amount.cur) / Double(amount.goal))
+}
+
+/// El anillo se ve lleno (relleno con ✓): la misma condición que el ✓.
+func ringIsFilled(done: Bool, amount: WidgetPillarAmount?) -> Bool {
+    ringFraction(done: done, amount: amount) >= 1
+}
+
+/// Dónde va el ✓ de un pilar cumplido (P-V4-4).
+enum CheckPlacement: Equatable {
+    /// Calado en el centro del anillo: pequeño y variante 4 del mediano.
+    case center
+    /// A la derecha de la cifra, con el ícono calado en el centro: variantes
+    /// 1 a 3 del mediano.
+    case besideFigure
+}
+
+// MARK: Cifras
+
+/// Texto de litros con coma: 1 decimal si la cifra es exacta a 1 decimal y 2
+/// si no; el tercer decimal se corta. Misma regla que `formatLitersFromMl`
+/// de Dart (`liters_format.dart`), con los casos de `liters_format_cases.json`.
+func formatLiters(ml: Int) -> String {
+    let cl = max(ml, 0) / 10
+    let whole = cl / 100
+    if cl % 10 == 0 { return "\(whole),\((cl / 10) % 10)" }
+    let cents = cl % 100
+    return "\(whole),\(cents < 10 ? "0" : "")\(cents)"
+}
+
+/// Número con coma, hasta 2 decimales y sin ceros sobrantes ("8", "7,5").
+private func trimmedDecimal(_ value: Double) -> String {
+    let hundredths = Int((value * 100).rounded())
+    let whole = hundredths / 100
+    let frac = hundredths % 100
+    if frac == 0 { return "\(whole)" }
+    if frac % 10 == 0 { return "\(whole),\(frac / 10)" }
+    return "\(whole),\(frac < 10 ? "0" : "")\(frac)"
+}
+
+/// Cifra de un pilar partida donde se puede partir: antes de "de" (CA-V4-11).
+struct PillarFigure: Equatable {
+    /// Lo que lleva ("6 h 40 min", "6 h 40 min est.", "1,25").
+    var actual: String
+    /// Lo que sigue a "de" ("8 h", "2,5 L").
+    var target: String
+
+    var text: String { "\(actual) de \(target)" }
+}
+
+/// Cifra visible del mediano. `nil` si no hay avance utilizable (el pilar se
+/// dibuja como hoy, sin cifra). `done` es el ✓ (`goals`).
+func pillarFigure(_ pillar: WidgetPillar, amount: WidgetPillarAmount?, done: Bool) -> PillarFigure? {
+    guard let amount = amount else { return nil }
+    switch pillar {
+    case .sleep:
+        let elapsed = sleepElapsedText(minutes: amount.cur)
+        return PillarFigure(
+            actual: amount.estimated ? "\(elapsed) est." : elapsed,
+            target: "\(trimmedDecimal(Double(amount.goal) / 60)) h")
+    case .water:
+        return PillarFigure(
+            actual: formatLiters(ml: shownWaterMl(amount, done: done)),
+            target: "\(formatLiters(ml: amount.goal)) L")
+    case .exercise:
+        return PillarFigure(actual: "\(amount.cur)", target: "\(amount.goal) min")
+    case .meals:
+        return PillarFigure(actual: "\(amount.cur)", target: "\(amount.goal)")
+    }
+}
+
+/// Agua que se muestra, coherente con el ✓ (CA-V4-5): sin ✓ nunca igual ni
+/// mayor que la meta (baja a meta − 0,01 L); con ✓ nunca menor.
+func shownWaterMl(_ amount: WidgetPillarAmount, done: Bool) -> Int {
+    let cut = (amount.cur / 10) * 10
+    if done { return cut < amount.goal ? amount.goal : cut }
+    return amount.cur >= amount.goal ? max(amount.goal - 10, 0) : cut
+}
+
+private func sleepElapsedText(minutes: Int) -> String {
+    let h = minutes / 60, m = minutes % 60
+    if h > 0 && m > 0 { return "\(h) h \(m) min" }
+    if h > 0 { return "\(h) h" }
+    return "\(m) min"
+}
+
+// MARK: VoiceOver
+
+private func plural(_ n: Int, _ one: String, _ many: String) -> String {
+    "\(n) \(n == 1 ? one : many)"
+}
+
+private func spokenSleep(minutes: Int) -> String {
+    let h = minutes / 60, m = minutes % 60
+    if h > 0 && m > 0 { return "\(plural(h, "hora", "horas")) \(plural(m, "minuto", "minutos"))" }
+    if h > 0 { return plural(h, "hora", "horas") }
+    return plural(m, "minuto", "minutos")
+}
+
+/// Lo que lee VoiceOver de un pilar: siempre empieza por el nombre (en el
+/// mediano es el único lugar donde se dice, decisión 5). Sin cifra:
+/// "{pilar}, cumplida|pendiente". Estimado sin confirmar (P-V4-6):
+/// "Sueño, estimado, 7 horas 30 minutos de 7,5 horas, sin confirmar".
+func pillarSpoken(_ pillar: WidgetPillar, amount: WidgetPillarAmount?, done: Bool) -> String {
+    let status = done ? "cumplida" : "pendiente"
+    guard let amount = amount else { return "\(pillar.name), \(status)" }
+    switch pillar {
+    case .sleep:
+        let goalHours = Double(amount.goal) / 60
+        let goalText: String
+        if amount.goal == 60 {
+            goalText = "1 hora"
+        } else {
+            goalText = "\(trimmedDecimal(goalHours)) horas"
+        }
+        let figure = "\(spokenSleep(minutes: amount.cur)) de \(goalText)"
+        if amount.estimated { return "\(pillar.name), estimado, \(figure), sin confirmar" }
+        return "\(pillar.name), \(figure), \(status)"
+    case .water:
+        let figure = "\(formatLiters(ml: shownWaterMl(amount, done: done))) de \(formatLiters(ml: amount.goal)) litros"
+        return "\(pillar.name), \(figure), \(status)"
+    case .exercise:
+        let figure = "\(amount.cur) de \(plural(amount.goal, "minuto", "minutos"))"
+        return "\(pillar.name), \(figure), \(status)"
+    case .meals:
+        let figure = "\(amount.cur) de \(plural(amount.goal, "comida", "comidas"))"
+        return "\(pillar.name), \(figure), \(status)"
+    }
+}
+
 // MARK: - Tamaño del widget (Analytics)
 
 /// Tamaño de widget de Elena. `rawValue` es el `widget_kind` de Analytics
