@@ -908,3 +908,40 @@ Build **solo para TestFlight interno**, no se envía a revisión. Lleva su bloqu
 - **ADR:** enmienda en `docs/adr/0001-app-group-y-contrato-widget.md` ("Enmienda 10-dic-2026: `progress` opcional, enteros, compatible con v1"), con la alternativa descartada (subir a v2: los datos v1 sin releer darían E0) y la consecuencia negativa (dato de salud más fino en el teléfono).
 - **Commits:** `SPEC-326: ampliación V4 aprobada` · merge de `spec-331-sueno` · `SPEC-326: la regla del estimado sin confirmar pasa a PillarChecks.sleep (sin cambio en Hoy)` · `SPEC-326: el ✓ de Sueño del widget no cuenta el estimado sin confirmar` · `SPEC-326: avance por pilar en el contrato (Dart) y enmienda del ADR 0001` · `SPEC-326: lectura del avance y reglas de anillo y cifra (Swift)` · `SPEC-326: anillos con avance en el pequeño y el mediano, sin nombres` · `SPEC-326: capturas V4 y bloque del build en RELEASE_CHECKLIST`. Cada uno con `dart format`, `flutter analyze`, `flutter test` y `ElenaWidgetTests` en verde. El build sale solo a TestFlight interno.
 
+---
+
+## V4.1: agua no aplica (SPEC-332)
+
+Estado: **BORRADOR, 10-dic-2026**. Se aplica junto con SPEC-332 cuando Carlos la apruebe. Origen: SPEC-332 (R5, P5) y bloqueante B5 de ciencia-coherencia (10-dic-2026): con una condición de líquidos ("Insuficiencia renal" o "Insuficiencia cardíaca o te indicaron limitar líquidos"), la app no propone meta de agua, y el widget de V4 la exige (`WidgetGoals.total = 4` en `WidgetSnapshot.swift:16`, barra de 4 tramos en `WidgetViews.swift:339-348`, `water` obligatorio en CA-V4-1). Se implementa en los commits de SPEC-332, después de cerrar V4.
+
+**Contrato (sigue en `v = 1`, compatible).**
+- Llave nueva opcional `goals.waterNA`, que se escribe **solo** con valor `true` cuando la meta de SPEC-332 es "No aplica" (mismo patrón que `progress.sleep.est`). En ese caso `goals.water` va en `false` y `progress.water` no se escribe.
+- Datos sin `waterNA` (todos los de hoy): 4 pilares, como V4.
+- `waterNA` con un valor distinto de `true`: se ignora (4 pilares).
+- Widget de un build anterior que lea `waterNA` (solo al bajar de versión desde TestFlight): ignora la llave y muestra Agua pendiente con "X de 4". Nunca cae a E0. Se acepta.
+- `allowedKeys` y la prueba de CA-17 incluyen `waterNA`. Enmienda del ADR 0001: la llave revela de forma indirecta una condición de salud en el App Group; Oculto la protege igual que hoy y nunca se muestra como texto.
+
+**Vistas con 3 pilares** (Sueño, Ejercicio y Comida, en el orden de Hoy, sin hueco donde iba Agua):
+- Pequeño: 3 anillos y "Metas · X de 3".
+- Mediano: 3 pilares en las 4 variantes de V4; E6 con "X de 3" y barra de **3 tramos**.
+- Rectangular: "Metas de hoy X de 3"; circular: anillo de 3 tramos con "X de 3".
+- Cada tramo y cada anillo conservan el color **de su pilar**, no el de su posición (hoy `GoalSegments` y `GoalsRow` usan el índice 0..<4).
+- `WidgetGoals.total` deja de ser constante: 3 con `waterNA`, 4 sin ella. `done` solo cuenta pilares que aplican.
+
+**VoiceOver:** "Metas de hoy, 2 de 3"; no se lee Agua en ningún tamaño.
+
+**Capturas:** pequeño, mediano (4 variantes), rectangular y circular con `waterNA`, en Large y accesibilidad 5, claro, oscuro y tintado. Carlos las revisa junto con las de V4.
+
+**Cambios a la SPEC aprobada (se aplican al aprobar SPEC-332):**
+
+| Dónde | Dice | Pasa a decir |
+|---|---|---|
+| CA-8 | 16 combinaciones de las 4 metas | 16 combinaciones de 4 metas y 8 de 3 metas con `waterNA` (24) |
+| CA-V3-3 | "X de 4" y 16 combinaciones | "X de N" (3 o 4) y las mismas 24 combinaciones |
+| CA-V4-1 | `progress` con `water` siempre | `water` siempre, salvo con `goals.waterNA = true`, que no lo lleva |
+| CA-V4-13 | Lee "Sueño", "Agua", "Ejercicio", "Comida" | Igual, sin "Agua" cuando hay `waterNA` |
+| Coherencia con Hoy, punto 1 (`:757`) | "Agua (`PillarGoalResolver.hydrationLiters`: 'Mis objetivos' o 35 ml/kg)" | "Agua (función única de SPEC-332 R1: 1,6 L mujeres y sexo no registrado, 2,0 L hombres, o la meta ajustada con regla 2; 'No aplica' con condición de líquidos, que el widget dibuja con 3 pilares)" |
+| Fuera de alcance V4 (`:832`) y P-V4-7 | Meta por peso de 35 ml/kg con 2 decimales; Hoy con punto | Sin efecto: SPEC-332 retira 35 ml/kg y unifica el formato de Hoy (R2) |
+
+**Pruebas V4.1:** `toJson` y `fromJson` de Dart con y sin `waterNA` (incluido un valor no booleano); decodificación en Swift con datos viejos, con `waterNA: true` y con `waterNA: false`; `total` y `done` con 3 y 4 pilares; colores por pilar con 3 tramos; texto de VoiceOver "2 de 3"; casos con `waterNA` en `widget_cases.json`.
+
