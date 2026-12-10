@@ -32,3 +32,23 @@ Con texto xxxLarge o más, la lista de pilares no cabe en 126 pt de alto y el me
 último recurso: los 4 círculos sin nombre (la variante de dos columnas de dos no cabe a lo
 ancho: cada celda con "Ejercicio" mide más de 95 pt y la columna 150 pt).
 
+
+## Avance por pilar (ampliación V4, 10-dic-2026)
+
+136 capturas `vistas-reales/v4-*`, rendidas con el mismo arnés (`HARNESS_ONLY=v4`, ver abajo) en el
+simulador (iPhone 17), con las vistas reales de `WidgetViews.swift`:
+
+- `v4-{pequeno,mediano}-{e1,e6}-{cero,parcial,cumplido,mas100,estimado,sin-progress}-{oscuro,claro,tintado}`:
+  los seis juegos de avance. `parcial` incluye Ejercicio 29 de 30 min (pendiente al 90 %, sin ✓);
+  `mas100` es 10 h de 8 h, 3,1 de 2,5 L, 45 de 30 min y 3 de 2; `estimado` es "8 h est. de 8 h"
+  con arco discontinuo y suave; `sin-progress` es el payload del build 100.
+- `v4-{pequeno,mediano}-e1-sin-sueno-*` (Sueño sin ningún dato: anillo vacío sin cifra),
+  `v4-*-e1-metas-vencidas-*` y `v4-*-oculto-*`.
+- `v4-mediano-{largas,largas-hecha,largas-est,largas-todo-hecho}-{xsmall,large,xxxl,ax5}-{338,se,promax}`:
+  texto xSmall, Large, xxxLarge y accesibilidad 5 en 338 × 158, 321 × 148 (SE) y 364 × 170 pt, con las
+  cifras más largas ("6 h 40 min de 7,5 h", "7 h 30 min est. de 7,5 h", "1,25 de 2,45 L",
+  "120 de 120 min"). En ninguna aparece el nombre de un pilar.
+- `v4-{rectangular,circular}-{e1,e6}`: sin cambios respecto de V3 (CA-V4-14).
+
+Regenerar solo las V4: `SIMCTL_CHILD_HARNESS_ONLY=v4 docs/diseno/widget-v2/herramienta-capturas/build.sh <UDID> <salida>`
+(el simulador conserva las PNG anteriores en su carpeta: copia solo `v4-*`).

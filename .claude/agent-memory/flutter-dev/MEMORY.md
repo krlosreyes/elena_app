@@ -9,3 +9,4 @@
 - [Widget V3: mediano](leccion-widget-v3-mediano.md) — familias en default, RequiresWidth, textos cortados con «…», ensureVisible en la guía
 - [Sueño por noche SPEC-331](leccion-sueno-spec331.md) — lastLog vs countedLog, arnés del notifier real, trampas de widget y mutación
 - [Merge widget con sueño 331](leccion-merge-widget-con-sueno-331.md) — ✓ de Sueño vía PillarChecks, estimateUnconfirmed y override obligatorio en pruebas
+- [Widget V4: anillos con avance](leccion-widget-v4-anillos.md) — fixtures en pbxproj, validación de tipo en Swift, MediumColumns, arnés v4, litros

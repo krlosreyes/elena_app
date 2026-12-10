@@ -186,6 +186,25 @@ cd ios && xcodebuild test -project Runner.xcodeproj -scheme ElenaWidgetTests \
       ni cortado, "X de 4" siempre visible); VoiceOver lee el estado, "Metas de hoy, X de 4" y cada
       pilar ("Sueño, cumplida").
 
+**Avance por pilar (ampliación V4, 10-dic-2026), con el pequeño y el mediano puestos:**
+- [ ] CA-V4-6: sumar 250 ml de agua, volver al inicio: el anillo y la cifra cambian en menos de 5 s.
+      Lo mismo con ejercicio, una comida y sueño.
+- [ ] CA-V4-10: con una cuenta de prueba sin Apple Health (o con el permiso de Salud negado), después
+      de la hora de despertar del perfil: el mediano muestra "… est. de … h" con el arco discontinuo y
+      suave y sin ✓, y el pequeño el anillo suave. Tocar "Sí, desperté" en la app: al volver al inicio,
+      cifra sin "est.", arco normal y ✓ si cumple la meta.
+- [ ] CA-V4-13 y CA-V4-17: el mediano no muestra nombres de pilar con ningún tamaño de texto; VoiceOver
+      los lee ("Agua, 1,25 de 2,5 litros, pendiente").
+- [ ] CA-V4-4: llegar a la meta de agua: anillo lleno con ✓ en los dos tamaños y ✓ en Hoy. Descontar el
+      vaso: se quita el ✓ en el widget y en Hoy.
+- [ ] Cambiar la meta de ejercicio en "Mis objetivos": la cifra muestra la meta nueva.
+- [ ] CA-V4-9: activar "Ocultar", bloquear, deslizar a la vista Hoy y poner el teléfono en StandBy: sin
+      anillos ni cifras.
+- [ ] CA-V4-11 y CA-V4-12: claro, oscuro, tintado y texto grande: cifras de 15 pt o más sin cortar;
+      cumplido (relleno con ✓), pendiente (arco continuo) y estimado (arco discontinuo) se distinguen
+      por la forma.
+- [ ] CA-V4-15: cerrar sesión y entrar con la cuenta de prueba: ninguna cifra de la cuenta anterior.
+
 ## 6. Crashlytics
 
 - Después del recorrido, en Crashlytics, filtrar por la versión y el build nuevos.
@@ -410,5 +429,27 @@ Decisión de Carlos (7-dic): solo TestFlight interno, sin revisión (P-V3-3).
                                      ☐  mediano y pequeño a la vez: mismos datos ☐  "Ocultar" con el iPhone bloqueado (vista Hoy): solo logo, "Elena" y "Desbloquea para ver tu día"
                                      ☐  claro, oscuro, tintado y letra grande: sin texto montado ni cortado ☐  VoiceOver (estado, "Metas de hoy, X de 4", cada pilar)
                                      ☐  paso 3 de la guía con el texto nuevo ☐  pendientes del 98 (punto 5) ☐  pendientes del 97 (puntos 5 y 6)
+6. Crashlytics sin fatales nuevos:   ☐
+```
+
+### 1.0.1+101 (SPEC-326 ampliación V4: avance por pilar, sobre el 100, con SPEC-331 unida) — SOLO TESTFLIGHT INTERNO, NO SE ENVÍA
+
+```
+Build: 1.0.1+101 (número por confirmar; el bump lo crea release_ios.sh)   Fecha: 10-dic-2026   Rama/commit: spec-326-widget
+Último build compilado: 1.0.1+100 (d654a72)   Último enviado: 1.0.1+90 (498651e)   Rango nuevo: d654a72..HEAD
+SPECs: todo lo del 100 + ampliación V4 de SPEC-326 (aprobada por Carlos el 10-dic: litros, sin nombres de pilar, sueño
+       estimado con "est.") + merge de spec-331-sueno (sueño con prioridad Apple Health). El build TAMBIÉN LLEVA SPEC-331;
+       lo pendiente de esa SPEC (su prueba manual en TestFlight y el tope de calidad 0,7 del IMR) se sigue cerrando en ella.
+Decisión de Carlos (10-dic): solo TestFlight interno, sin revisión. SPEC-326 sale a la App Store después de la 1.0.2.
+1. format / analyze / test:          ☑ dart format 0 cambios · flutter analyze 0 errores, 26 issues previos (0 nuevos) ·
+                                       flutter test 3895 pruebas verdes (2 omitidas) · Swift ElenaWidgetTests 29/29 (flutter-dev sobre 8893a9b)
+2. Prueba de todas las pantallas:    ☑ incluida en flutter test (sin cambios de rutas)
+3. qa-auditor (veredicto, fecha):    ☐ pendiente
+   ciencia-coherencia (si aplica):   ☐ pendiente: SPEC V4 revisada el 10-dic (ac. ab57369); falta el código (PillarChecks.sleep con el
+                                       estimado sin confirmar, agua en litros, anillo = ✓). Ver "Coherencia" de la SPEC, puntos 1 a 6.
+4. validar.sh / release_ios.sh:      validar.sh --reglas VERDE sobre 8893a9b, 10-dic (3895 pruebas, 69/69 reglas, 24 avisos, 0 errores).
+                                       release_ios.sh: ☐ pendiente
+5. Recorrido en TestFlight (Carlos): ☐  sección 5, "Avance por pilar (ampliación V4)"  ☐  SPEC-331 (su recorrido manual)
+                                     ☐  pendientes del 99/100 (punto 5)
 6. Crashlytics sin fatales nuevos:   ☐
 ```
