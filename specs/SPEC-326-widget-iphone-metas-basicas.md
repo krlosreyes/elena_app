@@ -588,7 +588,7 @@ Español neutro, sin voseo. **No hay textos nuevos**, salvo el paso de la guía:
 
 ## Ampliación V4: avance por pilar
 
-Estado: BORRADOR — decisiones de Carlos tomadas el 10-dic-2026, pendiente de visto bueno final. Base revisada: rama `spec-326-widget` en d3cdf90 (`pubspec.yaml` en 1.0.1+100).
+Estado: **APROBADA por Carlos el 10-dic-2026** (P-V4-1 a P-V4-3 respondidas, regla del sueño estimado y prerrequisito de rama; ver decisiones 4 a 9). Quedan 3 puntos de detalle con valor por defecto (P-V4-4 a P-V4-6), que no bloquean la implementación. Base revisada: rama `spec-326-widget` en d3cdf90 (`pubspec.yaml` en 1.0.1+100). SPEC-331 leída en el worktree `elena_app-spec331` (rama `spec-331-sueno`); los nombres de código de SPEC-331 citados abajo son los de esa rama.
 
 ### Decisiones de Carlos (10-dic-2026)
 Origen: Carlos probó el build 1.0.1+100 en su iPhone. El mediano se ve bien, pero los círculos vacíos de los pilares "como recordatorio estaría bien"; deben mostrar algún tipo de avance que motive a cumplir.
@@ -596,7 +596,24 @@ Origen: Carlos probó el build 1.0.1+100 en su iPhone. El mediano se ve bien, pe
 2. **Pequeño:** también con avance, **solo anillos**, sin cifras.
 3. **Comida:** el avance es **comidas registradas / comidas planeadas**, la misma regla que hoy decide el ✓ del widget. No es la calidad del plato que mide el anillo de Comida de Hoy.
 
+**Al aprobar (10-dic-2026):**
+
+4. **Agua en litros, como Hoy** (P-V4-1): "1,25 de 2,5 L", con coma decimal.
+5. **Sin nombres de pilar en el mediano** (P-V4-2), en todos los tamaños de texto. El ícono dentro del anillo identifica el pilar y VoiceOver lee el nombre.
+6. **El ✓ de Sueño sigue la regla de Hoy** (P-V4-3). La corrección de las metas de media hora va en una SPEC aparte.
+7. **Fuente del sueño:** Apple Health, luego registro manual, luego el estimado del horario del onboarding (SPEC-331). Con el **estimado sin confirmar**: cifra con "est." (por ejemplo, "8 h est. de 8 h"), **anillo parcial en un tono más suave, nunca lleno**, y **sin ✓** hasta que la persona lo confirme en la app. Es coherente con SPEC-331: el estimado sin confirmar no cuenta para metas. **Sin ningún dato** (ni estimado): anillo vacío, sin cifra. Reemplaza la regla anterior de esta SPEC ("anillo vacío sin cifra con el estimado").
+8. **Rama:** antes de implementar V4 se une `spec-331-sueno` en `spec-326-widget`, para que el widget lea la misma fuente de sueño de SPEC-331 (ver "Prerrequisito").
+9. **Salida:** build solo para TestFlight interno.
+
 Es la propuesta B del README de diseño (`docs/diseno/widget-v2/README.md`, puntos 6, 8 y 9), con anillos en lugar de barras. Lo demás de esta sección (contrato, formatos, disposición, estados, textos de VoiceOver, pruebas, plan) es propuesta de Claude.
+
+**Lectura del orden de la decisión 7 (anotada, no preguntada).** SPEC-331, aprobada con P1 = sí, pone "En cama" de Apple Health entre Apple Health y el manual. Carlos no lo nombró aquí; el widget no decide el orden, lee el sueño que SPEC-331 ya resolvió. "En cama" se trata como dato de Apple Health: cifra sin "est." y con ✓ según la regla de Hoy.
+
+### Prerrequisito: SPEC-331 unida en esta rama (decisión 8)
+- Se hace un **merge** (no rebase, como pide la sección "Publicación" de SPEC-331) de `spec-331-sueno` en `spec-326-widget`, **antes del primer commit de código de V4**.
+- Después del merge, `flutter test` y `ElenaWidgetTests` deben quedar en verde, con las pruebas de SPEC-331 incluidas, antes de seguir.
+- **Riesgo que aparece con el merge, aunque V4 no se haya empezado:** con SPEC-331, `SleepState.lastLog` también trae el estimado sin confirmar, y `currentCycleSleepProvider` lo entrega. El widget de V3 (`widgetGoalChecksProvider`, `home_widget_providers.dart:38, 49-52`) aplica `PillarChecks.sleep` a esa duración, así que **marcaría Sueño cumplido con un estimado sin confirmar**, mientras Hoy no lo marca (`sleep_pillar_ring.dart:44-51` en `spec-331-sueno`). Eso rompe CA-8. Se corrige en el primer commit después del merge (CA-V4-18), y ningún build sale de la rama entre el merge y esa corrección.
+- Lo pendiente de SPEC-331 (su prueba manual en TestFlight y la decisión (b) del tope de calidad 0,7 para el IMR) se cierra en SPEC-331. Unirla aquí no la da por aprobada para la App Store.
 
 ### Propósito
 Quien mira el widget hoy ve qué pilares cumplió, pero no cuánto le falta en los demás. Ver "1,5 de 2,5 L" o "20 de 30 min" junto a un anillo a medio llenar le dice a la persona de 55+ que está cerca y la invita a terminar, sin abrir la app. El widget sigue sin calcular nada de salud: muestra las mismas cifras y metas que Hoy.
@@ -610,58 +627,68 @@ Quien mira el widget hoy ve qué pilares cumplió, pero no cuánto le falta en l
 | `ios/ElenaWidget/ElenaWidget.swift:61-68` | Línea de tiempo con `policy: .never`. | El widget **no** se actualiza solo: el avance cambia solo cuando la app escribe (CA-V4-6). |
 | `lib/src/features/home_widget/domain/widget_snapshot.dart:22, 153-163, 191` | Contrato v1. `allowedKeys` sin campo de avance. Dart rechaza cualquier `v` distinto de 1. | Campo nuevo opcional `progress` (ver "Contrato"). |
 | `ios/ElenaWidget/WidgetSnapshot.swift:68, 78-87` | Swift rechaza cualquier `v` distinto de 1 (muestra E0) e ignora las llaves que no conoce. | Un campo **opcional** dentro de v1 es compatible en los dos sentidos. Subir a v2 haría que un widget con datos v1 sin releer muestre E0. |
-| `lib/src/features/dashboard/domain/pillar_checks.dart:13-17` | ✓ de Sueño: `duration.inHours >= goalHours` (horas **enteras**). | Con meta de 7,5 h hace falta dormir 8 h para el ✓. Con 7 h 45 min, Hoy muestra el anillo al 100 % y **sin** ✓. Ver P-V4-3. |
+| `lib/src/features/dashboard/domain/pillar_checks.dart:13-17` | ✓ de Sueño: `duration.inHours >= goalHours` (horas **enteras**). | Con meta de 7,5 h hace falta dormir 8 h para el ✓. Con 7 h 45 min, Hoy muestra el anillo al 100 % y **sin** ✓. Se mantiene (decisión 6). |
 | `dashboard_pillars_row.dart:124-126` | Anillo de Sueño de Hoy: minutos / (meta × 60), con tope en 1. | Avance de Sueño = minutos del ciclo / meta en minutos. |
 | `sleep_pillar_card.dart:43-44` | La tarjeta de Sueño calcula su barra con 8 h fijas, no con la meta. | Diferencia ya existente en Hoy. El widget sigue al anillo de la fila (meta de "Mis objetivos"). Fuera de alcance. |
 | `goals/domain/user_goal.dart:143-146`, `goal_setup_screen.dart:390-393` | Meta de sueño de 5 a 10 h en pasos de 0,5 h. Meta de agua de 1 a 4 L en pasos de 0,25 L. | Las metas pueden tener decimales: "7,5 h", "2,25 L". |
 | `goals/application/pillar_goal_resolver.dart:34-41` | Agua sin meta en "Mis objetivos": 35 ml por kg, con 2 decimales (p. ej. 2,45 L). | Mismo valor que Hoy. |
-| `hydration_notifier.dart:29-54`, `hydration_pillar_card.dart:31, 42` | El agua se guarda en **litros**. Hoy muestra "1.2 L / 2.5 L" (un decimal, con punto). Los botones suman 250 ml y 500 ml. Hoy no cuenta vasos. | El ejemplo de Carlos ("3 de 8") habla de vasos; Hoy habla de litros. Ver P-V4-1. |
+| `hydration_notifier.dart:29-54`, `hydration_pillar_card.dart:31, 42` | El agua se guarda en **litros**. Hoy muestra "1.2 L / 2.5 L" (un decimal, con punto). Los botones suman 250 ml y 500 ml. Hoy no cuenta vasos. | El widget habla en litros, con coma (decisión 4). |
 | `dashboard_pillars_row.dart:98-109, 326` | El anillo de Comida de Hoy mide la calidad del plato o la adherencia a la Minuta. El ✓ es `registradas >= planeadas`. | Por la decisión 3, el anillo de Comida del widget **puede no coincidir** con el % del anillo de Comida de Hoy. Sí coincide el ✓. |
 | `nutrition/application/meal_target_service.dart:61-68` | Comidas planeadas: de 1 a 3 según el protocolo. Nunca 0. | Nunca se divide por 0 en Comida. |
-| `sleep/domain/sleep_source.dart`, `grep SleepSource.estimated` | En esta rama no se crea ningún registro estimado: `estimated` solo se usa como etiqueta. SPEC-331 (borrador) lo crearía. | La regla del estimado sin confirmar (CA-V4-10) se fija ya, para cuando SPEC-331 llegue. |
+| `sleep/domain/sleep_source.dart`, `grep SleepSource.estimated` | En `spec-326-widget` no se crea ningún registro estimado: `estimated` solo se usa como etiqueta. | Con el merge de SPEC-331 (decisión 8) aparece el estimado. |
+| `spec-331-sueno`: `sleep_notifier.dart:26-51` | `SleepState.lastLog` = el sueño que vale ahora (Apple Health > "En cama" > manual > estimado). `isEstimateUnconfirmed` marca el estimado sin confirmar. `countedLog` = `lastLog` salvo ese caso. | El widget lee `lastLog` (vía `currentCycleSleepProvider`) para la cifra, y la marca para "est." y el ✓. |
+| `spec-331-sueno`: `sleep_notifier.dart:727-738` | `cycleSleepIsUnconfirmedEstimateProvider`: `true` si el sueño del ciclo es el estimado sin confirmar. Lo usan el anillo de Hoy y "Tu avance de hoy". | **Única fuente** de la marca "est." del widget (CA-V4-3, CA-V4-10). |
+| `spec-331-sueno`: `sleep_pillar_ring.dart:44-61` | Hoy, con el estimado sin confirmar: anillo de Sueño **vacío**, sin porcentaje y sin ✓. "Tu avance de hoy" dice "8.0h estimadas con tu horario". | El ✓ coincide. **El anillo no:** por la decisión 7 el widget muestra el anillo parcial en tono suave. Diferencia esperada (ver "Coherencia"). |
+| `spec-331-sueno`: SPEC-331, "Definiciones" y CA-5, CA-15 | El estimado solo existe después de la hora de despertar del perfil. Se confirma con "Sí, desperté" (queda estimado confirmado) o con "Corregir mis horas" (queda manual). Apple Health lo reemplaza al llegar. | Las tres salidas del estado "est." del widget (casos borde). |
+| `home_widget_providers.dart:38, 49-52` | El ✓ de Sueño del widget aplica `PillarChecks.sleep` a `currentCycleSleepProvider`, sin mirar la marca del estimado. | Tras el merge daría ✓ con el estimado sin confirmar. Se corrige primero (CA-V4-18). |
 | `ios/ElenaWidget/WidgetViews.swift:278-337, 851-897, 940-961` | `GoalBadge` (relleno o aro), `GoalsRow` (pequeño), `MediumPillars` y las 5 variantes de `MediumView`. | Se reemplazan los círculos por anillos con avance en el pequeño y el mediano. |
 | `WidgetViews.swift:1135`, `WidgetPresentation.swift:81-86` | `.privacySensitive` solo con "Ocultar" activo. `MediumSections.showsData` ya cuenta los pilares como datos. | Oculto sigue sin anillos ni cifras (CA-V4-9). |
 | `Web_Site/metamorfosis-web/src/lib/legacy/elenaAppAdapter.ts:182-187` | El sitio solo lee `exerciseGoalMinutes` del perfil; no muestra avance diario por pilar. | Nada que cambiar en el sitio. Ver "Coherencia". |
 
 ### Contrato de datos (lo que la app deja en el teléfono)
 
-**Campo nuevo, opcional, dentro del contrato v1:** `progress`, con un objeto por pilar. Todos los valores son enteros, en unidades fijas:
+**Campo nuevo, opcional, dentro del contrato v1:** `progress`, con un objeto por pilar. `cur` y `goal` son enteros, en unidades fijas. Sueño puede llevar además `est`:
 
 | Pilar | Llave | `cur` (actual) | `goal` (meta) |
 |---|---|---|---|
-| Sueño | `progress.sleep` | minutos dormidos del sueño del ciclo (`currentCycleSleepProvider`) | meta de "Mis objetivos" (`effectiveSleepGoalProvider`) × 60 |
+| Sueño | `progress.sleep` | minutos del sueño del ciclo (`currentCycleSleepProvider`, que con SPEC-331 entrega `lastLog`: Apple Health, "En cama", manual o estimado) | meta de "Mis objetivos" (`effectiveSleepGoalProvider`) × 60 |
 | Agua | `progress.water` | ml del ciclo (`currentAmountLiters` × 1000, redondeado) | ml de la meta (`dailyGoalLiters` × 1000, redondeado) |
 | Ejercicio | `progress.exercise` | minutos del ciclo (`todayMinutes`) | `effectiveExerciseGoalProvider` recortada a 1..240, la misma que usa el ✓ |
 | Comida | `progress.meals` | comidas registradas (`mealsLoggedToday`) | comidas planeadas (`targetMeals`) |
 
-Ejemplo: `"progress": {"sleep": {"cur": 400, "goal": 480}, "water": {"cur": 1250, "goal": 2500}, "exercise": {"cur": 20, "goal": 30}, "meals": {"cur": 1, "goal": 2}}`.
+- **`progress.sleep.est`** (booleano): se escribe **solo** con valor `true`, cuando `cycleSleepIsUnconfirmedEstimateProvider` es `true`. Con Apple Health, "En cama", manual o estimado confirmado no se escribe.
+
+Ejemplo: `"progress": {"sleep": {"cur": 400, "goal": 480}, "water": {"cur": 1250, "goal": 2500}, "exercise": {"cur": 20, "goal": 30}, "meals": {"cur": 1, "goal": 2}}`. Con el estimado sin confirmar: `"sleep": {"cur": 480, "goal": 480, "est": true}`.
 
 - **El ✓ sigue saliendo de `goals`**, que no cambia. `progress` solo sirve para dibujar el anillo y escribir la cifra. Así el ✓ y el anillo lleno no pueden contradecirse (ver "Regla del anillo").
 - **Quién escribe:** la app, con el mismo escritor de hoy (`HomeWidgetSync` → `HomeWidgetWriter`). El widget no escribe nada.
 - **Cuándo se refresca:** cada vez que cambia algún valor de la tabla dentro de la app: registrar o descontar agua, registrar o borrar ejercicio o comida, registrar o editar sueño, importar de Apple Health mientras la app corre, cambiar una meta en "Mis objetivos" o cambiar de protocolo. También al pasar a segundo plano (CA-13). **El widget no se actualiza solo:** lo que se registre en otro teléfono o en el sitio se ve al abrir la app en este iPhone (mismo caso borde de la SPEC base).
-- **Sueño sin cifra:** si no hay sueño del ciclo, o si es un estimado sin confirmar (SPEC-331), `progress.sleep` no se escribe.
+- **Sueño sin cifra:** si no hay ningún sueño del ciclo (ni registro ni estimado), `progress.sleep` no se escribe. El estimado sin confirmar **sí** se escribe, con `est: true` (decisión 7).
+- **`goals.sleep` con el estimado sin confirmar es siempre `false`**, aunque las horas alcancen la meta, igual que el ✓ de Hoy con SPEC-331.
 - **Compatibilidad:**
   - Datos escritos por el build 100 o anterior (sin `progress`), que el widget nuevo lee antes de que la app vuelva a abrirse: se dibuja como hoy (círculo relleno o aro, sin cifra).
-  - Un pilar que falte, o que traiga valores no válidos (negativo, no entero, meta 0): ese pilar se dibuja como hoy y los demás con avance.
+  - Un pilar que falte, o que traiga valores no válidos (negativo, no entero, meta 0, o `est` presente y distinto de `true`): ese pilar se dibuja como hoy y los demás con avance.
   - Un widget del build 100 que lea datos con `progress` (por ejemplo, al instalar un build anterior desde TestFlight) ignora la llave y se ve como hoy. Ninguno de los dos cae a E0.
   - **`v` sigue en 1**: el cambio es compatible (punto 4 del ADR 0001). Se registra como enmienda del ADR 0001, que lista los campos permitidos.
 
 ### Avance y meta de cada pilar
 - **Fuente:** los mismos valores que Hoy en el mismo momento (tabla del contrato). El día es el día metabólico (CA-9, CA-10): con ciclo abierto, desde el inicio del ciclo; sin ciclo, desde la medianoche, igual que Hoy.
-- **Sueño:** el estimado sin confirmar nunca cuenta como cumplido ni como avance (CA-V4-10). Si SPEC-331 se implementa, el ✓ de Sueño de Hoy y el del widget deben salir de la misma función, y en las dos el estimado sin confirmar no cuenta. Si SPEC-331 dejara el ✓ de Hoy activo con un estimado sin confirmar, esa diferencia se resuelve en SPEC-331 antes de publicar.
+- **Sueño (decisión 7):** el widget no elige la fuente; toma el sueño del ciclo que ya resolvió SPEC-331 (Apple Health > "En cama" > manual > estimado). El estimado sin confirmar **se muestra como avance**, marcado "est." y en tono suave, pero **nunca cuenta como cumplido** (CA-V4-10). El ✓ de Sueño de Hoy y el del widget salen de la misma regla: `PillarChecks.sleep` por horas enteras (decisión 6) y `false` con el estimado sin confirmar.
 - **Topes:** con más del 100 %, el anillo se ve lleno con ✓ y la cifra muestra el valor real ("45 de 30 min", "3 de 2").
 
 ### Regla del anillo (✓ y lleno coinciden siempre)
-- **Cumplido** (`goals.<pilar> = true`): anillo lleno, es decir, círculo relleno con el color del pilar y ✓ calado en el centro. En el pequeño y en el mediano.
-- **Pendiente:** riel completo en el color de riel (`track`) y arco en el color del pilar, desde las 12 y en el sentido del reloj, con el ícono del pilar en el centro. Fracción = `cur / goal`, **con tope de 0,9**: un pilar pendiente nunca se ve lleno, aunque `cur >= goal` (caso del sueño con meta de media hora, P-V4-3) o aunque le falte muy poco. Con extremos redondeados, cualquier avance mayor que 0 se ve al menos como un punto.
-- **Sin avance utilizable** (sin `progress`, pilar sin cifra o valores no válidos): como hoy. Relleno con el ícono si está cumplido; aro con el ícono si está pendiente.
+- **Cumplido** (`goals.<pilar> = true`): anillo lleno, es decir, círculo relleno con el color del pilar y ✓. En el pequeño, el ✓ va calado en el centro, como hoy. En el mediano, donde ya no hay nombre, ver P-V4-4.
+- **Pendiente:** riel completo en el color de riel (`track`) y arco en el color del pilar, desde las 12 y en el sentido del reloj, con el ícono del pilar en el centro. Fracción = `cur / goal`, **con tope de 0,9**: un pilar pendiente nunca se ve lleno, aunque `cur >= goal` (caso del sueño con meta de media hora, decisión 6) o aunque le falte muy poco. Con extremos redondeados, cualquier avance mayor que 0 se ve al menos como un punto.
+- **Sueño estimado sin confirmar** (`est: true`): como "Pendiente", pero el arco va en un **tono más suave** del color de Sueño, con la misma fracción y el mismo tope de 0,9. Nunca lleno y nunca ✓, aunque las horas estimadas alcancen la meta. Propuesta del tono: el color de Sueño de `WidgetPaletteSpec` al 50 % de opacidad sobre el fondo (el arco no es texto, así que no le aplica el mínimo del 85 %). Se ajusta con las capturas para que se distinga del arco normal en claro y en oscuro. En tintado, ver P-V4-5.
+- **Sin dato de sueño** (sin registro ni estimado): solo el riel con el ícono de Sueño en el centro. Sin arco, sin cifra, sin ✓.
+- **Sin avance utilizable** (sin `progress`, pilar faltante o valores no válidos): como hoy. Relleno con el ícono si está cumplido; aro con el ícono si está pendiente.
 - Se entiende por forma y no por color (relleno con ✓ frente a arco abierto), también en tintado.
 
 ### Qué se ve en cada estado
 
 | Estado | Pequeño | Mediano |
 |---|---|---|
-| E1, E2, E3, E5 con metas vigentes | 4 anillos con avance | 4 pilares con anillo y cifra |
+| E1, E2, E3, E5 con metas vigentes | 4 anillos con avance | 4 pilares con anillo (ícono dentro) y cifra, sin nombre |
 | E6 con metas vigentes | Igual (el "X de 4" y la barra de 4 tramos de la izquierda no cambian) | Igual |
 | E4 y metas vencidas (CA-9, CA-10) en cualquier estado | Sin anillos ni cifras ("Toca para registrar tu día"), como hoy | Igual |
 | E0, E7 | Sin metas, como hoy | Igual |
@@ -677,32 +704,34 @@ Español neutro. Coma decimal y sin ceros sobrantes ("2,5", "2,25", "7,5"; nunca
 | Pilar | Formato | Ejemplos |
 |---|---|---|
 | Sueño | `{h} h {m} min de {meta} h`; sin minutos: `{h} h de {meta} h`; menos de 1 h: `{m} min de {meta} h` | "6 h 40 min de 8 h", "8 h de 7,5 h" |
-| Agua | `{actual} de {meta} L`, hasta 2 decimales (P-V4-1) | "1,25 de 2,5 L", "0 de 2,45 L" |
+| Sueño, estimado sin confirmar (decisión 7) | Lo mismo, con " est." antes de " de": `{h} h {m} min est. de {meta} h`, `{h} h est. de {meta} h` | "8 h est. de 8 h", "7 h 30 min est. de 7,5 h" |
+| Agua | `{actual} de {meta} L`, hasta 2 decimales (decisión 4) | "1,25 de 2,5 L", "0 de 2,45 L" |
 | Ejercicio | `{actual} de {meta} min` | "20 de 30 min", "0 de 20 min" |
 | Comida | `{registradas} de {planeadas}` | "1 de 2" |
 
 - **Agua, coherencia con el ✓:** la cifra actual se corta (no se redondea) a 2 decimales. Si el pilar no está cumplido, la cifra actual nunca se muestra igual ni mayor que la meta. Si está cumplido, nunca se muestra menor.
-- **Sueño sin cifra** (sin registro del ciclo o estimado sin confirmar): solo el anillo vacío y el nombre. No se muestra "0 h": la noche puede no haber llegado todavía de Apple Health.
-- **VoiceOver** (pequeño y mediano, en el orden de Hoy): "{pilar}, {cifra hablada}, cumplida|pendiente". Por ejemplo: "Agua, 1,25 de 2,5 litros, pendiente", "Ejercicio, 20 de 30 minutos, pendiente", "Sueño, 6 horas 40 minutos de 8 horas, cumplida", "Comida, 1 de 2 comidas, pendiente". Sin cifra: "{pilar}, cumplida|pendiente", como hoy.
-- Ningún texto afirma nada de salud. "h", "min", "L" y "de" son unidades, no textos nuevos de contenido.
+- **Sueño sin ningún dato** (ni registro ni estimado): solo el anillo vacío con el ícono, sin cifra. No se muestra "0 h": la noche puede no haber llegado todavía de Apple Health, o aún no es la hora de despertar del perfil.
+- **VoiceOver** (pequeño y mediano, en el orden de Hoy). Es el único lugar del mediano donde se dice el nombre del pilar (decisión 5), así que **siempre** empieza por él: "{pilar}, {cifra hablada}, cumplida|pendiente". Por ejemplo: "Agua, 1,25 de 2,5 litros, pendiente", "Ejercicio, 20 de 30 minutos, pendiente", "Sueño, 6 horas 40 minutos de 8 horas, cumplida", "Comida, 1 de 2 comidas, pendiente". Estimado sin confirmar: ver P-V4-6. Sin cifra: "{pilar}, cumplida|pendiente", como hoy.
+- Ningún texto afirma nada de salud. "h", "min", "L", "de" y "est." son unidades o marcas, no textos nuevos de contenido. "est." es el texto literal de Carlos.
 
 ### Disposición y texto grande (55+)
-- **Mínimo 15 pt desde Large**, como CA-V3-5: el nombre del pilar y la cifra miden al menos 15 pt con el texto del sistema en Large o mayor. Ninguno usa `minimumScaleFactor` que los deje por debajo, ni opacidad menor al 85 %. Por debajo de Large rige la nota de la v2.
-- **Anillo:** en el mediano, de al menos 24 pt de diámetro y trazo de al menos 3 pt. En el pequeño, del mismo tamaño que los círculos de hoy.
-- **Mediano, `ViewThatFits` de más a menos** (cambia la lista de V3):
-  1. Completo: logo, barra del ayuno y, por pilar, anillo, nombre y cifra.
+- **Sin nombres de pilar en el mediano (decisión 5):** ninguna variante, en ningún tamaño de texto (de xSmall a accesibilidad 5), muestra "Sueño", "Agua", "Ejercicio" ni "Comida" como texto visible. El ícono del pilar (el mismo de Hoy y del pequeño) va dentro de su anillo; el orden de arriba abajo es el de Hoy. VoiceOver lee el nombre.
+- **Mínimo 15 pt desde Large**, como CA-V3-5: la cifra mide al menos 15 pt con el texto del sistema en Large o mayor. No usa `minimumScaleFactor` que la deje por debajo, ni opacidad menor al 85 %, tampoco en el estimado (el tono suave es solo del arco, no de la cifra). Por debajo de Large rige la nota de la v2.
+- **Anillo:** en el mediano, de al menos 24 pt de diámetro y trazo de al menos 3 pt, con el ícono legible en el centro. En el pequeño, del mismo tamaño que los círculos de hoy.
+- **Fila de pilar del mediano:** anillo y, a su derecha, la cifra. Si no cabe en una línea, la cifra puede partirse en dos **solo antes de "de"** ("7 h 30 min est." / "de 7,5 h"). Nunca se corta con "…" ni a mitad de un número o unidad.
+- **Mediano, `ViewThatFits` de más a menos** (reemplaza las 5 variantes de V3; queda en 4 porque ya no hay variantes con nombre):
+  1. Completo: logo, barra del ayuno y, por pilar, anillo con ícono y cifra.
   2. Sin logo.
   3. Sin barra del ayuno (ni barra de 4 tramos en E6).
-  4. **Sin el nombre del pilar:** anillo con su ícono y la cifra. El nombre lo sigue leyendo VoiceOver (P-V4-2).
-  5. Último recurso: los 4 anillos en fila, sin nombres ni cifras, con "X de 4" visible y el texto limitado a xxxLarge.
+  4. Último recurso: los 4 anillos en fila, sin cifras, con "X de 4" visible y el texto limitado a xxxLarge.
 
-  Los 4 pilares usan siempre la misma variante: no se mezclan filas con cifra y filas sin cifra. Una cifra nunca se corta a mitad. El estado y "X de 4" se ven completos en todas las variantes.
-- **Proporción de columnas:** puede dejar de ser mitad y mitad si así cabe la cifra sin bajar de 15 pt, siempre que la columna izquierda siga cumpliendo CA-V3-5 (se decide con las capturas).
+  Los 4 pilares usan siempre la misma variante: no se mezclan filas con cifra y filas sin cifra. El estado y "X de 4" se ven completos en todas las variantes.
+- **Proporción de columnas:** puede dejar de ser mitad y mitad si así cabe la cifra sin bajar de 15 pt, siempre que la columna izquierda siga cumpliendo CA-V3-5 (se decide con las capturas). Sin los nombres, la columna derecha necesita menos ancho que en V3.
 - **Pequeño:** misma disposición y mismo `ViewThatFits` de V2-7. Solo cambian los círculos por anillos.
-- **Colores:** los de `WidgetPaletteSpec.dark` y `.light` (V2-5), sin colores nuevos. En tintado, el arco y el relleno cumplido van en el color que pone iOS, y el riel en el tono secundario.
+- **Colores:** los de `WidgetPaletteSpec.dark` y `.light` (V2-5), sin colores nuevos (el tono suave del estimado es el color de Sueño con opacidad, no un color nuevo). En tintado, el arco y el relleno cumplido van en el color que pone iOS, y el riel en el tono secundario. Arco del estimado en tintado: P-V4-5.
 
 ### Privacidad
-- **Lo que se agrega al teléfono:** minutos de sueño, ml de agua, minutos de ejercicio, comidas registradas y planeadas, y sus metas. Es un dato de salud más fino que el "sí/no" de hoy (Ley 1581, art. 5). Se descarta la idea del README de guardar el avance redondeado a cuartos, porque la decisión 1 pide la cifra. Se mitiga así:
+- **Lo que se agrega al teléfono:** minutos de sueño (y si son un estimado sin confirmar), ml de agua, minutos de ejercicio, comidas registradas y planeadas, y sus metas. Es un dato de salud más fino que el "sí/no" de hoy (Ley 1581, art. 5). Se descarta la idea del README de guardar el avance redondeado a cuartos, porque la decisión 1 pide la cifra. Se mitiga así:
   - se queda solo en el `UserDefaults` del App Group;
   - se borra al cerrar sesión, al eliminar la cuenta y al cambiar de cuenta (CA-15, CA-16);
   - no va a Firestore, Analytics, Crashlytics ni a los registros de la app (el escritor solo registra el texto del error, nunca el JSON);
@@ -718,42 +747,57 @@ Español neutro. Coma decimal y sin ceros sobrantes ("2,5", "2,25", "7,5"; nunca
 ### Coherencia con Hoy y ciencia-coherencia
 El widget no calcula nada de salud ni crea metas: copia los valores que Hoy ya usa. No cambia IMR, % de grasa ni día metabólico. El sitio no muestra avance diario por pilar; solo lee `exerciseGoalMinutes`. Nada que comparar en `Web_Site`.
 
+**Diferencia esperada con Hoy en el sueño estimado (decisión 7).** Con el estimado sin confirmar, Hoy (con SPEC-331) deja el anillo de Sueño vacío y sin porcentaje; el widget muestra el anillo parcial en tono suave con "est.". Lo que sí coincide: ninguno de los dos da ✓, ninguno lo cuenta en "X de 4" ni en la racha, y las horas son las mismas (las de "8.0h estimadas con tu horario" de "Tu avance de hoy"). Alinear el anillo de Hoy con el del widget, si Carlos lo quiere, va en otra SPEC.
+
 **ciencia-coherencia debe verificar** (registro en el bloque del build):
 1. Que cada meta del widget es la de Hoy en el mismo momento: Sueño (`effectiveSleepGoalProvider`), Agua (`PillarGoalResolver.hydrationLiters`: "Mis objetivos" o 35 ml/kg), Ejercicio (`effectiveExerciseGoalProvider`, 1..240) y Comida (`targetMeals` del protocolo).
-2. Que el ✓ de cada pilar sigue siendo `PillarChecks` (CA-8) y que el anillo lleno coincide con él.
-3. La regla de Sueño por horas enteras (P-V4-3) y su efecto visible ("7 h 45 min de 7,5 h" sin ✓).
-4. Que el anillo de Comida del widget (registradas/planeadas) no se presenta como "calidad" y que su diferencia con el % de Hoy es esperada (decisión 3).
-5. Que ningún texto nuevo afirma nada de salud. Solo hay cifras y unidades.
+2. Que el ✓ de cada pilar sigue siendo el de Hoy (CA-8, con la condición de SPEC-331 para Sueño) y que el anillo lleno coincide con él.
+3. La regla de Sueño por horas enteras (decisión 6) y su efecto visible ("7 h 45 min de 7,5 h" sin ✓).
+4. Que el estimado sin confirmar se presenta como estimado ("est.", tono suave, nunca lleno ni ✓) y que el widget usa la misma fuente y la misma marca que SPEC-331 (`currentCycleSleepProvider` y `cycleSleepIsUnconfirmedEstimateProvider`).
+5. Que el anillo de Comida del widget (registradas/planeadas) no se presenta como "calidad" y que su diferencia con el % de Hoy es esperada (decisión 3).
+6. Que ningún texto nuevo afirma nada de salud. Solo hay cifras, unidades y "est.".
 
 ### Cambios a la SPEC aprobada (se aplican al aprobar V4)
 
 | Dónde | Hoy dice | Pasa a decir |
 |---|---|---|
-| Sección 6, último punto | "el estado, las horas de inicio y de fin, los conteos de metas y el ajuste de ocultar" | Se agrega: "y el avance de cada meta (minutos de sueño, ml de agua, minutos de ejercicio, comidas registradas y planeadas, con sus metas)" |
-| CA-17 | "solo los campos permitidos en la sección 6" | Igual, con `progress` y sus llaves internas en la lista cerrada |
-| Sección 1, pequeño y mediano | "con un ícono por meta" / "lo mismo que el pequeño" | "con un anillo de avance por meta" / "con anillo y cifra por pilar (V4)" |
+| Sección 6, último punto | "el estado, las horas de inicio y de fin, los conteos de metas y el ajuste de ocultar" | Se agrega: "y el avance de cada meta (minutos de sueño y si son un estimado sin confirmar, ml de agua, minutos de ejercicio, comidas registradas y planeadas, con sus metas)" |
+| CA-17 | "solo los campos permitidos en la sección 6" | Igual, con `progress` y sus llaves internas (`cur`, `goal`, `est`) en la lista cerrada |
+| Sección 1, pequeño | "con un ícono por meta" | "con un anillo de avance por meta" |
+| Sección 1, mediano | "lo mismo que el pequeño, con el nombre de cada pilar y letras más grandes (ampliación V3)" | "lo mismo que el pequeño, con anillo de avance y cifra por pilar, sin nombre visible (VoiceOver lo lee), y letras más grandes (V3 y V4)" |
+| V3, decisión 2 y "Propósito" | "con el nombre de cada pilar" / "el nombre de cada pilar se lee sin adivinar el ícono" | Queda sustituido por la decisión 5 de V4: el pilar se reconoce por el ícono dentro del anillo y por el orden de Hoy; el nombre solo en VoiceOver |
+| V3, "Qué muestra el mediano en cada estado" | "Los 4 pilares con nombre"; "cada uno con su círculo […] y su nombre" | "Los 4 pilares con anillo y cifra, sin nombre" |
+| V3, "Disposición", fila de pilar | "círculo de 24 pt […] + nombre en estilo `.body` seminegrita" | Anillo de 24 pt o más con el ícono + cifra de 15 pt o más desde Large (V4, "Disposición") |
+| V3, "Textos con texto grande" | 5 variantes, con nombres y dos columnas de dos | Las 4 variantes de V4, ninguna con nombres |
+| CA-V3-4 | "con los nombres 'Sueño', 'Agua', 'Ejercicio' y 'Comida', carácter por carácter" | Los 4 pilares en el orden de Hoy, cada uno con su ícono; los nombres, carácter por carácter, solo en VoiceOver (CA-V4-13, CA-V4-17) |
+| V3, casos borde ("con los nombres de los pilares a la derecha") y restricciones ("los nombres y el orden de los pilares son los de Hoy") | Nombres visibles | Íconos y orden de Hoy a la derecha; los nombres solo en VoiceOver |
 | V3, decisión 3 y "Fuera de alcance V3" | "Sin barras de avance por pilar" | Queda sustituido por V4 (anillos, no barras) |
-| V3, "Textos con texto grande" | 5 variantes con dos columnas de dos | Las 5 variantes de V4 |
 | ADR 0001, punto 3 | `goals` con cuatro booleanos, "nada más" | Enmienda del 10-dic-2026: `progress` opcional con enteros, `v` sigue en 1 |
 | Restricciones, "Coherencia" | "no calcula nada de salud" | Sin cambio; se agrega la verificación de ciencia-coherencia de V4 |
 
 ### Criterios de aceptación V4
-- **CA-V4-1. Contrato.** El JSON escrito tiene `v = 1` y, si hay sesión y metas, `progress` con exactamente `sleep`, `water`, `exercise` y `meals`. Cada uno tiene solo `cur` y `goal`, enteros ≥ 0 en las unidades de la tabla. `allowedKeys` y la prueba de CA-17 cubren también las llaves internas. Nada más se agrega.
-- **CA-V4-2. Compatibilidad.** Con los casos compartidos (`widget_cases.json`), un payload sin `progress`, con un pilar faltante o con valores no válidos se dibuja como en el build 100 en ese pilar, y nunca da E0. Un payload con `progress` leído por la lógica del build 100 da el mismo estado y las mismas metas que sin `progress`.
-- **CA-V4-3. Misma fuente que Hoy.** Para valores dados de sueño del ciclo, meta de sueño, litros y meta de agua, minutos y meta de ejercicio, comidas registradas y planeadas, `cur` y `goal` valen lo que dice la tabla del contrato. Se prueba con los mismos providers falsos de `widget_goal_checks_test.dart`.
-- **CA-V4-4. ✓ y anillo lleno coinciden siempre.** Para todos los casos de prueba (incluidos los 16 de CA-8, meta de sueño de 7,5 h con 7 h 45 min, agua de 2,45 L con 2,44 L y 2,45 L, ejercicio de 45 de 30 min y comidas de 3 de 2): el anillo está lleno si y solo si `goals.<pilar>` es `true`, si y solo si se ve el ✓. Si está pendiente, la fracción dibujada es ≤ 0,9.
-- **CA-V4-5. Cifras.** Cada cifra coincide carácter por carácter con los formatos de la tabla: coma decimal, sin ceros sobrantes y la regla de agua (nunca igual o mayor que la meta sin ✓, nunca menor con ✓).
-- **CA-V4-6. Refresco.** Al registrar o descontar agua, registrar o borrar ejercicio o comida, registrar o editar sueño, o cambiar una meta en "Mis objetivos", el anillo y la cifra cambian en menos de 5 s después de volver a la pantalla de inicio (como CA-12). Si los valores no cambian, no se escribe (CA-13).
+- **CA-V4-1. Contrato.** El JSON escrito tiene `v = 1` y, si hay sesión y metas, `progress` con `water`, `exercise` y `meals` siempre, y `sleep` cuando hay sueño del ciclo (registro o estimado). Cada uno tiene `cur` y `goal`, enteros ≥ 0 en las unidades de la tabla. `sleep` puede llevar además `est: true`, y solo cuando el sueño es el estimado sin confirmar; nunca `est: false`. `allowedKeys` y la prueba de CA-17 cubren también las llaves internas. Nada más se agrega.
+- **CA-V4-2. Compatibilidad.** Con los casos compartidos (`widget_cases.json`), un payload sin `progress`, con un pilar faltante o con valores no válidos (incluido `est` distinto de `true`) se dibuja como en el build 100 en ese pilar, y nunca da E0. Un payload con `progress` leído por la lógica del build 100 da el mismo estado y las mismas metas que sin `progress`.
+- **CA-V4-3. Misma fuente que Hoy.** Para valores dados de sueño del ciclo, marca de estimado sin confirmar, meta de sueño, litros y meta de agua, minutos y meta de ejercicio, comidas registradas y planeadas, `cur`, `goal` y `est` valen lo que dice la tabla del contrato. El sueño sale solo de `currentCycleSleepProvider` y la marca solo de `cycleSleepIsUnconfirmedEstimateProvider` (SPEC-331); el widget no tiene lógica propia de fuentes de sueño. Se prueba con los mismos providers falsos de `widget_goal_checks_test.dart`.
+- **CA-V4-4. ✓ y anillo lleno coinciden siempre.** Para todos los casos de prueba (incluidos los 16 de CA-8, meta de sueño de 7,5 h con 7 h 45 min, agua de 2,45 L con 2,44 L y 2,45 L, ejercicio de 45 de 30 min, comidas de 3 de 2, y estimado sin confirmar de 8 h con meta de 8 h): el anillo está lleno si y solo si `goals.<pilar>` es `true`, si y solo si se ve el ✓. Si está pendiente o es estimado sin confirmar, la fracción dibujada es ≤ 0,9.
+- **CA-V4-5. Cifras.** Cada cifra coincide carácter por carácter con los formatos de la tabla, incluido el estimado ("8 h est. de 8 h", "7 h 30 min est. de 7,5 h") y el agua en litros ("1,25 de 2,5 L"): coma decimal, sin ceros sobrantes y la regla de agua (nunca igual o mayor que la meta sin ✓, nunca menor con ✓).
+- **CA-V4-6. Refresco.** Al registrar o descontar agua, registrar o borrar ejercicio o comida, registrar o editar sueño, confirmar el estimado ("Sí, desperté" o "Corregir mis horas"), recibir el sueño de Apple Health con la app abierta, cambiar el horario de sueño en Perfil, o cambiar una meta en "Mis objetivos", el anillo y la cifra cambian en menos de 5 s después de volver a la pantalla de inicio (como CA-12). Si los valores no cambian, no se escribe (CA-13).
 - **CA-V4-7. Estados.** El avance solo se dibuja en E1, E2, E3, E5 y E6 con metas vigentes. En E0, E4, E7, con metas vencidas y en Oculto no hay anillos ni cifras. Se prueba con una función pura de Swift para los nueve casos.
 - **CA-V4-8. Pequeño.** Muestra 4 anillos con la misma fracción y el mismo ✓ que el mediano con el mismo `ElenaEntry`, y ninguna cifra.
 - **CA-V4-9. Ocultar.** Con "Ocultar mis datos" activado y el teléfono bloqueado, ni el mediano (vista Hoy) ni el pequeño (StandBy) muestran anillos ni cifras. Se acepta en iPhone real.
-- **CA-V4-10. Sueño sin dato o estimado sin confirmar.** El anillo queda vacío, sin cifra y sin ✓. Con SPEC-331 implementada, se prueba con un estimado sin confirmar y con uno confirmado (el confirmado se comporta como un registro).
-- **CA-V4-11. Legibilidad.** Con texto en Large, en iPhone de 6,1" y en SE (321 × 148 pt), ningún nombre ni cifra mide menos de 15 pt, ninguno se monta sobre otro y ninguno se corta. En xxxLarge y en accesibilidad 5 se cumple el orden de `ViewThatFits` de V4, y el estado y "X de 4" se ven completos.
-- **CA-V4-12. Forma y color.** En claro y oscuro, los anillos usan los colores de pilar de `WidgetPaletteSpec`. En tintado, cumplido (relleno con ✓) y pendiente (arco) se distinguen sin color.
-- **CA-V4-13. VoiceOver.** Lee cada pilar con el formato de la sección de textos, en el orden de Hoy, en el pequeño y en el mediano. En Oculto, solo "Elena, Desbloquea para ver tu día".
+- **CA-V4-10. Sueño según su fuente (decisión 7).** Con los providers de SPEC-331:
+  - (a) Apple Health, "En cama", manual o estimado confirmado: cifra sin "est.", arco en el color normal de Sueño y ✓ según la regla de Hoy (decisión 6).
+  - (b) Estimado sin confirmar: cifra con "est.", arco en tono suave con fracción ≤ 0,9 y **sin ✓**; `goals.sleep = false` y "X de 4" no lo cuenta, aunque las horas estimadas alcancen la meta. Caso de prueba: perfil 22:00 a 6:00, meta de 8 h, sin Apple Health, a las 6:05 → "8 h est. de 8 h", anillo suave al 90 %, sin ✓.
+  - (c) Sin ningún dato (por ejemplo, antes de la hora de despertar del perfil): anillo vacío con el ícono, sin cifra, sin ✓; no se escribe `progress.sleep`.
+  - (d) Al confirmar en la app o al llegar Apple Health, el pilar pasa de (b) a (a) según CA-V4-6.
+- **CA-V4-11. Legibilidad.** Con texto en Large, en iPhone de 6,1" y en SE (321 × 148 pt), ninguna cifra mide menos de 15 pt, ninguna se monta sobre otra ni se corta (solo se parte antes de "de"). En xxxLarge y en accesibilidad 5 se cumple el orden de `ViewThatFits` de V4, y el estado y "X de 4" se ven completos.
+- **CA-V4-12. Forma y color.** En claro y oscuro, los anillos usan los colores de pilar de `WidgetPaletteSpec`, y el arco del estimado sin confirmar se distingue a simple vista del arco normal de Sueño (se acepta con las capturas). En tintado, cumplido (relleno con ✓) y pendiente (arco) se distinguen sin color; el estimado, según P-V4-5.
+- **CA-V4-13. VoiceOver.** Lee cada pilar empezando por su nombre ("Sueño", "Agua", "Ejercicio", "Comida", carácter por carácter), con el formato de la sección de textos, en el orden de Hoy, en el pequeño y en el mediano. El estimado sin confirmar se lee según P-V4-6. En Oculto, solo "Elena, Desbloquea para ver tu día".
 - **CA-V4-14. Bloqueo sin cambios.** Las capturas del rectangular y del circular salen iguales a las de V3 (salvo los segundos del cronómetro).
 - **CA-V4-15. Cuentas.** Al cerrar sesión o cambiar de cuenta, el avance desaparece con el resto del snapshot (CA-15, CA-16). La cuenta nueva nunca ve cifras de la anterior.
-- **CA-V4-16. No regresión.** Hoy no cambia (anillos, %, ✓ y `PillarChecks`). CA-8 sigue en verde. Las pruebas existentes de Swift y Dart siguen en verde sin tocarlas, salvo las que fijan el conjunto de llaves (cambian a propósito).
+- **CA-V4-16. No regresión.** Hoy no cambia (anillos, %, ✓ y `PillarChecks`, tal como quedan con SPEC-331). CA-8 sigue en verde. Las pruebas existentes de Swift y Dart, incluidas las de SPEC-331 que llegan con el merge, siguen en verde sin tocarlas, salvo las que fijan el conjunto de llaves y las que fijan los nombres visibles del mediano (cambian a propósito).
+- **CA-V4-17. Sin nombres en el mediano.** En las capturas del mediano en todos los tamaños de texto (de xSmall a accesibilidad 5), en todos los estados y en claro, oscuro y tintado, no aparece como texto visible "Sueño", "Agua", "Ejercicio" ni "Comida". Cada anillo lleva el ícono de su pilar (en el cumplido, según P-V4-4). Una prueba de Swift fija que ninguna variante de `MediumView` incluye los nombres como texto visible.
+- **CA-V4-18. Prerrequisito de rama.** En el historial de `spec-326-widget`, el merge de `spec-331-sueno` va antes del primer commit de código de V4. El primer commit después del merge hace que `goals.sleep` sea `false` con el estimado sin confirmar (prueba en `widget_goal_checks_test.dart` que falla antes del cambio), y con él CA-8 vuelve a coincidir con Hoy. `flutter test` y `ElenaWidgetTests` en verde después del merge y después de ese commit.
 
 ### Casos borde
 - **Varios ciclos el mismo día:** al iniciar otro ayuno, Hoy vuelve a 0 y el widget también ("0 de 30 min", anillos vacíos), en cuanto la app escribe.
@@ -765,12 +809,23 @@ El widget no calcula nada de salud ni crea metas: copia los valores que Hoy ya u
 - **Descontar el último vaso o borrar una comida:** el anillo baja y el ✓ puede quitarse.
 - **Comida durante el ayuno:** Hoy atenúa el pilar. El widget no lo atenúa: muestra "0 de 2" con el anillo vacío.
 - **Comida, widget frente a Hoy:** con 1 de 2 comidas, el widget muestra media vuelta. Hoy puede mostrar otro % (calidad). Es esperado (decisión 3).
-- **Sueño importado de Apple Health en segundo plano:** si la app no llega a correr, la cifra se actualiza al abrirla (caso borde de la SPEC base).
+- **Sueño importado de Apple Health en segundo plano:** si la app no llega a correr, la cifra se actualiza al abrirla (caso borde de la SPEC base). Mientras tanto, el widget puede seguir mostrando "est." aunque el reloj ya tenga la noche.
+- **Antes de la hora de despertar del perfil:** el estimado aún no existe (SPEC-331, "Definiciones"). Sueño queda sin cifra. Como el widget no se actualiza solo, el "est." aparece cuando la app escribe después de esa hora, no a la hora exacta.
+- **La persona no confirma:** el aviso "¿Ya despertaste?" sale una vez por día y solo hasta 4 h después de la hora de despertar del perfil (SPEC-331, CA-7). Si no lo toca, el widget muestra "est." sin ✓ todo el ciclo, salvo que use "Corregir mis horas" o llegue Apple Health.
+- **Estimado confirmado:** se comporta como un registro (cifra sin "est.", ✓ por la regla de Hoy). Con el perfil por defecto (22:00 a 6:00) y meta de 8 h, confirmar da el ✓.
+- **Cambio del horario en Perfil:** el estimado sin confirmar usa el horario nuevo de inmediato (SPEC-331); el widget lo refleja cuando la app escribe.
+- **Cambio de cuenta:** el estimado sale del perfil de la cuenta que entra (SPEC-331, CA-18). La cuenta nueva nunca ve el sueño ni el "est." de la anterior (CA-V4-15).
+- **Sin red, sueño:** el estimado se calcula con el perfil en caché (SPEC-331, CA-17); el widget lo muestra igual.
+- **Zona horaria y viajes, sueño:** el estimado usa las horas del perfil en la zona actual del teléfono (SPEC-331). Si la persona cambia de zona sin abrir la app, el widget conserva la última cifra escrita hasta que la app vuelva a escribir.
+- **Usuarios existentes con toques viejos de "Sí, desperté":** SPEC-331 (P2) los lee como estimados (confirmados, porque hubo toque). En el widget se ven como registro, sin "est.", hasta que Apple Health los reemplace.
+- **Ícono sin nombre:** quien no reconozca un ícono tiene el orden fijo de Hoy, la unidad de la cifra ("h", "L", "min"; Comida sin unidad) y VoiceOver. Ver P-V4-4 para el cumplido.
 - **Personas con el build 100:** al actualizar, el widget se ve como hoy hasta que la app se abre y escribe. Después aparecen los anillos. No se avisa nada.
 - **Galería de widgets:** los datos de ejemplo llevan un avance de ejemplo (por ejemplo, Sueño cumplido, Agua 1,25 de 2,5 L, Ejercicio 10 de 20 min, Comida 0 de 2). No son datos de nadie.
 
 ### Fuera de alcance V4
-- Cambiar cómo Hoy calcula el ✓ o los anillos, incluida la regla de Sueño por horas enteras (P-V4-3), la barra de 8 h fijas de la tarjeta de Sueño y el punto decimal de la tarjeta de Agua.
+- Cambiar cómo Hoy calcula el ✓ o los anillos, incluida la regla de Sueño por horas enteras (decisión 6; va en una SPEC aparte), el anillo vacío de Hoy con el estimado sin confirmar, la barra de 8 h fijas de la tarjeta de Sueño y el punto decimal de la tarjeta de Agua.
+- Cambiar la prioridad de fuentes de sueño, el estimado o cómo se confirma: es de SPEC-331.
+- Confirmar el estimado desde el widget (no hay botones en el widget).
 - Avance por pilar en la pantalla de bloqueo (rectangular, circular, en línea).
 - Barra de la ventana abierta (`windowStartMs`, punto 7 del README).
 - Contar el agua en vasos en Hoy.
@@ -778,36 +833,41 @@ El widget no calcula nada de salud ni crea metas: copia los valores que Hoy ya u
 - Puntaje, racha, peso, IMR, % de grasa y glucosa.
 
 ### Restricciones
-- **Legibilidad 55+:** CA-V4-11. 15 pt desde Large, sin gris de baja opacidad, `ViewThatFits` con el orden de V4.
-- **Coherencia con el sitio:** no aplica (ver "Coherencia"). No hay campos nuevos en Firestore.
+- **Legibilidad 55+:** CA-V4-11 y CA-V4-17. Cifras a 15 pt desde Large, sin gris de baja opacidad (tampoco la cifra del estimado), `ViewThatFits` con el orden de V4, anillos de 24 pt o más con ícono legible.
+- **Coherencia con el sitio:** no aplica (ver "Coherencia"). No hay campos nuevos en Firestore. Con Hoy: la diferencia del anillo del estimado es esperada (decisión 7).
 - **Datos de salud:** sección "Privacidad" y CA-V4-1, CA-V4-9 y CA-V4-15. Enmienda del ADR 0001 (regla 12).
 - **Dispositivo:** CA-V4-6 y CA-V4-9 solo se aceptan en iPhone real.
+- **Rama:** CA-V4-18 (SPEC-331 unida antes de V4).
 
 ### Pruebas V4
 **Swift (`ElenaWidgetTests`):**
-1. Decodificar `progress`: completo, ausente, pilar faltante, negativo, no entero y meta 0 (CA-V4-2).
-2. Función pura de fracción del anillo: lleno si y solo si cumplido, tope de 0,9, y sin avance cuando no hay cifra (CA-V4-4).
-3. Función pura de cifras: todos los ejemplos de la tabla, la regla de agua y la cifra hablada de VoiceOver (CA-V4-5, CA-V4-13).
+1. Decodificar `progress`: completo, ausente, pilar faltante, negativo, no entero, meta 0, `est: true` y `est` no válido (CA-V4-2).
+2. Función pura de fracción y estilo del anillo: lleno si y solo si cumplido, tope de 0,9, estilo suave solo con `est: true` y nunca lleno con él, y sin avance cuando no hay cifra (CA-V4-4, CA-V4-10).
+3. Función pura de cifras: todos los ejemplos de la tabla, incluido el estimado, la regla de agua y la cifra hablada de VoiceOver, que siempre empieza por el nombre del pilar (CA-V4-5, CA-V4-13).
 4. Qué estados dibujan avance (CA-V4-7), extendiendo `mediumSections` o con una función nueva.
-5. Los casos nuevos de `widget_cases.json` (con y sin `progress`) dan el mismo estado y las mismas metas.
-6. Las 17 pruebas existentes siguen en verde.
+5. Ninguna variante de `MediumView` incluye los nombres de los pilares como texto visible (CA-V4-17).
+6. Los casos nuevos de `widget_cases.json` (con y sin `progress`, con y sin `est`) dan el mismo estado y las mismas metas.
+7. Las 17 pruebas existentes siguen en verde, salvo la que fije los nombres visibles del mediano, si existe (cambia a propósito, CA-V4-16).
 
 **Dart (`flutter test`):**
-7. `build_widget_snapshot_test.dart`: el snapshot lleva `progress` con las unidades de la tabla. Sin sesión, sin `progress`. Sueño sin registro, sin `progress.sleep`.
-8. `widget_goal_checks_test.dart`, ampliada: con providers falsos, `cur` y `goal` de cada pilar salen de los mismos valores que `PillarChecks`. Para cada caso, `goals.<pilar>` sigue igual que hoy (CA-V4-3, CA-8).
-9. Prueba de propiedad ✓ ⇔ lleno: para una grilla de valores (sueño de 0 a 11 h cada 15 min con metas de 5 a 10 h cada 0,5 h; agua de 0 a 4 L cada 10 ml con metas de 1 a 4 L cada 0,25 L y 2,45 L; ejercicio de 0 a 240; comida de 0 a 4 con 1 a 3 planeadas), la fracción del contrato es 1 si y solo si el ✓ es `true`. La misma grilla se exporta como casos para la prueba Swift.
-10. CA-17: las llaves escritas, incluidas las internas de `progress`, están en la lista cerrada (`home_widget_sync_test.dart:212`, `build_widget_snapshot_test.dart:297`).
-11. `home_widget_sync_test.dart`: sumar agua, ejercicio o comida reescribe; repetir el mismo valor no reescribe; cerrar sesión borra todo, incluido `progress`.
+8. `build_widget_snapshot_test.dart`: el snapshot lleva `progress` con las unidades de la tabla. Sin sesión, sin `progress`. Sin ningún sueño, sin `progress.sleep`. Estimado sin confirmar: `progress.sleep` con `est: true`. Estimado confirmado, manual o Apple Health: sin `est`.
+9. `widget_goal_checks_test.dart`, ampliada: con providers falsos (incluido `cycleSleepIsUnconfirmedEstimateProvider`), `cur`, `goal` y `est` de cada pilar salen de los mismos valores que el ✓. Para cada caso, `goals.<pilar>` es el de Hoy (CA-V4-3, CA-8). Caso de CA-V4-18: estimado sin confirmar de 8 h con meta de 8 h → `goals.sleep = false` (falla tras el merge y antes de la corrección).
+10. Prueba de propiedad ✓ ⇔ lleno: para una grilla de valores (sueño de 0 a 11 h cada 15 min con metas de 5 a 10 h cada 0,5 h, con y sin marca de estimado sin confirmar; agua de 0 a 4 L cada 10 ml con metas de 1 a 4 L cada 0,25 L y 2,45 L; ejercicio de 0 a 240; comida de 0 a 4 con 1 a 3 planeadas), la fracción del contrato es 1 si y solo si el ✓ es `true`, y con la marca el ✓ nunca es `true`. La misma grilla se exporta como casos para la prueba Swift.
+11. CA-17: las llaves escritas, incluidas las internas de `progress` (`cur`, `goal`, `est`), están en la lista cerrada (`home_widget_sync_test.dart:212`, `build_widget_snapshot_test.dart:297`).
+12. `home_widget_sync_test.dart`: sumar agua, ejercicio o comida reescribe; pasar de estimado sin confirmar a confirmado reescribe; repetir el mismo valor no reescribe; cerrar sesión borra todo, incluido `progress`.
+13. Las pruebas de SPEC-331 que llegan con el merge siguen en verde sin tocarlas.
 
 **Capturas de simulador** (`docs/diseno/widget-v2/capturas-simulador/vistas-reales/`, prefijo `v4-`, con `Harness.swift`):
-- Pequeño y mediano, en oscuro, claro y tintado, en E1 y E6 con cinco juegos de avance: todo en 0, parcial (incluido uno al 90 % sin ✓), todo cumplido, más del 100 %, y payload sin `progress`.
-- Mediano a Large, xxxLarge y accesibilidad 5, en 338 × 158, 321 × 148 y 364 × 170 pt, con las cifras más largas ("6 h 40 min de 7,5 h", "1,25 de 2,45 L", "120 de 120 min").
-- Sueño sin cifra; metas vencidas; Oculto.
+- Pequeño y mediano, en oscuro, claro y tintado, en E1 y E6 con seis juegos de avance: todo en 0, parcial (incluido uno al 90 % sin ✓), todo cumplido, más del 100 %, Sueño estimado sin confirmar ("8 h est. de 8 h", anillo suave) y payload sin `progress`.
+- Mediano a xSmall, Large, xxxLarge y accesibilidad 5, en 338 × 158, 321 × 148 y 364 × 170 pt, con las cifras más largas ("6 h 40 min de 7,5 h", "7 h 30 min est. de 7,5 h", "1,25 de 2,45 L", "120 de 120 min"). En ninguna aparece el nombre de un pilar (CA-V4-17).
+- Sueño sin ningún dato (anillo vacío sin cifra); metas vencidas; Oculto.
 - Rectangular y circular, para confirmar CA-V4-14.
-- Carlos las revisa antes del recorrido.
+- Carlos las revisa antes del recorrido; con ellas se fija el tono suave del estimado (CA-V4-12).
 
 **Recorrido manual en iPhone real (Carlos, TestFlight), se agrega al bloque del build en `docs/RELEASE_CHECKLIST.md`:**
 - Con el pequeño y el mediano puestos: sumar 250 ml, volver al inicio y ver el anillo y la cifra en menos de 5 s. Lo mismo con ejercicio, una comida y sueño (CA-V4-6).
+- Con una cuenta de prueba sin Apple Health (o con el permiso de Salud negado), después de la hora de despertar del perfil: el mediano muestra "… est. de … h" con el anillo suave y sin ✓, y el pequeño el anillo suave. Tocar "Sí, desperté" en la app: al volver al inicio, cifra sin "est.", arco normal y ✓ si cumple la meta (CA-V4-10).
+- El mediano no muestra nombres de pilar con ningún tamaño de texto; VoiceOver sí los lee (CA-V4-13, CA-V4-17).
 - Llegar a la meta de agua: anillo lleno con ✓ en los dos tamaños, y ✓ en Hoy (CA-V4-4).
 - Descontar el vaso: se quita el ✓ en el widget y en Hoy.
 - Cambiar la meta de ejercicio en "Mis objetivos": la cifra muestra la meta nueva.
@@ -815,21 +875,28 @@ El widget no calcula nada de salud ni crea metas: copia los valores que Hoy ya u
 - Claro, oscuro, tintado, texto grande y VoiceOver (CA-V4-11 a CA-V4-13).
 - Cerrar sesión y entrar con la cuenta de prueba (CA-V4-15).
 
-### Publicación (propuesta)
-Igual que V3 (P-V3-3): build solo para TestFlight interno, con su bloque en `docs/RELEASE_CHECKLIST.md` y el registro de ciencia-coherencia de la sección "Coherencia". SPEC-326 sigue saliendo después de la 1.0.2.
+### Publicación (decisión 9)
+Build **solo para TestFlight interno**, no se envía a revisión. Lleva su bloque en `docs/RELEASE_CHECKLIST.md`, con el registro de ciencia-coherencia de la sección "Coherencia". Como la rama ya incluye SPEC-331 (decisión 8), el bloque anota que el build también lleva SPEC-331 y que lo pendiente de esa SPEC se sigue cerrando en ella. SPEC-326 sigue saliendo a la App Store después de la 1.0.2.
 
-### Preguntas abiertas V4 (3)
-- **P-V4-1. ¿Agua en litros o en vasos?** El ejemplo de Carlos dice "Agua 3 de 8" (vasos), pero Hoy y "Mis objetivos" hablan en litros ("1.2 L / 2.5 L"; metas como 2,45 L), y la app no define el vaso. Contar vasos obligaría a fijar 1 vaso = 250 ml y a redondear metas como 2,45 L = 9,8 vasos, que Hoy nunca muestra. → **Por defecto: litros, como Hoy: "1,25 de 2,5 L".** Alternativa: vasos de 250 ml redondeados hacia arriba en la meta ("5 de 10"), con un texto que lo aclare en la guía.
-- **P-V4-2. Si en el mediano no caben a la vez el nombre del pilar y la cifra, ¿qué se queda?** Con la letra de 15 pt o más, "Ejercicio 20 de 30 min" o "Sueño 6 h 40 min de 8 h" ocupan más que media tarjeta. Es posible que con el tamaño de texto normal el mediano ya no muestre los nombres que agregó V3. → **Por defecto: se queda la cifra** (el ícono dentro del anillo y el color dicen el pilar, y VoiceOver lee el nombre), porque la cifra es lo que pidió Carlos para motivar. Alternativa: se queda el nombre y la cifra solo aparece con texto pequeño.
-- **P-V4-3. Sueño con meta de media hora.** Hoy da el ✓ de Sueño solo con horas enteras (`pillar_checks.dart:17`). Con meta de 7,5 h y 7 h 45 min dormidas, el widget mostraría "7 h 45 min de 7,5 h" sin ✓ y con el anillo al 90 %, igual que Hoy, donde el anillo marca 100 % sin ✓. → **Por defecto: el widget sigue a Hoy en esta SPEC, y Carlos abre una SPEC aparte (con ciencia-coherencia) para que el ✓ compare minutos contra la meta en minutos en Hoy, la racha y el widget a la vez.** Alternativa: corregirlo aquí, lo que cambia el ✓ de Hoy y sale del alcance de "solo se reutiliza la regla".
+### Preguntas V4 respondidas por Carlos (10-dic-2026)
+- **P-V4-1. ¿Agua en litros o en vasos?** → Litros, como Hoy: "1,25 de 2,5 L", con coma decimal (decisión 4).
+- **P-V4-2. Si en el mediano no caben el nombre y la cifra, ¿qué se queda?** → La cifra. Sin nombres de pilar en el mediano, en todos los tamaños de texto; el ícono dentro del anillo identifica el pilar y VoiceOver lee el nombre (decisión 5).
+- **P-V4-3. Sueño con meta de media hora.** → El ✓ sigue la regla de Hoy; la corrección va en una SPEC aparte (decisión 6).
+
+### Puntos de detalle V4 (3, rige el valor por defecto si Carlos no dice otra cosa)
+- **P-V4-4. En el mediano, ¿qué va en el centro del anillo cumplido?** Hoy el cumplido lleva el ✓ calado en el centro, en lugar del ícono. Sin nombres (decisión 5), un mediano con varios pilares cumplidos mostraría varios ✓ iguales y el pilar solo se reconocería por el orden y la unidad de la cifra (Comida no tiene unidad). → **Por defecto: en el mediano, el anillo lleno conserva el ícono del pilar calado en el centro y el ✓ va a la derecha de la cifra, al mismo tamaño que ella** ("2,5 de 2,5 L ✓"). El pequeño queda como hoy (✓ en el centro). Alternativa: ✓ en el centro también en el mediano, como dice la decisión 1 al pie de la letra.
+- **P-V4-5. Arco del estimado en tintado.** En tintado iOS pone un solo color y el "tono más suave" puede no notarse. → **Por defecto: en tintado, el arco del estimado va con trazo discontinuo** (se distingue por la forma, como el resto de la regla del anillo); en claro y oscuro, solo el tono suave. En el mediano, además, la cifra dice "est.". Alternativa: en tintado se ve como un arco normal; se confía en el "est." del mediano y en que nunca hay ✓.
+- **P-V4-6. ¿Cómo lee VoiceOver el estimado sin confirmar?** "est." se leería letra por letra o como "est". → **Por defecto: "Sueño, 8 horas estimadas de 8 horas, sin confirmar".** Alternativa: "Sueño, 8 horas de 8 horas, estimado, pendiente".
 
 ---
 
 ### Plan técnico V4 (orientativo, no es requisito)
-- **Dart, dominio:** `WidgetPillarAmount {cur, goal}` y `WidgetProgress {sleep?, water?, exercise?, meals?}` en `widget_snapshot.dart`, con `toJson` y `fromJson` tolerantes. `WidgetSnapshot.progress` opcional, `allowedKeys` con `progress` y una constante `progressKeys` con las llaves internas para CA-17. `buildWidgetSnapshot` recibe `progress` y lo copia donde hoy copia `goals` (no se escribe sin sesión). `kWidgetSnapshotVersion` sigue en 1.
-- **Dart, aplicación:** `widgetGoalChecksProvider` pasa a devolver `(WidgetGoals, WidgetProgress)` desde **los mismos** `ref.watch` (un solo provider, para que el ✓ y la cifra no puedan leer fuentes distintas). Agua en ml con `(liters * 1000).round()`. `WidgetSnapshotInputs` incluye el progreso en `==` y `hashCode`. Con SPEC-331, `progress.sleep` se omite si `source == estimated` sin confirmar.
-- **Swift:** `WidgetSnapshot.progress` opcional en `WidgetSnapshot.swift`, sin tocar la regla de `v`. En `WidgetPresentation.swift` (solo Foundation): `ringFraction(done:amount:)`, `pillarFigure(_:amount:)` y `pillarSpoken(_:amount:done:)`, con coma fija. En `WidgetViews.swift`: vista `PillarRing` (riel, arco con `Circle().trim` y extremos redondeados, ✓ si está cumplido) que reemplaza a `GoalBadge` en `GoalsRow` y `MediumPillars`. `MediumView` con las 5 variantes de V4 (se quita la de dos columnas de dos, que según las notas de V3 nunca se elige). `sampleEntry` con un avance de ejemplo.
+- **Paso 0, rama (decisión 8):** `git merge spec-331-sueno` en `spec-326-widget` (merge, no rebase). Resolver conflictos, si los hay, sin cambiar comportamiento. `flutter test` y `ElenaWidgetTests` en verde.
+- **Paso 1, ✓ de Sueño tras el merge (CA-V4-18):** `widgetGoalChecksProvider` lee `cycleSleepIsUnconfirmedEstimateProvider` y da `sleep: false` con el estimado sin confirmar, igual que `SleepPillarRing`. Mejor aún, una sola función de dominio para el ✓ de Sueño (`PillarChecks.sleep` con un parámetro de estimado sin confirmar) que usen Hoy y el widget; si tocar `sleep_pillar_ring.dart` sale del alcance, se anota como excepción.
+- **Dart, dominio:** `WidgetPillarAmount {cur, goal, estimated}` (con `estimated` solo para sueño) y `WidgetProgress {sleep?, water?, exercise?, meals?}` en `widget_snapshot.dart`, con `toJson` (escribe `est` solo si es `true`) y `fromJson` tolerantes. `WidgetSnapshot.progress` opcional, `allowedKeys` con `progress` y una constante `progressKeys` con las llaves internas (`cur`, `goal`, `est`) para CA-17. `buildWidgetSnapshot` recibe `progress` y lo copia donde hoy copia `goals` (no se escribe sin sesión). `kWidgetSnapshotVersion` sigue en 1.
+- **Dart, aplicación:** `widgetGoalChecksProvider` pasa a devolver `(WidgetGoals, WidgetProgress)` desde **los mismos** `ref.watch` (un solo provider, para que el ✓, la cifra y "est." no puedan leer fuentes distintas). Sueño: duración de `currentCycleSleepProvider` y marca de `cycleSleepIsUnconfirmedEstimateProvider`. Agua en ml con `(liters * 1000).round()`. `WidgetSnapshotInputs` incluye el progreso en `==` y `hashCode`.
+- **Swift:** `WidgetSnapshot.progress` opcional en `WidgetSnapshot.swift`, sin tocar la regla de `v`. En `WidgetPresentation.swift` (solo Foundation): `ringFraction(done:amount:)`, `ringStyle(done:amount:)` (normal, suave o sin avance), `pillarFigure(_:amount:)` y `pillarSpoken(_:amount:done:)`, con coma fija. En `WidgetViews.swift`: vista `PillarRing` (riel, arco con `Circle().trim` y extremos redondeados, tono suave con `est`, ✓ según P-V4-4) que reemplaza a `GoalBadge` en `GoalsRow` y `MediumPillars`. `MediumPillars` sin los nombres de `WidgetPillar` como texto visible (siguen en `accessibilityLabel`). `MediumView` con las 4 variantes de V4: se quitan la de dos columnas de dos (según las notas de V3 nunca se elige) y la de "sin nombre", que pasa a ser la normal; `RequiresWidth` puede quedar sin uso. `sampleEntry` con un avance de ejemplo, sin estimado.
 - **Casos compartidos:** `widget_cases.json` con casos con y sin `progress`, y un archivo nuevo de casos de anillo y cifra generado desde la grilla de la prueba 9.
 - **ADR:** enmienda en `docs/adr/0001-app-group-y-contrato-widget.md` ("Enmienda 10-dic-2026: `progress` opcional, enteros, compatible con v1"), con la alternativa descartada (subir a v2: los datos v1 sin releer darían E0) y la consecuencia negativa (dato de salud más fino en el teléfono).
-- **Commits:** `SPEC-326: ampliación V4 aprobada` · `SPEC-326: avance por pilar en el contrato (Dart) y enmienda del ADR 0001` · `SPEC-326: lectura del avance y reglas de anillo y cifra (Swift)` · `SPEC-326: anillos con avance en el pequeño y el mediano` · `SPEC-326: capturas V4 y bloque del build en RELEASE_CHECKLIST`. Cada uno con `dart format`, `flutter analyze`, `flutter test` y `ElenaWidgetTests` en verde.
+- **Commits:** `SPEC-326: ampliación V4 aprobada` · merge de `spec-331-sueno` · `SPEC-326: el ✓ de Sueño del widget no cuenta el estimado sin confirmar` · `SPEC-326: avance por pilar en el contrato (Dart) y enmienda del ADR 0001` · `SPEC-326: lectura del avance y reglas de anillo y cifra (Swift)` · `SPEC-326: anillos con avance en el pequeño y el mediano, sin nombres` · `SPEC-326: capturas V4 y bloque del build en RELEASE_CHECKLIST`. Cada uno con `dart format`, `flutter analyze`, `flutter test` y `ElenaWidgetTests` en verde. El build sale solo a TestFlight interno.
 
