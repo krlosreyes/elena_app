@@ -912,21 +912,27 @@ Build **solo para TestFlight interno**, no se envía a revisión. Lleva su bloqu
 
 ## V4.1: agua no aplica (SPEC-332)
 
-Estado: **BORRADOR, 10-dic-2026**. Se aplica junto con SPEC-332 cuando Carlos la apruebe. Origen: SPEC-332 (R5, P5) y bloqueante B5 de ciencia-coherencia (10-dic-2026): con una condición de líquidos ("Insuficiencia renal" o "Insuficiencia cardíaca o te indicaron limitar líquidos"), la app no propone meta de agua, y el widget de V4 la exige (`WidgetGoals.total = 4` en `WidgetSnapshot.swift:16`, barra de 4 tramos en `WidgetViews.swift:339-348`, `water` obligatorio en CA-V4-1). Se implementa en los commits de SPEC-332, después de cerrar V4.
+Estado: **BORRADOR, 10-dic-2026** (con las correcciones de la segunda revisión de ciencia-coherencia a SPEC-332, puntos 10 a 12: tipo estricto de `waterNA`, `goalKeys`, total y recorridos por posición). Se aplica junto con SPEC-332 cuando Carlos la apruebe. Origen: SPEC-332 (R5, P5) y bloqueante B5 de ciencia-coherencia (10-dic-2026): con una condición de líquidos ("Insuficiencia renal" o "Insuficiencia cardíaca o te indicaron limitar líquidos"), la app no propone meta de agua, y el widget de V4 la exige (`WidgetGoals.total = 4` en `WidgetSnapshot.swift:16`, barra de 4 tramos en `WidgetViews.swift:339-348`, `water` obligatorio en CA-V4-1). Se implementa en los commits de SPEC-332, después de cerrar V4.
 
 **Contrato (sigue en `v = 1`, compatible).**
 - Llave nueva opcional `goals.waterNA`, que se escribe **solo** con valor `true` cuando la meta de SPEC-332 es "No aplica" (mismo patrón que `progress.sleep.est`). En ese caso `goals.water` va en `false` y `progress.water` no se escribe.
 - Datos sin `waterNA` (todos los de hoy): 4 pilares, como V4.
-- `waterNA` con un valor distinto de `true`: se ignora (4 pilares).
+- `waterNA` con un valor distinto del booleano `true`: se ignora (4 pilares). **Swift la valida con el mismo chequeo estricto de tipo de CA-V4-2** (tipo real booleano, no "se puede convertir"): hoy `WidgetSnapshot.swift:164` lee las metas con `(g[k] as? NSNumber)?.boolValue`, que acepta el número 1 como `true`; para `waterNA` eso no basta. `waterNA: 1` y `waterNA: "true"` se ignoran.
+- **Dato dañado:** si llega `waterNA: true` y además `goals.water: true` o `progress.water`, se ignoran ambos (`water` y `progress.water`) y se dibujan 3 pilares. Gana `waterNA`, igual en Dart y en Swift.
 - Widget de un build anterior que lea `waterNA` (solo al bajar de versión desde TestFlight): ignora la llave y muestra Agua pendiente con "X de 4". Nunca cae a E0. Se acepta.
-- `allowedKeys` y la prueba de CA-17 incluyen `waterNA`. Enmienda del ADR 0001: la llave revela de forma indirecta una condición de salud en el App Group; Oculto la protege igual que hoy y nunca se muestra como texto.
+- **Llaves de `goals`:** se crea una constante `goalKeys = {sleep, water, exercise, meals, waterNA}`, en Dart y en Swift, y la prueba de CA-17 comprueba con ella las llaves dentro de `goals`. `allowedKeys` (`widget_snapshot.dart:263`) solo cubre el primer nivel y no basta. Enmienda del ADR 0001: la llave revela de forma indirecta una condición de salud en el App Group; Oculto la protege igual que hoy y nunca se muestra como texto.
 
 **Vistas con 3 pilares** (Sueño, Ejercicio y Comida, en el orden de Hoy, sin hueco donde iba Agua):
 - Pequeño: 3 anillos y "Metas · X de 3".
 - Mediano: 3 pilares en las 4 variantes de V4; E6 con "X de 3" y barra de **3 tramos**.
 - Rectangular: "Metas de hoy X de 3"; circular: anillo de 3 tramos con "X de 3".
 - Cada tramo y cada anillo conservan el color **de su pilar**, no el de su posición (hoy `GoalSegments` y `GoalsRow` usan el índice 0..<4).
-- `WidgetGoals.total` deja de ser constante: 3 con `waterNA`, 4 sin ella. `done` solo cuenta pilares que aplican.
+- `WidgetGoals.total` deja de ser constante, **en Swift y en Dart**: 3 con `waterNA`, 4 sin ella. `done` solo cuenta pilares que aplican. El 4 fijo está en `WidgetSnapshot.swift:16` y en `WidgetGoals.total` de `widget_snapshot.dart:76`.
+- **Todo lo que recorre metas por posición cambia** para recorrer la lista de pilares que aplican, cada uno con su identidad:
+  - `GoalsRow` y `GoalSegments`, con `0..<4` (`WidgetViews.swift:428, 448`);
+  - `OpenRing.segments`, que divide entre 4 (`WidgetViews.swift:659`);
+  - `amounts[rawValue]` (`WidgetPresentation.swift:118`), que indexa las cifras por la posición del pilar;
+  - cualquier otro recorrido con 4 o `0..<4` que aparezca al implementar se anota en el registro de verificación y sigue la misma regla.
 
 **VoiceOver:** "Metas de hoy, 2 de 3"; no se lee Agua en ningún tamaño.
 
@@ -940,8 +946,9 @@ Estado: **BORRADOR, 10-dic-2026**. Se aplica junto con SPEC-332 cuando Carlos la
 | CA-V3-3 | "X de 4" y 16 combinaciones | "X de N" (3 o 4) y las mismas 24 combinaciones |
 | CA-V4-1 | `progress` con `water` siempre | `water` siempre, salvo con `goals.waterNA = true`, que no lo lleva |
 | CA-V4-13 | Lee "Sueño", "Agua", "Ejercicio", "Comida" | Igual, sin "Agua" cuando hay `waterNA` |
+| CA-17 | `allowedKeys` (primer nivel) | `allowedKeys` y, dentro de `goals`, `goalKeys` (`sleep`, `water`, `exercise`, `meals`, `waterNA`) |
 | Coherencia con Hoy, punto 1 (`:757`) | "Agua (`PillarGoalResolver.hydrationLiters`: 'Mis objetivos' o 35 ml/kg)" | "Agua (función única de SPEC-332 R1: 1,6 L mujeres y sexo no registrado, 2,0 L hombres, o la meta ajustada con regla 2; 'No aplica' con condición de líquidos, que el widget dibuja con 3 pilares)" |
 | Fuera de alcance V4 (`:832`) y P-V4-7 | Meta por peso de 35 ml/kg con 2 decimales; Hoy con punto | Sin efecto: SPEC-332 retira 35 ml/kg y unifica el formato de Hoy (R2) |
 
-**Pruebas V4.1:** `toJson` y `fromJson` de Dart con y sin `waterNA` (incluido un valor no booleano); decodificación en Swift con datos viejos, con `waterNA: true` y con `waterNA: false`; `total` y `done` con 3 y 4 pilares; colores por pilar con 3 tramos; texto de VoiceOver "2 de 3"; casos con `waterNA` en `widget_cases.json`.
+**Pruebas V4.1:** `toJson` y `fromJson` de Dart con y sin `waterNA` (incluido un valor no booleano); decodificación en Swift con datos viejos, con `waterNA: true`, con `waterNA: false`, y con `waterNA: 1` y `waterNA: "true"` (los dos se ignoran: 4 pilares); dato dañado `waterNA: true` con `water: true` y con `progress.water` (3 pilares, en Dart y en Swift); `total` y `done` con 3 y 4 pilares en Dart y en Swift; llaves de `goals` contra `goalKeys` (CA-17); colores por pilar con 3 tramos en `GoalsRow`, `GoalSegments` y `OpenRing`, y cifras por pilar en `amounts`; texto de VoiceOver "2 de 3"; casos con `waterNA` en `widget_cases.json`.
 

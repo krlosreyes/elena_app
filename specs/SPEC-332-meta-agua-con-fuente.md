@@ -1,6 +1,6 @@
 # SPEC-332 — Meta de agua con fuente: 1,6 L mujeres, 2,0 L hombres, y sin meta si hay que limitar líquidos
 
-Estado: **BORRADOR (revisión 2, 10-dic-2026)**: tiene las decisiones 1 a 4 de Carlos del 10-dic-2026 y las correcciones de la revisión de ciencia-coherencia del mismo día, que dio el veredicto **NO COHERENTE** (bloqueantes B1 a B6). Falta otra revisión de ciencia-coherencia y el visto bueno de Carlos. Cambia el literal de la frase de seguridad de la decisión 3 (P14). Lo demás es propuesta y va en "Preguntas abiertas", cada una con su valor por defecto · Prioridad: ALTA (cifra de salud sin fuente en todas las pantallas; seguridad en insuficiencia renal y cardíaca) · Versión: **1.0.2**, junto con SPEC-326 (widget) y SPEC-331 (sueño), rama `spec-326-widget` · Revisión de ciencia-coherencia: **obligatoria** (cifra de salud, textos de salud, cribado e IMR) · Requiere la enmienda **V4.1** de SPEC-326 (widget) y una SPEC hermana en `Web_Site` (sección "Cambio en Web_Site").
+Estado: **BORRADOR (revisión 3, 10-dic-2026)**: tiene las decisiones 1 a 4 de Carlos del 10-dic-2026, las correcciones de la primera revisión de ciencia-coherencia (**NO COHERENTE**, bloqueantes B1 a B6) y las de la segunda revisión del mismo día (**NO COHERENTE**, un bloqueante en T5 y nueve sugerencias). Falta otra revisión de ciencia-coherencia y el visto bueno de Carlos. Cambia el literal de la frase de seguridad de la decisión 3 (P14). Lo demás es propuesta y va en "Preguntas abiertas", cada una con su valor por defecto · Prioridad: ALTA (cifra de salud sin fuente en todas las pantallas; seguridad en insuficiencia renal y cardíaca) · Versión: **1.0.2**, junto con SPEC-326 (widget) y SPEC-331 (sueño), rama `spec-326-widget` · Revisión de ciencia-coherencia: **obligatoria** (cifra de salud, textos de salud, cribado e IMR) · Requiere la enmienda **V4.1** de SPEC-326 (widget) y una SPEC hermana en `Web_Site` (sección "Cambio en Web_Site").
 
 Base: informe de ciencia-coherencia del 10-dic-2026 (inventario) y su revisión de esta SPEC, del mismo día. Relacionadas: SPEC-14 (objetivos), SPEC-150 (hidratación y recordatorios), SPEC-154/168 (progreso de objetivos y gráficos), SPEC-161/190 (tarjeta semanal), SPEC-67/70.5 (hidratación en el IMR), SPEC-76 (aviso de salud versionado), SPEC-307 (metas del onboarding), SPEC-317/328 (cribado y decisiones de salud), SPEC-326 V4 y V4.1 (formato único de litros y widget), SPEC-330 (emulador y cuenta de prueba).
 
@@ -26,6 +26,22 @@ El encargo también pide: el texto "Tu cuerpo necesita…" pasa a "Referencia pa
 | B6 | La cita "(EFSA)" sola era injusta para EFSA × 0,8 | T2, T7, T8 y T10 citan EFSA y ESPEN |
 | S1 a S11 | Sugerencias | Se adoptan todas: T3 (S1), T5 (S2), T6 (S3), T15 (S4), R5 (S5), Web_Site (S6, S7, S10), CA-27 (S7), L28 y CA-24 (S8), T16 (S9), R6 (S11) |
 | Fuentes | Citar los DOI primarios, no las revisiones de Nutrients | R6 |
+
+## Segunda revisión de ciencia-coherencia del 10-dic-2026 (NO COHERENTE): qué se corrigió
+
+| Hallazgo | Qué decía | Dónde queda resuelto |
+|---|---|---|
+| Bloqueante T5 | "Antes la calculábamos con tu peso" es falso para quien ajustó la meta a mano o no tenía peso (se usaban 75 kg por defecto); "es la referencia de la EFSA" exagera (la EFSA da 2,0 L de agua total; 1,6 L de bebidas sale de × 0,8; ESPEN sí da 1,6 L); "Puedes ajustarla" sugería volver a cifras viejas que el deslizador ya no permite (P1) | T5 nuevo |
+| Sugerencia 1 | T1 citaba "ESPEN 2019 y CDC"; lo del ejercicio lo respalda la EFSA (los CDC solo hablan de calor) | T1: "ESPEN 2019, CDC y EFSA 2010" |
+| Sugerencia 2 | T1 decía "manda sobre esta meta" (no hay meta con la condición) y no decía qué hacer con calor si hay restricción | T1 nuevo |
+| Sugerencia 3 | Fuente de los CDC sin título, URL ni fecha | R6 |
+| Sugerencia 4 | T6 no decía cómo corregir un "Sí" por error | T6, casos borde |
+| Sugerencia 5 | T13 decía "la meta de agua de la app no aplica para ti" (lenguaje técnico) | T13, igual que T15 |
+| Sugerencia 6 | R7 suponía un reloj fuera del repo | R7, prueba manual, H1 |
+| Sugerencia 7 | T1 completo en la tarjeta del pilar de Hoy puede no caber | P15 |
+| Sugerencia 8 | Con insuficiencia renal, "Sí" guarda la etiqueta de la condición nueva | Casos borde (detalle aceptado) |
+| Sugerencia 9 | CA-5 incluía cifras que el deslizador ya no da | CA-5 |
+| Enmienda V4.1 (10 a 12) | `waterNA` en Swift aceptaba 1; `allowedKeys` no ve las llaves de `goals`; el total 4 también está en Dart y hay vistas que recorren metas por posición | SPEC-326, sección V4.1 |
 
 ## Problema (verificado en el código)
 
@@ -141,7 +157,7 @@ No usa peso ni edad. No importa Flutter, Firebase ni Riverpod. Todos los lugares
 - **IOM 2004.** Institute of Medicine (National Academies). *Dietary Reference Intakes for Water, Potassium, Sodium, Chloride, and Sulfate.* Washington, DC: National Academies Press; 2004. DOI 10.17226/10925. `supports`: "Cerca del 80 % del agua viene de las bebidas, también las que tienen cafeína." (S11)
 - **ESPEN 2019.** Volkert D, et al. *ESPEN guideline on clinical nutrition and hydration in geriatrics.* Clin Nutr 2019;38(1):10-47. DOI 10.1016/j.clnu.2018.05.024. `supports`: "Cuánta bebida ofrecer a mujeres y hombres mayores, y que en los mayores la sed disminuye."
 - **ESPEN 2022.** Volkert D, et al. *ESPEN practical guideline: Clinical nutrition and hydration in geriatrics.* Clin Nutr 2022;41(4):958-989. DOI 10.1016/j.clnu.2022.01.024. `supports`: "Al menos 1,6 L de bebidas al día para mujeres y 2,0 L para hombres mayores, salvo una condición clínica."
-- **CDC, calor.** Guía de los CDC sobre calor y salud para personas mayores (Heat and Older Adults), con su URL de `cdc.gov`. `supports`: "Con calor, toma más líquidos sin esperar a tener sed; si tu médico te limitó los líquidos, pregúntale cuánto tomar." *Ciencia-coherencia confirma el título exacto, la URL vigente y la fecha de consulta antes de implementar.*
+- **CDC, calor.** Centers for Disease Control and Prevention. *Heat and Older Adults (Aged 65+).* https://www.cdc.gov/heat-health/risk-factors/heat-and-older-adults-aged-65.html. Consultada el 10-dic-2026 (verificada por la sesión principal). `supports`: "Con calor, toma más líquidos sin esperar a tener sed; si tu médico te limitó los líquidos, pregúntale cuánto tomar."
 - **EFSA 2010** ya existe: se verifica que su enlace sea el DOI 10.2903/j.efsa.2010.1459 y su `supports` cambia a "Cuánta agua total necesita un adulto al día, también después de los 65 años."
 - Popkin 2010 se conserva como fuente, pero ninguna cifra de meta ni ningún texto de esta SPEC la cita.
 
@@ -149,20 +165,22 @@ No usa peso ni edad. No importa Flutter, Firebase ni Riverpod. Todos los lugares
 
 Todos en español neutro, segunda persona, sin voseo, a 14 pt o más, en color opaco (no gris ni blanco con opacidad menor a 0,7), y legibles completos con el texto más grande del sistema (pueden ocupar varias líneas). `{meta}` = la meta formateada con R2, sin unidad ("1,6", "2,0"). `{prom}` = promedio formateado con R2.
 
-- **T1. Frase de seguridad** (revisión 2, B1; reemplaza el literal de la decisión 3; P14). "Si tu médico te indicó limitar los líquidos (por ejemplo, por el corazón o los riñones), sigue su indicación: esa cantidad manda sobre esta meta. Con calor o ejercicio pierdes más agua: toma un poco más sin esperar a tener sed, salvo que tu médico te haya limitado los líquidos." Fuentes: ESPEN 2019 y CDC.
+- **T1. Frase de seguridad** (revisión 2, B1; revisión 3, sugerencias 1 y 2; reemplaza el literal de la decisión 3; P14, P15). "Si tu médico te indicó limitar los líquidos (por ejemplo, por el corazón o los riñones), sigue su indicación: esa cantidad manda sobre cualquier meta de la app. Con calor o ejercicio pierdes más agua: toma un poco más sin esperar a tener sed, salvo que tu médico te haya limitado los líquidos: en ese caso, pregúntale cuánto tomar cuando hace calor." Fuentes: ESPEN 2019, CDC y EFSA 2010.
 - **T2. Referencia** (reemplaza "Tu cuerpo necesita…"). Mujer o no registrado: "Referencia para adultos: 1,6 L al día en bebidas (EFSA y ESPEN)". Hombre: "Referencia para adultos: 2,0 L al día en bebidas (EFSA y ESPEN)".
 - **T3. Explicación en "Mis objetivos"** (debajo de T2, reemplaza el resto de `:671-674`): "La referencia no depende de tu edad ni de tu peso. Cuentan todas las bebidas: agua, café, té, leche o caldo." y debajo T1.
 - **T4. Pilar de Hoy y "Resumen de hoy"**: "{bebido} L de {meta} L" (por ejemplo, "1,25 L de 1,6 L"). En el pilar, el formato de dos líneas actual con coma: "{bebido} L" y "de {meta} L".
 - **T5. Aviso de cambio** (una vez, R4, después de responder "No").
   - Título: "Tu meta de agua cambió"
-  - Cuerpo: "Ahora es de {meta} L al día en bebidas. Es la referencia para adultos de la Autoridad Europea de Seguridad Alimentaria (EFSA) y de la guía de nutrición para personas mayores (ESPEN). Antes la calculábamos con tu peso, con una fórmula que no tenía una fuente que pudiéramos citar."
+  - Cuerpo: "Ahora es de {meta} L al día en bebidas. Sale de las referencias para adultos de la Autoridad Europea de Seguridad Alimentaria (EFSA) y de la guía de nutrición para personas mayores (ESPEN). Cambiamos la forma de calcular la meta de agua para usar solo referencias con fuente, y por eso actualizamos la tuya."
   - Después: T1.
-  - Después: "Puedes ajustarla en Mis objetivos."
+  - Después: "Si quieres una meta más alta, puedes ajustarla en Mis objetivos."
   - Botón: "Entendido".
+  - *Revisión 3 (bloqueante de la segunda revisión):* no dice "antes la calculábamos con tu peso" (falso para quien la ajustó a mano o no tenía peso registrado), no dice que la cifra "es" la de la EFSA (la EFSA da agua total; la cifra de bebidas sale de × 0,8 y de ESPEN) y solo ofrece subir la meta, porque el deslizador no baja de la regla (P1).
 - **T6. Aviso con condición de líquidos** (una vez, R4).
   - Título: "Tu meta de agua"
   - Cuerpo: "Como indicaste insuficiencia renal o cardíaca, o que debes limitar los líquidos, la app ya no te propone una cantidad de agua ni te envía recordatorios para beber."
   - Después: T1.
+  - Después: "Si lo marcaste por error, puedes cambiarlo en Perfil → Aviso de salud."
   - Botón: "Entendido".
 - **T7. Insight semanal de coaching** (`weekly_coaching_insight.dart`):
   - Diagnóstico (`:43`): "Tu hidratación está por debajo de tu meta de agua."
@@ -177,7 +195,7 @@ Todos en español neutro, segunda persona, sin voseo, a 14 pt o más, en color o
 - **T10. Logros del ciclo** (`cycle_feedback.dart:107`): "Meta de agua cumplida (EFSA 2010 + ESPEN 2022)".
 - **T11. Pendientes del ciclo** (`cycle_feedback.dart:156`): "Agua: {pct} % de tu meta. Mañana intenta llegar a {meta} L." (hoy dice "mañana 2L" fijo, que contradice la meta de 1,6 L).
 - **T12. Coaching durante el ayuno** (`orchestrator_generator.dart:54-56`): razón "Mientras ayunas no recibes el agua de los alimentos; beber ayuda a cubrirla." · cita "· IOM 2004".
-- **T13. Cuerpo de la nueva condición del cribado** (propuesta, P11): "Si debes limitar los líquidos, la meta de agua de la app no aplica para ti. Sigue la cantidad que te indicó tu médico."
+- **T13. Cuerpo de la nueva condición del cribado** (propuesta, P11; revisión 3, igual que el inicio de T15): "Si la marcas, la app no te propone una meta de agua ni te envía recordatorios para beber. Sigue la cantidad que te indicó tu médico."
 - **T14. Análisis → hidratación** (`pillar_analysis_feedback_sections.dart:114-134`, B3). Títulos sin cambio; sin cita (no afirman efectos):
   - En meta: "Cumpliste tu meta de {meta} L la mayoría de los días. Sigue así."
   - En progreso: "Tu promedio de {prom} L está cerca de tu meta de {meta} L. Un vaso más en la mañana y otro en la tarde suman 0,5 L."
@@ -202,7 +220,7 @@ Todos en español neutro, segunda persona, sin voseo, a 14 pt o más, en color o
 - **CA-4.** Una búsqueda en `lib/` de `0.035` solo encuentra `fasting_ring_painter.dart` (grosor del trazo); de "35 ml", "35ml" y "35 ml/kg", ninguna. Una prueba en `test/` lo fija.
 
 **Vasos y formato**
-- **CA-5.** Vasos de la meta: 1,6 → 7; 2,0 → 8; 1,75 → 7; 2,25 → 9; 1,0 → 4; 1,7 → 7; 4,0 → 16 (calculado en ml enteros).
+- **CA-5.** Vasos de la meta: 1,6 → 7; 2,0 → 8; 1,75 → 7; 2,25 → 9; 1,0 → 4; 1,7 → 7; 4,0 → 16 (calculado en ml enteros). 1,75, 2,25 y 4,0 L ya no salen del deslizador (P1: pasos de 0,1 L desde la regla), pero la función de vasos debe resolverlos igual: es pura y no depende de dónde viene la cifra.
 - **CA-6.** Ninguna pantalla de L7–L13 ni L27 usa `toStringAsFixed` para litros de agua: una prueba de búsqueda sobre esos archivos lo fija. Las cifras usan R2 ("1,6 L", "2,0 L", "1,75 L"); nunca "1.6", "1,60", "2.00", "0.6 L" ni "2L". `pillar_analysis_feedback_sections.dart` no contiene `2.5` como meta.
 - **CA-7. La misma cifra en todas las pantallas.** Una prueba recorre, para cada caso de la tabla "Casos" con meta, estas superficies y comprueba que todas muestran la misma meta, carácter por carácter: pilar de Hoy, "Resumen de hoy", "Mis objetivos" (tarjeta de agua), paso de metas del onboarding, Progreso, tablero de objetivos, tarjeta semanal, línea de meta del gráfico de Análisis, **tarjeta Análisis → hidratación**, datos del widget (ml de la meta) y datos del reloj (vasos de la meta). Para los casos con condición, comprueba que **ninguna** muestra una cifra de meta y que las que muestran texto muestran T1.
 
@@ -255,8 +273,9 @@ Todos en español neutro, segunda persona, sin voseo, a 14 pt o más, en color o
 - **Antes de que cargue el perfil:** hoy el estado arranca en 2,5 L (`hydration_notifier.dart:42`) y puede verse un instante. Mientras no haya perfil, ninguna pantalla muestra una cifra de meta. Lo mismo en Análisis (`pillar_analysis_feedback_sections.dart:102` deja de usar 2,5 L).
 - **Pregunta pendiente y widget o reloj:** mientras la persona no abre la app, el widget y el reloj muestran lo último que la app escribió. Al abrir, la app recalcula con la regla y muestra T17. Si responde "Sí", el widget pasa a 3 pilares y el reloj deja de recibir la meta en la siguiente escritura (el mismo refresco de SPEC-326). Entre abrir la app y responder, el widget puede mostrar la cifra nueva durante unos segundos; se acepta.
 - **Tiene insuficiencia renal y responde "Sí":** no aplica, porque con una condición ya declarada no se pregunta (R4, paso 1).
-- **Tiene insuficiencia renal sin declarar y responde "Sí":** se guarda la nueva condición, no "Insuficiencia renal". El efecto en la meta es el mismo; el ayuno no cambia (la renal tampoco lo bloquea hoy: es de `DisclaimerOnlyFlags`).
+- **Tiene insuficiencia renal sin declarar y responde "Sí":** se guarda la nueva condición, no "Insuficiencia renal". El efecto en la meta es el mismo; el ayuno no cambia (la renal tampoco lo bloquea hoy: es de `DisclaimerOnlyFlags`). *Detalle aceptado (revisión 3):* Perfil → aviso de salud muestra marcada "Insuficiencia cardíaca o te indicaron limitar líquidos" aunque la causa sea renal; el título incluye "te indicaron limitar líquidos", así que la etiqueta es correcta, y el efecto (sin meta ni recordatorios) también.
 - **Responde "No" por error:** puede marcar la condición después en Perfil → aviso de salud (CA-28). T1 aparece en T5 y en "Mis objetivos" para todos (riesgo R6).
+- **Responde "Sí" por error:** T6 le dice que puede cambiarlo en Perfil → Aviso de salud. Al desmarcar la condición ahí (CA-28), la meta vuelve en todas las pantallas y el recordatorio vuelve solo si tiene activado el tipo "agua" (CA-21). El aviso de migración no se repite: ya se guardó `noticeSeenAt`.
 - **Meta ajustada a mano antes de la migración:** se reemplaza (decisión 2). El valor anterior queda en el registro (P8). El aviso dice dónde ajustarla.
 - **La persona ajusta la meta en otro teléfono justo después de migrar:** gana su ajuste, porque ya tiene regla 2. La migración no vuelve a correr.
 - **Dos teléfonos con la pregunta abierta a la vez:** si responde "Sí" en uno y "No" en el otro, gana la condición: "Sí" agrega el literal a `pathologies` y "No" no escribe nada en `pathologies`, así que no puede quitarla.
@@ -291,9 +310,9 @@ La SPEC hermana en `~/Proyectos/Web_Site/metamorfosis-web` debe:
 - Un IMR cerca del límite de zona puede cambiar de zona (por ejemplo, de 74 "Funcional" a 75 "Eficiente"). Los IMR guardados (`imr_history`, resultados del quiz) no se recalculan; el cambio aparece en el próximo cálculo.
 - Las dos SPEC deben publicarse la misma semana. Mientras tanto, la diferencia entre app y sitio es la de hoy.
 
-## Lo que revisa ciencia-coherencia (segunda revisión)
-1. Que B1–B6 quedaron resueltos como dice la tabla de la revisión.
-2. T1 nuevo y la fuente de los CDC (título, URL y fecha).
+## Lo que revisa ciencia-coherencia (tercera revisión)
+1. Que B1–B6 y el bloqueante de T5 de la segunda revisión quedaron resueltos como dicen las dos tablas de revisión.
+2. T1 (revisión 3) con sus tres fuentes, y la fuente de los CDC de R6.
 3. T5 (S2), T6 (S3), T13, T14, T15, T16 y T17, en especial que la pregunta T17 sea clara para 55+ y no clínica.
 4. La regla del deslizador (P1: mínimo = la regla, por el "al menos" de ESPEN).
 5. El reescalado ÷0,90 y la exclusión de las dos penalizaciones de coherencia (CA-27), en app y sitio.
@@ -328,7 +347,7 @@ La SPEC hermana en `~/Proyectos/Web_Site/metamorfosis-web` debe:
 - **R4. IMR que salta de zona** al publicar (sección Web_Site). Se acepta; es la corrección de una meta sin fuente.
 - **R5. Choque con SPEC-326 V4** en el mismo árbol (carga del widget, `watch_state_sync.dart`, `liters_format.dart`) y con la enmienda V4.1. Mitigación: SPEC-332 se implementa después de que flutter-dev cierre los commits de V4, sobre su HEAD; V4.1 va en los commits de SPEC-332.
 - **R6. Personas que no saben que deben limitar líquidos** responden "No". Mitigación: T1 aparece en T5 y en "Mis objetivos" para todos, y la condición se puede marcar después en Perfil (CA-28).
-- **R7. El código del reloj no está en este repo** (Q1). `watch_state_sync.dart:58-73` manda la meta en vasos, pero no se puede verificar cómo la usa el reloj. Si "sin meta" se manda como meta 0, el reloj podría dividir entre cero (porcentaje, anillo) o mostrar "0 de 0" o "meta cumplida". Mitigación: **antes de implementar P5 para el reloj**, flutter-dev o Carlos ubican el código del reloj y confirman qué hace con 0 y con la llave ausente. Hasta confirmarlo, "sin meta" no se manda como 0: se manda una marca explícita (por ejemplo, `hydrationGoalApplies: false`) y se quita la meta en vasos; si el reloj no la entiende, P5 del reloj se aplaza y se anota en el registro de verificación.
+- **R7. El lado nativo del reloj no existe** (revisión 3): el canal `elena/watch_connectivity` no tiene código nativo ni app de reloj en `ios/`. R3, P5 y P6 cambian solo la función de Dart (`watch_state_sync.dart`) y sus pruebas; la marca `hydrationGoalApplies: false` queda como contrato para un reloj futuro, que necesitará su propia SPEC. Por lo mismo, H1 (un toque que suma 250 L) no puede ocurrir hoy.
 
 ## Pruebas
 
@@ -353,7 +372,7 @@ La SPEC hermana en `~/Proyectos/Web_Site/metamorfosis-web` debe:
 3. Pruebas nuevas vistas en rojo antes del cambio.
 4. `git diff --stat` contra la base: solo los archivos del plan.
 5. ciencia-coherencia sobre la sección de textos, el IMR y la enmienda V4.1; qa-auditor sobre todos los commits.
-6. Prueba manual de Carlos en TestFlight, con la cuenta de prueba de SPEC-330: cuenta con meta vieja ("No" en T17: T5 y cifra nueva en todas las pantallas; "Sí": T6, sin cifra, widget con 3 pilares y sin recordatorio), sin red, cambio de cuenta, con "Insuficiencia renal" (T6 sin pregunta), Perfil → aviso de salud con perfil completo, reloj sin meta (R7), texto grande y VoiceOver.
+6. Prueba manual de Carlos en TestFlight, con la cuenta de prueba de SPEC-330: cuenta con meta vieja ("No" en T17: T5 y cifra nueva en todas las pantallas; "Sí": T6, sin cifra, widget con 3 pilares y sin recordatorio), sin red, cambio de cuenta, con "Insuficiencia renal" (T6 sin pregunta), Perfil → aviso de salud con perfil completo, texto grande y VoiceOver. No hay prueba manual del reloj: no existe app de reloj (R7).
 7. `dart format`, `flutter analyze --no-fatal-infos` y `flutter test` en verde antes de cada commit.
 
 ## Publicación
@@ -366,7 +385,7 @@ La SPEC hermana en `~/Proyectos/Web_Site/metamorfosis-web` debe:
 - **P2. Versión del aviso de salud y perfiles completos.** Subir `kHealthDisclaimerVersion` a 3 solo alcanza a quien entra al onboarding (L21). → Por defecto: **se sube a 3** para personas nuevas y perfiles incompletos; los perfiles completos declaran la condición en T17 (R4). Además, en Perfil → aviso de salud, con perfil completo y versión menor que 3, el botón de "Condiciones actualizadas" abre **solo el paso 0** y al aceptar escribe únicamente los campos de CA-28; nunca lleva al resto del onboarding ni sobrescribe datos. El texto del aviso cambia a "Revisa las condiciones actualizadas" con un botón visible "Revisar" de 44 × 44 pt (hoy es una flecha sola y dice "Volveremos a pedirte aceptación cuando abras la próxima sección", que no ocurre con perfil completo). Alternativa: ocultar ese aviso a los perfiles completos y depender solo de T17.
 - **P3. Con la condición, ¿se puede registrar agua?** → Por defecto: **sí**. El pilar muestra lo bebido ("1,25 L") con T1 debajo, sin meta, sin anillo de avance y sin check.
 - **P4. Con la condición, ¿qué pasa con la racha, el puntaje del día, el día de descanso, el IMR y la coherencia?** → Por defecto: **el agua queda fuera** (no suma ni resta). La racha y el día de descanso no la exigen; el puntaje del día se calcula con los demás pilares; en el IMR, el bloque Conducta se calcula sin hidratación y con los otros pesos reescalados (divididos entre 0,90), igual en el sitio; la coherencia no aplica **ninguna** de las dos penalizaciones por agua: −0,15 por hidratación < 50 % (`coherence_engine.dart:53`) y −0,10 por ayuno > 16 h con hidratación < 0,6 (`:62`). "No aplica" nunca se modela como meta 0 (CA-27). Alternativa: contar el agua como cumplida; es más simple, pero sube el IMR sin dato.
-- **P5. Con la condición, widget (SPEC-326) y reloj.** → Por defecto: el widget cuenta **"X de 3"** metas, sin Agua, según la **enmienda V4.1 de SPEC-326** (contrato compatible, vistas de 3 pilares, VoiceOver "2 de 3", capturas). El reloj no recibe meta y muestra solo lo bebido, con la marca explícita de "sin meta" de R7, nunca una meta 0 sin verificar el código del reloj.
+- **P5. Con la condición, widget (SPEC-326) y reloj.** → Por defecto: el widget cuenta **"X de 3"** metas, sin Agua, según la **enmienda V4.1 de SPEC-326** (contrato compatible, vistas de 3 pilares, VoiceOver "2 de 3", capturas). Para el reloj, la función de Dart no manda meta en vasos y manda la marca explícita `hydrationGoalApplies: false` de R7, nunca una meta 0. No hay app de reloj que la lea hoy (R7).
 - **P6. Vasos bebidos en el reloj.** Hoy cuenta registros, no litros: un registro de 500 ml cuenta como 1 vaso. → Por defecto: **vasos bebidos = floor(ml bebidos / 250)**, y el reloj marca la meta cumplida cuando la app la marca (no por vasos). Así nunca dice "cumplida" antes que Hoy.
 - **P7. ¿A quién se le muestra el aviso?** → Por defecto (revisión 2): **a todas las personas con perfil completo que migran**, al menos con la pregunta T17. Si responden "No" y la cifra visible no cambia (por ejemplo, hombre con 2,0 L guardados), el aviso se cierra sin T5.
 - **P8. ¿El registro guarda el valor anterior?** → Por defecto: **sí**, solo en `users/{uid}` (nunca en logs ni Analytics), para poder explicar o revertir un caso. La respuesta a T17 no se guarda en el registro; si es "Sí", queda en `pathologies`.
@@ -376,9 +395,10 @@ La SPEC hermana en `~/Proyectos/Web_Site/metamorfosis-web` debe:
 - **P12. ¿Qué cuenta como "recordatorio de agua"?** → Por defecto: además de la notificación diaria y la de "más tarde", con la condición tampoco aparecen las tarjetas y mensajes que invitan a beber más: coaching "Te falta agua hoy" e "Hidrátate mientras ayunas", preguntas interactivas de agua, insight semanal de agua como pilar débil (incluida la acción de `weekly_coaching_insight.dart:60`), pendientes del ciclo de agua, el insight de hidratación baja con ejercicio alto (`cycle_feedback.dart:257-261`) y los textos de meta de la tarjeta Análisis → hidratación (queda según T14). Los logros de agua tampoco aparecen.
 - **P13. ¿El IMR usa la meta ajustada o la regla?** Hoy el IMR de la app usa la meta personal; el sitio no conoce los ajustes. → Por defecto: **la regla por sexo**, para que app y sitio den el mismo IMR con los mismos datos (regla 3). Hoy, la racha y los pilares usan la meta ajustada.
 - **P14. Frase de seguridad (T1).** Carlos dio "Con calor o ejercicio, bebe según tu sed"; ciencia-coherencia la marcó como bloqueante (B1). → Por defecto: **el texto nuevo de T1**. Carlos puede cambiarlo; cualquier texto nuevo vuelve a ciencia-coherencia.
+- **P15. T1 en la tarjeta del pilar de agua en Hoy.** Con una condición de líquidos, la tarjeta muestra T1 completo (unas 45 palabras) a 14 pt o más y legible con el texto más grande del sistema (CA-19, CA-24). ¿Cabe así en la tarjeta o se prefiere una versión corta? → Por defecto: **T1 completo**. Si no cabe en la tarjeta, se muestra una línea "Sigue la indicación de tu médico" y, al tocarla, se abre T1 completo. Esa versión corta tendría que volver a ciencia-coherencia antes de implementarse.
 
 ## Hallazgos (fuera de alcance, para que Carlos decida)
-- **H1.** El reloj encola agua con 250,0 por defecto (`watch_action_handler.dart:33`) y `addWater` lo trata como litros: un toque podría sumar 250 L. Ya anotado en SPEC-326 V4.
+- **H1.** El reloj encola agua con 250,0 por defecto (`watch_action_handler.dart:33`) y `addWater` lo trata como litros: un toque podría sumar 250 L. Ya anotado en SPEC-326 V4. Hoy no puede ocurrir, porque no hay app de reloj que envíe esa acción (R7); queda para la SPEC de un reloj futuro.
 - **H2.** *Resuelto en la revisión 2 con T16* (`hydration_message_pool.dart:74-76` y `:108-109`).
 - **H3.** Perfil muestra "Femenino" para cualquier sexo que no sea `M` (`biometricos_detail_screen.dart:189`), y el gráfico de composición corporal da `M` por defecto (`body_composition_trend_chart.dart:92`). Con esta SPEC, un sexo no registrado recibe 1,6 L, coherente con lo que muestra Perfil, pero no con el gráfico.
 - **H4.** `goal_progress_computer.dart:66-69` reconstruye horas de sueño con 8 h fijas, igual que hacía con el agua.
@@ -421,7 +441,7 @@ Trabajar en ml enteros evita los errores de coma flotante en vasos y en el forma
 
 **Recordatorios.** `NotificationScheduler.scheduleHydrationReminders` recibe la meta resuelta y sale sin programar si es `MetaNoAplica`. Al guardar `pathologies` con la condición (paso 0, Perfil o T17), se cancela el rango 400–450.
 
-**Reloj.** Ver riesgo R7 antes de tocar `watch_state_sync.dart` para el caso sin meta.
+**Reloj.** Solo `watch_state_sync.dart` y sus pruebas: vasos con `ceil` (R3), vasos bebidos por ml (P6) y, sin meta, sin llave de meta en vasos y con `hydrationGoalApplies: false` (R7). No se crea código nativo.
 
 **Orden de commits** (cada uno con `dart format`, `flutter analyze --no-fatal-infos` y `flutter test` en verde):
 1. `SPEC-332: SPEC aprobada` (con la enmienda V4.1 de SPEC-326).
