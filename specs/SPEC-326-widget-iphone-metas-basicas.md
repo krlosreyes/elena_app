@@ -912,7 +912,7 @@ Build **solo para TestFlight interno**, no se envía a revisión. Lleva su bloqu
 
 ## V4.1: agua no aplica (SPEC-332)
 
-Estado: **BORRADOR, 10-dic-2026** (con las correcciones de la segunda revisión de ciencia-coherencia a SPEC-332, puntos 10 a 12: tipo estricto de `waterNA`, `goalKeys`, total y recorridos por posición). Se aplica junto con SPEC-332 cuando Carlos la apruebe. Origen: SPEC-332 (R5, P5) y bloqueante B5 de ciencia-coherencia (10-dic-2026): con una condición de líquidos ("Insuficiencia renal" o "Insuficiencia cardíaca o te indicaron limitar líquidos"), la app no propone meta de agua, y el widget de V4 la exige (`WidgetGoals.total = 4` en `WidgetSnapshot.swift:16`, barra de 4 tramos en `WidgetViews.swift:339-348`, `water` obligatorio en CA-V4-1). Se implementa en los commits de SPEC-332, después de cerrar V4.
+Estado: **BORRADOR, 10-dic-2026** (con las correcciones de la segunda revisión de ciencia-coherencia a SPEC-332, puntos 10 a 12: tipo estricto de `waterNA`, `goalKeys`, total y recorridos por posición). Se aplica junto con SPEC-332 cuando Carlos la apruebe. Origen: SPEC-332 (R5, P5) y bloqueante B5 de ciencia-coherencia (10-dic-2026): con una condición de líquidos ("Insuficiencia renal" o "Insuficiencia cardíaca o te indicaron limitar líquidos"), la app no propone meta de agua, y el widget de V4 la exige (`WidgetGoals.total = 4` en `WidgetSnapshot.swift:16`, barra de 4 tramos en `GoalSegments` de `WidgetViews.swift`, `water` obligatorio en CA-V4-1). Se implementa en los commits de SPEC-332, después de cerrar V4.
 
 **Contrato (sigue en `v = 1`, compatible).**
 - Llave nueva opcional `goals.waterNA`, que se escribe **solo** con valor `true` cuando la meta de SPEC-332 es "No aplica" (mismo patrón que `progress.sleep.est`). En ese caso `goals.water` va en `false` y `progress.water` no se escribe.
@@ -927,10 +927,12 @@ Estado: **BORRADOR, 10-dic-2026** (con las correcciones de la segunda revisión 
 - Mediano: 3 pilares en las 4 variantes de V4; E6 con "X de 3" y barra de **3 tramos**.
 - Rectangular: "Metas de hoy X de 3"; circular: anillo de 3 tramos con "X de 3".
 - Cada tramo y cada anillo conservan el color **de su pilar**, no el de su posición (hoy `GoalSegments` y `GoalsRow` usan el índice 0..<4).
-- `WidgetGoals.total` deja de ser constante, **en Swift y en Dart**: 3 con `waterNA`, 4 sin ella. `done` solo cuenta pilares que aplican. El 4 fijo está en `WidgetSnapshot.swift:16` y en `WidgetGoals.total` de `widget_snapshot.dart:76`.
+- `WidgetGoals.total` deja de ser constante, **en Swift y en Dart**: 3 con `waterNA`, 4 sin ella. `done` solo cuenta pilares que aplican. El 4 fijo está en `WidgetSnapshot.swift:16` y en `WidgetGoals.total` de `widget_snapshot.dart`.
 - **Todo lo que recorre metas por posición cambia** para recorrer la lista de pilares que aplican, cada uno con su identidad:
-  - `GoalsRow` y `GoalSegments`, con `0..<4` (`WidgetViews.swift:428, 448`);
-  - `OpenRing.segments`, que divide entre 4 (`WidgetViews.swift:659`);
+  - `GoalsRow` y `GoalSegments`, con `0..<4` (en `WidgetViews.swift`);
+  - `OpenRing.segments`, que divide entre 4 y deja `gap * 3` huecos: pasa a N tramos y N−1 huecos;
+  - `Array(repeating: Color.primary, count: 4)` en `WidgetViews.swift`;
+  - `amounts[rawValue]` busca por identidad del pilar: recorrer `WidgetPillar` saltando Agua, nunca pasarle el índice visible;
   - `amounts[rawValue]` (`WidgetPresentation.swift:118`), que indexa las cifras por la posición del pilar;
   - cualquier otro recorrido con 4 o `0..<4` que aparezca al implementar se anota en el registro de verificación y sigue la misma regla.
 
