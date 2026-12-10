@@ -79,6 +79,72 @@ void main() {
     expect(mapper.fromMap(md, docId: 'sleep-dev').source, SleepSource.device);
   });
 
+  group('SPEC-331 (P2) — registros viejos del toque se leen como estimado', () {
+    Map<String, dynamic> crudo({
+      required DateTime despertar,
+      String? source,
+      int? latencia,
+    }) =>
+        {
+          'fellAsleep': Timestamp.fromDate(DateTime(2026, 12, 2, 22)),
+          'wokeUp': Timestamp.fromDate(despertar),
+          'lastMealTime': Timestamp.fromDate(DateTime(2026, 12, 2, 18)),
+          if (source != null) 'source': source,
+          if (latencia != null) 'sleepLatencyMinutes': latencia,
+        };
+
+    test('sleep_<día> sin source con segundos y sin detalle: estimated', () {
+      final log = mapper.fromMap(
+          crudo(despertar: DateTime(2026, 12, 3, 8, 37, 12, 345)),
+          docId: 'sleep_20261203');
+      expect(log.source, SleepSource.estimated);
+    });
+
+    test('manual escrito a mano (minutos enteros): sigue manual', () {
+      final log = mapper.fromMap(crudo(despertar: DateTime(2026, 12, 3, 7)),
+          docId: 'sleep_20261203');
+      expect(log.source, SleepSource.manual);
+    });
+
+    test('con latencia declarada: sigue manual aunque tenga segundos', () {
+      final log = mapper.fromMap(
+          crudo(despertar: DateTime(2026, 12, 3, 8, 37, 12), latencia: 10),
+          docId: 'sleep_20261203');
+      expect(log.source, SleepSource.manual);
+    });
+
+    test('con source explícito no se reinterpreta', () {
+      final device = mapper.fromMap(
+          crudo(despertar: DateTime(2026, 12, 3, 8, 37, 12), source: 'device'),
+          docId: 'sleep_20261203');
+      expect(device.source, SleepSource.device);
+    });
+
+    test('un documento que no es sleep_* nunca se reinterpreta', () {
+      final log = mapper.fromMap(
+          crudo(despertar: DateTime(2026, 12, 3, 8, 37, 12)),
+          docId: 'hk_sleep_abc');
+      expect(log.source, SleepSource.manual);
+    });
+
+    test('el estimado confirmado se escribe con source estimated y round-trip',
+        () {
+      final e = SleepLog(
+        id: 'sleep_20261203',
+        fellAsleep: DateTime(2026, 12, 2, 22),
+        wokeUp: DateTime(2026, 12, 3, 6),
+        lastMealTime: DateTime(2026, 12, 2, 18),
+        source: SleepSource.estimated,
+        subjectiveQuality: 4,
+      );
+      final m = mapper.toMap(e);
+      expect(m['source'], 'estimated');
+      final back = mapper.fromMap(m, docId: e.id);
+      expect(back.source, SleepSource.estimated);
+      expect(back.subjectiveQuality, 4);
+    });
+  });
+
   group('toMap — campos requeridos', () {
     test('Persiste fellAsleep, wokeUp, lastMealTime como Timestamp', () {
       final map = mapper.toMap(log0());

@@ -64,15 +64,15 @@ class PillarCardUi {
   }
 
   static Widget miniStat(String label, String value, Color valueColor,
-      {bool big = false}) {
+      {bool big = false, double labelSize = 11, Color? labelColor}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.7),
-            fontSize: 11,
+            color: labelColor ?? Colors.white.withValues(alpha: 0.7),
+            fontSize: labelSize,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -112,7 +112,13 @@ class PillarCardUi {
     );
   }
 
-  static Widget benefitChip({required Color accent, required String text}) {
+  /// [fontSize] por defecto 12,5 pt (los demás pilares). El pilar Sueño lo sube
+  /// a 14 pt para la audiencia de 55+ (SPEC-331).
+  static Widget benefitChip({
+    required Color accent,
+    required String text,
+    double fontSize = 12.5,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -122,9 +128,9 @@ class PillarCardUi {
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: Colors.white,
-          fontSize: 12.5,
+          fontSize: fontSize,
           fontWeight: FontWeight.w500,
           height: 1.4,
         ),

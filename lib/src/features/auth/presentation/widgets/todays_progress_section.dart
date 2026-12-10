@@ -60,7 +60,10 @@ class TodaysProgressSection extends ConsumerWidget {
     final sleepTargetH = ref.watch(effectiveSleepGoalProvider);
     final sleepHoursToday =
         cycleSleep == null ? 0.0 : cycleSleep.duration.inMinutes / 60.0;
-    final sleepProgress = cycleSleep == null
+    // SPEC-331 (ronda 3): con el estimado del horario sin confirmar se indican
+    // las horas estimadas, sin barra ni porcentaje: no es una noche medida.
+    final sleepEstimated = ref.watch(cycleSleepIsUnconfirmedEstimateProvider);
+    final sleepProgress = cycleSleep == null || sleepEstimated
         ? 0.0
         : (cycleSleep.duration.inMinutes / (sleepTargetH * 60)).clamp(0.0, 1.0);
 
@@ -97,9 +100,11 @@ class TodaysProgressSection extends ConsumerWidget {
         icon: Icons.nightlight_round,
         color: const Color(0xFF818CF8),
         label: 'Sueño',
-        subtitle:
-            '${sleepHoursToday.toStringAsFixed(1)}h de ${sleepTargetH.toStringAsFixed(1)}h sugeridas',
+        subtitle: sleepEstimated
+            ? '${sleepHoursToday.toStringAsFixed(1)}h estimadas con tu horario'
+            : '${sleepHoursToday.toStringAsFixed(1)}h de ${sleepTargetH.toStringAsFixed(1)}h sugeridas',
         progress: sleepProgress,
+        estimated: sleepEstimated,
       ),
       _PillarProgress(
         icon: Icons.water_drop_rounded,
@@ -170,6 +175,9 @@ class TodaysProgressSection extends ConsumerWidget {
   }
 
   Widget _buildRow(_PillarProgress p) {
+    // Texto nuevo de esta SPEC (estimado): 14 pt y opaco; el resto de las filas
+    // no cambia.
+    final subtitleSize = p.estimated ? 14.0 : 11.5;
     final pct = (p.progress.clamp(0.0, 1.0) * 100).round();
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
@@ -190,32 +198,38 @@ class TodaysProgressSection extends ConsumerWidget {
                   ),
                 ),
               ),
-              Text(
-                '$pct%',
-                style: TextStyle(
-                  color: p.color,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
+              // Estimado: sin porcentaje; el subtítulo dice "estimadas".
+              if (!p.estimated)
+                Text(
+                  '$pct%',
+                  style: TextStyle(
+                    color: p.color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: p.progress.clamp(0.0, 1.0),
-              minHeight: 5,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-              valueColor: AlwaysStoppedAnimation<Color>(p.color),
+          if (!p.estimated) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: p.progress.clamp(0.0, 1.0),
+                minHeight: 5,
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
+                valueColor: AlwaysStoppedAnimation<Color>(p.color),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
+            const SizedBox(height: 6),
+          ],
           Text(
             p.subtitle,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 11.5,
+              color: p.estimated
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.7),
+              fontSize: subtitleSize,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -232,11 +246,15 @@ class _PillarProgress {
   final String subtitle;
   final double progress;
 
+  /// SPEC-331: dato estimado sin confirmar; la fila no lleva barra ni %.
+  final bool estimated;
+
   const _PillarProgress({
     required this.icon,
     required this.color,
     required this.label,
     required this.subtitle,
     required this.progress,
+    this.estimated = false,
   });
 }

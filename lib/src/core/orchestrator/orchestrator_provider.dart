@@ -1,6 +1,7 @@
 import 'package:elena_app/src/core/engine/metabolic_state_provider.dart';
 import 'package:elena_app/src/core/orchestrator/orchestrator_engine.dart';
 import 'package:elena_app/src/core/orchestrator/orchestrator_state.dart';
+import 'package:elena_app/src/features/sleep/application/sleep_notifier.dart';
 import 'package:elena_app/src/features/streak/application/streak_notifier.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,9 @@ final orchestratorProvider = Provider<OrchestratorState>((ref) {
   final metabolicState = ref.watch(metabolicStateProvider);
   final user = ref.watch(currentUserStreamProvider).valueOrNull;
   final streak = ref.watch(streakProvider);
+  // SPEC-331: un estimado sin confirmar no es una noche medida.
+  final sleepEstimateUnconfirmed =
+      ref.watch(sleepProvider.select((s) => s.isEstimateUnconfirmed));
 
   if (user == null) {
     return OrchestratorState.initial();
@@ -24,6 +28,7 @@ final orchestratorProvider = Provider<OrchestratorState>((ref) {
     state: metabolicState,
     user: user,
     streak: streak,
+    sleepEstimateUnconfirmed: sleepEstimateUnconfirmed,
   );
 });
 

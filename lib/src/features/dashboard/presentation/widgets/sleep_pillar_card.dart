@@ -7,14 +7,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/features/sleep/application/sleep_notifier.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
-import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_night_priority.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_profile_estimate.dart';
 import 'package:elena_app/src/features/dashboard/presentation/sleep_input_sheet.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/pillar_card_ui.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/sleep_existing_log_dialog.dart';
-import 'package:elena_app/src/features/goals/application/pillar_goal_providers.dart';
 import 'package:elena_app/src/features/health_sync/application/health_sync_providers.dart';
 import 'package:elena_app/src/features/health_sync/domain/health_permission_status.dart';
 import 'package:elena_app/src/features/sleep/presentation/widgets/sleep_stages_view.dart';
+import 'package:elena_app/src/shared/providers/user_provider.dart';
 
 class SleepPillarCard extends ConsumerWidget {
   const SleepPillarCard({super.key, required this.state});
@@ -37,6 +38,12 @@ class SleepPillarCard extends ConsumerWidget {
     // SPEC-231: chip "entrada manual" cuando HealthKit no está activo.
     final healthPerm = ref.watch(healthPermissionStatusProvider);
     final isManual = healthPerm is! HealthPermissionGranted;
+
+    // SPEC-331: el estimado del perfil que la persona no confirmó no se
+    // presenta como dormido ni como cumplido.
+    final sinConfirmar = showLog &&
+        state.isEstimateUnconfirmed &&
+        fuenteDeSueno(log) == FuenteSueno.estimado;
 
     final hours = showLog ? log.duration.inHours : 0;
     final minutes = showLog ? log.duration.inMinutes.remainder(60) : 0;
@@ -67,15 +74,27 @@ class SleepPillarCard extends ConsumerWidget {
               pct: pct,
               fmt: fmt,
               isManual: isManual,
+              sinConfirmar: sinConfirmar,
             )
           : _waitingChildren(
               context: context,
               accent: accent,
               isManual: isManual,
-              // SPEC-303: estimado del perfil (goal de sueño activo o default),
-              // como fuente cuando no hay ni Health ni registro.
-              estimateHours: ref.watch(effectiveSleepGoalProvider),
+              // SPEC-331: noche en curso — se muestra el horario del perfil
+              // (el estimado aparece cuando pasa la hora de despertar).
+              horario: _horarioDelPerfil(ref),
             ),
+    );
+  }
+
+  static HorarioDeSueno? _horarioDelPerfil(WidgetRef ref) {
+    final user = ref.watch(currentUserStreamProvider).valueOrNull;
+    if (user == null) return null;
+    return HorarioDeSueno(
+      dormirHora: user.profile.sleepTime.hour,
+      dormirMinuto: user.profile.sleepTime.minute,
+      despertarHora: user.profile.wakeUpTime.hour,
+      despertarMinuto: user.profile.wakeUpTime.minute,
     );
   }
 
@@ -91,20 +110,30 @@ class SleepPillarCard extends ConsumerWidget {
     required int pct,
     required String Function(DateTime?) fmt,
     required bool isManual,
+    required bool sinConfirmar,
   }) {
     return [
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          PillarCardUi.miniStat('Dormiste', '${hours}h ${minutes}m', accent,
-              big: true),
-          PillarCardUi.miniStat('Acostado', fmt(log.fellAsleep), Colors.white),
-          PillarCardUi.miniStat('Despertaste', fmt(log.wokeUp), Colors.white),
+          // SPEC-331: un estimado sin confirmar dice "Horas estimadas" (no
+          // "Dormiste"), a 14 pt y en un tono opaco que no es gris.
+          if (sinConfirmar)
+            PillarCardUi.miniStat(
+                'Horas estimadas', '${hours}h ${minutes}m', accent,
+                big: true, labelSize: 14, labelColor: _SleepSourceBlock._indigo)
+          else
+            PillarCardUi.miniStat('Dormiste', '${hours}h ${minutes}m', accent,
+                big: true),
+          PillarCardUi.miniStat(sinConfirmar ? 'Hora de dormir' : 'Acostado',
+              fmt(log.fellAsleep), Colors.white),
+          PillarCardUi.miniStat(sinConfirmar ? 'Despertar' : 'Despertaste',
+              fmt(log.wokeUp), Colors.white),
         ],
       ),
       const SizedBox(height: 12),
-      // SPEC-302: de dónde viene este registro (dispositivo / manual / estimado).
-      _SleepSourceChip(source: log.source),
+      // SPEC-331 (CA-13): de dónde viene este dato, a 14 pt o más.
+      _SleepSourceBlock(log: log),
       const SizedBox(height: 12),
       Row(
         children: [
@@ -120,17 +149,26 @@ class SleepPillarCard extends ConsumerWidget {
           ),
         ],
       ),
-      const SizedBox(height: 10),
-      PillarCardUi.progressBar(progress, accent),
-      const SizedBox(height: 6),
-      PillarCardUi.completionLabel(pct),
-      const SizedBox(height: 16),
-      PillarCardUi.benefitChip(
-        accent: accent,
-        text: hours >= 7
-            ? '✓ Sueño reparador — GH pulsátil activa durante ciclos REM'
-            : 'Buscas sueño reparador: 7-9h activan la GH pulsátil que repara músculo y reduce inflamación.',
-      ),
+      // SPEC-331: sin avance, "completado" ni mensaje de sueño reparador
+      // mientras las horas sean solo un estimado sin confirmar.
+      if (!sinConfirmar) ...[
+        const SizedBox(height: 10),
+        PillarCardUi.progressBar(progress, accent),
+        const SizedBox(height: 6),
+        PillarCardUi.completionLabel(pct),
+        const SizedBox(height: 16),
+        // Solo lo que tiene fuente en el registro: 7 horas o más (AASM, Watson
+        // 2015) y que el sueño profundo protege la sensibilidad a la insulina
+        // (Tasali 2008). La hormona de crecimiento, "repara músculo" y "reduce
+        // inflamación" no tienen fuente ahí y no se dicen. 14 pt (55+).
+        PillarCardUi.benefitChip(
+          accent: accent,
+          fontSize: 14,
+          text: hours >= 7
+              ? '✓ Dormiste 7 horas o más, lo que recomiendan los expertos. El sueño profundo protege tu sensibilidad a la insulina.'
+              : 'La meta son 7 horas o más. El sueño profundo protege tu sensibilidad a la insulina.',
+        ),
+      ],
       // SPEC-304: si el dispositivo midió etapas, mostramos el desglose +
       // impacto metabólico. Se autooculta cuando no hay etapas (iPhone solo,
       // registro manual, estimado).
@@ -139,26 +177,80 @@ class SleepPillarCard extends ConsumerWidget {
         SleepStagesView(stages: log.stages!),
       ],
       const SizedBox(height: 18),
-      // SPEC-231: chip "entrada manual" cuando HealthKit no está activo.
-      if (isManual) PillarCardUi.manualDataChip(),
-      // SPEC-106 / SPEC-108: el sheet precarga el último log si existe. Si ya
-      // hay registro de HOY, primero pasa por un diálogo donde el usuario
-      // elige editar o eliminar y recrear. Si no hay log, abre sheet limpio.
-      PillarCardUi.primaryButton(
-        label: 'Actualizar Registro',
-        icon: Icons.nightlight_round,
-        color: accent,
-        onPressed: () => _onTapUpdateSleep(context, ref, state),
-      ),
-      const SizedBox(height: 10),
-      PillarCardUi.secondaryButton(
-        label: 'Eliminar registro y volver a registrar',
-        icon: Icons.delete_outline_rounded,
-        onPressed:
-            state.isSaving ? null : () => _confirmDeleteSleepLog(context, ref),
-      ),
+      // SPEC-231: chip "entrada manual" cuando HealthKit no está activo. Con un
+      // estimado no aplica: el dato no lo escribió la persona (SPEC-331).
+      if (isManual && fuenteDeSueno(log) != FuenteSueno.estimado)
+        PillarCardUi.manualDataChip(),
+      // SPEC-331 (CA-14, CA-15): qué se puede hacer depende de la fuente.
+      //  - Apple Health ("En cama" incluido): no se corrige aquí; manda el
+      //    dato del reloj y una corrección manual no se vería.
+      //  - Estimado: "Corregir mis horas" (queda como manual). Sin "Eliminar":
+      //    un estimado borrado volvería a aparecer.
+      //  - Manual: como siempre (SPEC-106 / SPEC-108).
+      ..._acciones(context, ref, accent, log),
     ];
   }
+
+  List<Widget> _acciones(
+    BuildContext context,
+    WidgetRef ref,
+    Color accent,
+    SleepLog log,
+  ) {
+    switch (fuenteDeSueno(log)) {
+      case FuenteSueno.appleHealth:
+      case FuenteSueno.enCama:
+        return const [
+          Text(
+            'Para corregir esta noche, edítala en la app Salud.',
+            style: TextStyle(
+              color: Color(0xFFE2E8F0),
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              height: 1.35,
+            ),
+          ),
+        ];
+      case FuenteSueno.estimado:
+        return [
+          PillarCardUi.primaryButton(
+            label: 'Corregir mis horas',
+            icon: Icons.edit_rounded,
+            color: accent,
+            onPressed:
+                state.isSaving ? null : () => _abrirHoja(context, initial: log),
+          ),
+        ];
+      case FuenteSueno.manual:
+        return [
+          // SPEC-106 / SPEC-108: el sheet precarga el último log si existe. Si
+          // ya hay registro de HOY, primero pasa por un diálogo donde el
+          // usuario elige editar o eliminar y recrear.
+          PillarCardUi.primaryButton(
+            label: 'Actualizar Registro',
+            icon: Icons.nightlight_round,
+            color: accent,
+            onPressed: () => _onTapUpdateSleep(context, ref, state),
+          ),
+          const SizedBox(height: 10),
+          PillarCardUi.secondaryButton(
+            label: 'Eliminar registro y volver a registrar',
+            icon: Icons.delete_outline_rounded,
+            onPressed: state.isSaving
+                ? null
+                : () => _confirmDeleteSleepLog(context, ref),
+          ),
+        ];
+    }
+  }
+
+  Future<void> _abrirHoja(BuildContext context, {SleepLog? initial}) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => SleepInputSheet(initial: initial),
+      );
 
   /// Estado evocativo: el ciclo se reinició y aún no hay sueño de HOY. En
   /// vez de arrastrar el dato de la noche anterior, acompañamos al usuario
@@ -167,9 +259,8 @@ class SleepPillarCard extends ConsumerWidget {
     required BuildContext context,
     required Color accent,
     required bool isManual,
-    required double estimateHours,
+    required HorarioDeSueno? horario,
   }) {
-    final est = estimateHours.round();
     return [
       Row(
         children: [
@@ -210,22 +301,22 @@ class SleepPillarCard extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: 14),
-      // SPEC-303: mientras no llega dato real (Health o registro), mostramos el
-      // estimado de su perfil, etiquetado como tal.
-      Row(
-        children: [
-          _SleepSourceChip(source: SleepSource.estimated),
-          const SizedBox(width: 8),
-          Text(
-            '~${est}h según tu perfil',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
+      // SPEC-331 (CA-15): noche en curso. Ya no se muestra la meta como si
+      // fuera un estimado ("~Xh según tu perfil"): se muestra el horario que la
+      // persona dio al empezar. El estimado aparece al pasar su hora de
+      // despertar.
+      if (horario != null)
+        Text(
+          horario.esDegenerado
+              ? 'Revisa tu horario de sueño en Perfil.'
+              : 'Tu horario: ${horario.dormirTexto} a ${horario.despertarTexto}',
+          style: const TextStyle(
+            color: Color(0xFFFDE68A),
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            height: 1.35,
           ),
-        ],
-      ),
+        ),
       const SizedBox(height: 16),
       PillarCardUi.benefitChip(
         accent: accent,
@@ -378,40 +469,88 @@ class SleepPillarCard extends ConsumerWidget {
   }
 }
 
-/// SPEC-302: chip que muestra la procedencia del registro de sueño.
-class _SleepSourceChip extends StatelessWidget {
-  const _SleepSourceChip({required this.source});
-  final SleepSource source;
+/// SPEC-331 (CA-13): de dónde viene el dato de la noche. Texto de 14 pt o más,
+/// en color opaco sobre un tono que no es gris, y puede ocupar dos líneas con
+/// el texto más grande del sistema.
+class _SleepSourceBlock extends StatelessWidget {
+  const _SleepSourceBlock({required this.log});
+  final SleepLog log;
+
+  static const _verde = Color(0xFF34D399);
+  static const _indigo = Color(0xFFA5B4FC);
+  static const _ambar = Color(0xFFFBBF24);
+
+  static String _hora(DateTime t) => horaSinRelleno(t.hour, t.minute);
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = switch (source) {
-      SleepSource.device => (Icons.watch_rounded, const Color(0xFF34D399)),
-      SleepSource.manual => (Icons.edit_rounded, const Color(0xFF94A3B8)),
-      SleepSource.estimated => (
+    final fuente = fuenteDeSueno(log);
+    final (icon, color, label) = switch (fuente) {
+      FuenteSueno.appleHealth => (
+          Icons.watch_rounded,
+          _verde,
+          'De Apple Health',
+        ),
+      FuenteSueno.enCama => (
+          Icons.watch_rounded,
+          _verde,
+          'De Apple Health (tiempo en cama)',
+        ),
+      FuenteSueno.manual => (
+          Icons.edit_rounded,
+          _indigo,
+          'Lo registraste tú',
+        ),
+      FuenteSueno.estimado => (
           Icons.auto_awesome_rounded,
-          const Color(0xFFFBBF24)
+          _ambar,
+          'Estimado con tu horario (${_hora(log.fellAsleep)} a ${_hora(log.wokeUp)})',
         ),
     };
-    final label = switch (source) {
-      SleepSource.device => 'Sincronizado desde tu dispositivo',
-      SleepSource.manual => 'Registro manual',
-      SleepSource.estimated => 'Estimado de tu perfil',
-    };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 6),
-          Text(label,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(icon, size: 18, color: color),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (fuente == FuenteSueno.estimado) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Aún no hay datos de Apple Health de esta noche. Si llegan, '
+              'reemplazan este estimado.',
               style: TextStyle(
-                  color: color, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                color: Color(0xFFFDE68A),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+              ),
+            ),
+          ],
         ],
       ),
     );

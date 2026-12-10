@@ -17,6 +17,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:elena_app/src/core/errors/validation_error.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_profile_estimate.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_stages.dart';
 
@@ -72,7 +73,7 @@ class SleepLogMapper {
     final wokeUp = _toDateTime(map['wokeUp']);
     final lastMealTime = _toDateTime(map['lastMealTime']);
 
-    return SleepLog(
+    final log = SleepLog(
       id: docId,
       fellAsleep: fellAsleep,
       wokeUp: wokeUp,
@@ -85,6 +86,14 @@ class SleepLogMapper {
       ),
       source: SleepSource.fromWire(map['source'] as String?),
     );
+    // SPEC-331 (P2): el toque viejo de "Sí, desperté" guardaba `sleep_<día>`
+    // SIN `source` con la hora exacta del reloj. Ese registro no lo escribió
+    // la persona: se lee como estimado para que Apple Health lo reemplace.
+    // Solo aplica a documentos sin `source`; los demás no se tocan.
+    if (map['source'] == null && tieneHuellaDelToque(log)) {
+      return log.copyWith(source: SleepSource.estimated);
+    }
+    return log;
     // No llamamos _validate aquí: el constructor de SleepLog ya valida
     // las invariantes SPEC-69 (rangos, no negativos) — duplicarlo aquí
     // sería redundante y la única invariante adicional de mapper

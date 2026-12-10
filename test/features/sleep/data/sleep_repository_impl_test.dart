@@ -60,9 +60,11 @@ Map<String, dynamic> _doc({
   required String id,
   required DateTime fellAsleep,
   required DateTime wokeUp,
+  String? source,
 }) {
   return {
     '__docId': id,
+    if (source != null) 'source': source,
     'fellAsleep': Timestamp.fromDate(fellAsleep),
     'wokeUp': Timestamp.fromDate(wokeUp),
     'lastMealTime':
@@ -102,19 +104,55 @@ void main() {
     expect(result?.id, 'hk_sleep_b');
   });
 
+  // SPEC-331 (5-dic-2026): ANTES gana el manual (bug del 17-jul). Carlos fijó
+  // el orden Apple Health > manual > estimado, así que dentro de la noche
+  // gana Apple Health aunque el manual haya sido registrado después.
   test(
-      'manual + auto de la MISMA noche, auto con wokeUp más tardío → gana el manual (bug reportado)',
+      'SPEC-331: manual + Apple Health de la MISMA noche → gana Apple Health (el manual queda debajo)',
       () async {
     final future = repo.watchLatest(userId).first;
     source.emit([
-      // El auto tiene wokeUp MÁS TARDÍO (típico: etapa "despierto"
-      // espuria del reloj) — antes del fix esto ganaba y desplazaba lo
-      // que el usuario registró a mano.
       _doc(
         id: 'hk_sleep_espurio',
         fellAsleep: DateTime(2026, 5, 26, 23),
         wokeUp: DateTime(2026, 5, 27, 7, 45),
+        source: 'device',
       ),
+      _doc(
+        id: 'sleep_20260527',
+        fellAsleep: DateTime(2026, 5, 26, 23),
+        wokeUp: DateTime(2026, 5, 27, 7),
+      ),
+    ]);
+    final result = await future;
+    expect(result?.id, 'hk_sleep_espurio');
+  });
+
+  test(
+      'SPEC-331: Apple Health gana aunque su despertar sea ANTERIOR al del manual',
+      () async {
+    final future = repo.watchLatest(userId).first;
+    source.emit([
+      _doc(
+        id: 'sleep_20260527',
+        fellAsleep: DateTime(2026, 5, 26, 22),
+        wokeUp: DateTime(2026, 5, 27, 8),
+      ),
+      _doc(
+        id: 'hk_sleep_reloj',
+        fellAsleep: DateTime(2026, 5, 26, 23, 10),
+        wokeUp: DateTime(2026, 5, 27, 6, 25),
+        source: 'device',
+      ),
+    ]);
+    final result = await future;
+    expect(result?.id, 'hk_sleep_reloj');
+  });
+
+  test('SPEC-331: el manual sigue ganando sobre el estimado confirmado',
+      () async {
+    final future = repo.watchLatest(userId).first;
+    source.emit([
       _doc(
         id: 'sleep_20260527',
         fellAsleep: DateTime(2026, 5, 26, 23),

@@ -85,6 +85,7 @@ SleepLog _sleep(Duration d) => SleepLog(
 List<Override> pillarOverrides({
   Duration? sleep,
   double sleepGoal = 8,
+  bool sleepUnconfirmed = false,
   bool hydrationReached = false,
   int exerciseMinutes = 0,
   int exerciseGoal = 20,
@@ -116,6 +117,9 @@ List<Override> pillarOverrides({
           .overrideWith((ref) => Stream<UserModel?>.value(user)),
       currentCycleSleepProvider
           .overrideWithValue(sleep == null ? null : _sleep(sleep)),
+      // SPEC-331: el sueño del ciclo puede ser un estimado sin confirmar.
+      cycleSleepIsUnconfirmedEstimateProvider
+          .overrideWithValue(sleepUnconfirmed),
       effectiveSleepGoalProvider.overrideWithValue(sleepGoal),
       effectiveExerciseGoalProvider.overrideWithValue(exerciseGoal),
     ];

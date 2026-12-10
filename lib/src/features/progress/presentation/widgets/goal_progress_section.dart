@@ -8,6 +8,15 @@ import 'package:elena_app/src/features/streak/application/streak_notifier.dart';
 import 'package:elena_app/src/features/goals/domain/user_goal.dart';
 import 'package:elena_app/src/features/goals/presentation/goal_icons.dart';
 
+/// Horas de sueño que avanzan la meta de sueño de "Mis objetivos".
+///
+/// SPEC-331 (P4): lee `countedLog`, no `lastLog`: un estimado sin confirmar se
+/// muestra en el pilar pero no avanza la meta (igual que racha y puntaje).
+final goalSleepHoursProvider = Provider<double>((ref) {
+  final log = ref.watch(sleepProvider.select((s) => s.countedLog));
+  return log == null ? 0 : log.duration.inMinutes / 60.0;
+});
+
 /// SPEC-15 + SPEC-168.0.C: sección "Mis objetivos" del Road Map de
 /// Avance Personal (Progreso). Una card por goal activo, con barra de
 /// progreso inicio→meta y el valor actual calculado según el tipo.
@@ -46,7 +55,7 @@ class GoalProgressSection extends ConsumerWidget {
     );
     final weeklyAdherence =
         ref.watch(streakProvider.select((s) => s.weeklyAdherence));
-    final sleepState = ref.watch(sleepProvider);
+    final sleepHours = ref.watch(goalSleepHoursProvider);
     final todayMinutes =
         ref.watch(exerciseProvider.select((s) => s.todayMinutes));
     final currentAmountLiters =
@@ -63,9 +72,7 @@ class GoalProgressSection extends ConsumerWidget {
         case GoalType.exerciseMinPerDay:
           return todayMinutes.toDouble();
         case GoalType.sleepHoursPerNight:
-          return sleepState.lastLog?.duration.inMinutes != null
-              ? sleepState.lastLog!.duration.inMinutes / 60.0
-              : 0;
+          return sleepHours;
         case GoalType.hydrationLitersPerDay:
           return currentAmountLiters;
         case GoalType.nutritionADominantPercent:

@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:elena_app/src/core/theme/app_theme.dart';
 import 'package:elena_app/src/features/fasting/application/fasting_notifier.dart';
 import 'package:elena_app/src/features/hydration/application/hydration_notifier.dart';
-import 'package:elena_app/src/features/sleep/application/sleep_notifier.dart';
 import 'package:elena_app/src/features/dashboard/domain/pillar_checks.dart';
 import 'package:elena_app/src/features/dashboard/domain/selected_pillar.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/daily_score_explainer_sheet.dart';
 import 'package:elena_app/src/features/dashboard/presentation/widgets/pillar_ring.dart';
+import 'package:elena_app/src/features/dashboard/presentation/widgets/sleep_pillar_ring.dart';
 import 'package:elena_app/src/features/exercise/application/exercise_notifier.dart';
 import 'package:elena_app/src/features/goals/application/goal_notifier.dart';
 import 'package:elena_app/src/features/goals/application/pillar_goal_providers.dart';
@@ -106,29 +106,6 @@ class DashboardPillarsRow extends ConsumerWidget {
       fallbackScore: nutritionScore,
       plan: ref.watch(mealPlanNotifierProvider).plan,
       ratedMeals: ref.watch(nutritionProvider.select((s) => s.hasRatedMeals)),
-    );
-
-    // SPEC-175 (2026-06-04): la regla "el sleep pertenece al ciclo"
-    // vive en `currentCycleSleepProvider`. Si no pertenece, devuelve
-    // null y el ring queda en 0. La regla canónica es:
-    //   wokeUp ∈ [startedAt - 18h, startedAt)
-    // Histórico: SPEC-149.2.bugfix2 introdujo la ventana 18h previas;
-    // SPEC-149.2.bugfix3 agregó el límite superior `< startedAt` para
-    // que el sleep post-startedAt no contara al ciclo recién abierto;
-    // SPEC-175 movió la lógica a un provider derivado limpio.
-    final cycleSleep = ref.watch(currentCycleSleepProvider);
-    // BUGFIX objetivos: meta de sueño desde "Mis objetivos" (SoT) con
-    // fallback a 8h. Antes el progreso usaba 8h y el completado 7h hardcoded;
-    // ahora ambos siguen el objetivo del usuario.
-    final sleepTargetH = ref.watch(effectiveSleepGoalProvider);
-    final sleepProgress = cycleSleep == null
-        ? 0.0
-        : (cycleSleep.duration.inMinutes / (sleepTargetH * 60)).clamp(0.0, 1.0);
-    // SPEC-326: la regla del check vive en `PillarChecks` (la comparte el
-    // widget del iPhone).
-    final sleepCompleted = PillarChecks.sleep(
-      cycleSleepDuration: cycleSleep?.duration,
-      goalHours: sleepTargetH,
     );
 
     // SPEC-255 RF-07: pista de pilar-ancla. Ayuno/Sueño son los únicos
@@ -263,15 +240,8 @@ class DashboardPillarsRow extends ConsumerWidget {
                     isRestDay: isFastingRestDay,
                     onTap: () => onSelectPillar(SelectedPillar.ayuno),
                   ),
-                  PillarRing(
-                    icon: Icons.nightlight_round,
-                    color: const Color(0xFF818CF8),
-                    progress: sleepProgress,
-                    label: 'Sueño',
-                    compact: true,
+                  SleepPillarRing(
                     isSelected: selectedPillar == SelectedPillar.sueno,
-                    completed: sleepCompleted,
-                    showPercent: true,
                     isStreakAnchor: showAnchorHint,
                     onTap: () => onSelectPillar(SelectedPillar.sueno),
                   ),

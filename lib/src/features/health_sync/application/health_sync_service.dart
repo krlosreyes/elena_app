@@ -50,6 +50,9 @@ import 'package:elena_app/src/features/health_sync/domain/health_sync_result.dar
 ///     bordes. Pedimos solo las 4 categorías de sueño "activo":
 ///     ASLEEP (genérico) + DEEP + LIGHT + REM. Si solo hay ASLEEP
 ///     (iPhone sin Watch) seguimos cubiertos.
+///     SPEC-331 (P1, 5-dic-2026): "En cama" se lee en una llamada APARTE
+///     (`_fetchInBedNights`) y solo para noches sin sueño dormido; nunca se
+///     mezcla en la consolidación de arriba.
 List<hp.HealthDataType> _typesFor(HealthMetric metric) {
   switch (metric) {
     case HealthMetric.weight:
@@ -498,16 +501,63 @@ class HealthSyncService {
     // por noche (una por cada etapa: IN_BED, ASLEEP, DEEP, LIGHT, REM,
     // a veces 20+ por sesión). Las consolidamos en 1 sample por noche
     // antes de devolverlas — el SleepLog ya espera 1 sesión por noche.
-    if (metric == HealthMetric.sleepSession && samples.isNotEmpty) {
-      final consolidated = _consolidateSleepByNight(samples);
-      consolidated.sort((a, b) => a.start.compareTo(b.start));
-      return consolidated;
+    if (metric == HealthMetric.sleepSession) {
+      final consolidated = samples.isEmpty
+          ? <HealthSample>[]
+          : _consolidateSleepByNight(samples);
+      // SPEC-331 (P1): "En cama" SOLO para las noches sin sueño dormido. Se
+      // lee en una llamada aparte y se consolida aparte: NUNCA entra a la
+      // consolidación de arriba (SPEC-173.bugfix1: inflaba la noche).
+      final enCama = await _fetchInBedNights(start, end, consolidated);
+      final todo = [...consolidated, ...enCama]
+        ..sort((a, b) => a.start.compareTo(b.start));
+      return todo;
     }
 
     // Orden cronológico: más viejo primero. Los notifiers procesan
     // en ese orden para que el más reciente quede como "actual".
     samples.sort((a, b) => a.start.compareTo(b.start));
     return samples;
+  }
+
+  /// SPEC-331 (P1): "En cama" de Apple Health (solo iPhone). Devuelve una
+  /// muestra por sesión, marcada `sleepStage: 'inbed'`, solo para las
+  /// sesiones que NO se solapan con sueño dormido ([asleepNights]).
+  ///
+  /// `SLEEP_IN_BED` comparte con ASLEEP/DEEP/LIGHT/REM el mismo tipo nativo
+  /// de HealthKit (análisis del sueño), así que NO se agrega a la lista de
+  /// permisos y no aparece ninguna hoja nueva. Un fallo o un permiso negado
+  /// devuelve lista vacía: sin error visible (H4, fuera de alcance).
+  Future<List<HealthSample>> _fetchInBedNights(
+    DateTime start,
+    DateTime end,
+    List<HealthSample> asleepNights,
+  ) async {
+    if (kIsWeb || !Platform.isIOS) return const [];
+    try {
+      final points = await _plugin.getHealthDataFromTypes(
+        types: [hp.HealthDataType.SLEEP_IN_BED],
+        startTime: start,
+        endTime: end,
+      ).timeout(const Duration(seconds: 30));
+      AppLogger.info(
+          'HealthSync: sleep/SLEEP_IN_BED → ${points.length} samples');
+      final raw = <HealthSample>[];
+      for (final p in _plugin.removeDuplicates(points)) {
+        final sample = _toSample(HealthMetric.sleepSession, p);
+        if (sample != null) raw.add(sample);
+      }
+      return inBedWithoutAsleep(
+        inBedNights: consolidateInBedByNight(raw),
+        asleepNights: asleepNights,
+      );
+    } on TimeoutException {
+      AppLogger.warning('HealthSync: sleep/SLEEP_IN_BED timeout — se omite');
+      return const [];
+    } catch (e) {
+      AppLogger.warning('HealthSync: sleep/SLEEP_IN_BED falló: $e');
+      return const [];
+    }
   }
 
   /// Consolida las muestras de sueño en una sesión por noche. Ver
@@ -614,6 +664,9 @@ class HealthSyncService {
         return 'light';
       case hp.HealthDataType.SLEEP_AWAKE:
         return 'awake';
+      case hp.HealthDataType.SLEEP_IN_BED:
+        // SPEC-331 (P1): tiempo en cama. Nunca se mezcla con el sueño dormido.
+        return kSleepStageInBed;
       default:
         return 'asleep';
     }
@@ -717,4 +770,59 @@ int unionMinutes(List<(DateTime, DateTime)> intervals) {
   }
   total += curEnd.difference(curStart).inMinutes;
   return total;
+}
+
+/// SPEC-331 (P1): consolida las muestras de "En cama" en una sesión por
+/// noche (une las que se tocan o se separan ≤ 2 h; iPhone + Watch reportando
+/// lo mismo no se cuenta dos veces). Cada resultado lleva
+/// `sleepStage: 'inbed'`, sin etapas, y `value` = minutos en cama.
+List<HealthSample> consolidateInBedByNight(List<HealthSample> raw) {
+  final inBed = raw.where((s) => s.sleepStage == kSleepStageInBed).toList()
+    ..sort((a, b) => a.start.compareTo(b.start));
+  if (inBed.isEmpty) return const [];
+
+  const maxGap = Duration(hours: 2);
+  final groups = <List<HealthSample>>[];
+  var current = <HealthSample>[inBed.first];
+  var currentEnd = inBed.first.end;
+  for (var i = 1; i < inBed.length; i++) {
+    final s = inBed[i];
+    if (s.start.difference(currentEnd) <= maxGap) {
+      current.add(s);
+      if (s.end.isAfter(currentEnd)) currentEnd = s.end;
+    } else {
+      groups.add(current);
+      current = [s];
+      currentEnd = s.end;
+    }
+  }
+  groups.add(current);
+
+  return groups.map((group) {
+    final start = group.first.start;
+    final end = group.map((s) => s.end).reduce((a, b) => a.isAfter(b) ? a : b);
+    return HealthSample(
+      metric: HealthMetric.sleepSession,
+      value: end.difference(start).inMinutes.toDouble(),
+      start: start,
+      end: end,
+      sourceName: group.first.sourceName,
+      uuid: group.first.uuid,
+      sleepStage: kSleepStageInBed,
+    );
+  }).toList();
+}
+
+/// SPEC-331 (P1): de las sesiones "En cama" deja solo las que NO se solapan
+/// con ninguna noche de sueño dormido ([asleepNights], ya consolidadas). Una
+/// noche con sueño dormido siempre usa ese dato, aunque sea corto.
+List<HealthSample> inBedWithoutAsleep({
+  required List<HealthSample> inBedNights,
+  required List<HealthSample> asleepNights,
+}) {
+  bool seSolapa(HealthSample a, HealthSample b) =>
+      a.start.isBefore(b.end) && a.end.isAfter(b.start);
+  return inBedNights
+      .where((cama) => !asleepNights.any((d) => seSolapa(cama, d)))
+      .toList();
 }

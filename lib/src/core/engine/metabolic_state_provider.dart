@@ -105,6 +105,7 @@ final metabolicStateProvider = Provider<MetabolicState>((ref) {
     weeklyAdherence: weeklyAdherence,
     weeklyQualityScore: weeklyQualityScore,
     lastSleepLog: lastSleepLog,
+    sleepEstimateUnconfirmed: sleepState.isEstimateUnconfirmed,
     mealPlan: mealPlan,
     // SPEC-72.9: el reloj se inyecta — el builder no llama DateTime.now()
     // internamente. Aquí pasamos el pulso de 10s para que el state sea

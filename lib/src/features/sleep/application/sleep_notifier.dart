@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:elena_app/src/core/analytics/analytics_events.dart';
+import 'package:elena_app/src/core/providers/ticker_providers.dart';
 import 'package:elena_app/src/core/orchestrator/biological_phases.dart';
 import 'package:elena_app/src/core/data/app_state_repository.dart';
 import 'package:elena_app/src/core/services/analytics_service.dart';
@@ -14,31 +15,52 @@ import 'package:elena_app/src/features/sleep/data/sleep_repository_impl.dart';
 import 'package:elena_app/src/features/metabolic_cycle/application/metabolic_cycle_providers.dart';
 import 'package:elena_app/src/features/metabolic_cycle/domain/metabolic_cycle.dart';
 import '../domain/sleep_log.dart';
+import '../domain/sleep_night_priority.dart';
+import '../domain/sleep_profile_estimate.dart';
+import '../domain/ultima_comida_antes_de_dormir.dart';
+import 'inicios_de_ayuno_provider.dart';
 import 'package:elena_app/src/shared/providers/user_provider.dart';
 import 'package:elena_app/src/shared/domain/models/user_model.dart';
 
 /// CLASE DE ESTADO (El contrato que el compilador no encontraba)
 class SleepState {
+  /// El sueño que vale ahora (SPEC-331): el ganador de la noche más reciente
+  /// según la prioridad Apple Health > "En cama" > manual > estimado, o el
+  /// estimado del perfil si esa noche no tiene ningún dato.
   final SleepLog? lastLog;
+
+  /// SPEC-331 (P4): `true` cuando [lastLog] es el estimado del perfil que la
+  /// persona NO confirmó. Se muestra en el pilar y entra al IMR, pero no
+  /// cuenta para la racha, el puntaje del día ni el cierre del día: para eso
+  /// se lee [countedLog].
+  final bool isEstimateUnconfirmed;
   final bool isSleepMode;
   final bool isSaving;
   final bool isWaitingForWakeUp;
 
   SleepState({
     this.lastLog,
+    this.isEstimateUnconfirmed = false,
     this.isSleepMode = false,
     this.isSaving = false,
     this.isWaitingForWakeUp = false,
   });
 
+  /// El sueño que cuenta para racha, puntaje del día y cierre del día:
+  /// [lastLog] salvo que sea un estimado sin confirmar (P4, CA-10/CA-11).
+  SleepLog? get countedLog => isEstimateUnconfirmed ? null : lastLog;
+
   SleepState copyWith({
     SleepLog? lastLog,
+    bool? isEstimateUnconfirmed,
     bool? isSleepMode,
     bool? isSaving,
     bool? isWaitingForWakeUp,
   }) {
     return SleepState(
       lastLog: lastLog ?? this.lastLog,
+      isEstimateUnconfirmed:
+          isEstimateUnconfirmed ?? this.isEstimateUnconfirmed,
       isSleepMode: isSleepMode ?? this.isSleepMode,
       isSaving: isSaving ?? this.isSaving,
       isWaitingForWakeUp: isWaitingForWakeUp ?? this.isWaitingForWakeUp,
@@ -65,9 +87,21 @@ class SleepNotifier extends StateNotifier<SleepState> {
   // tras un breve delay en vez de depender solo de `onDone`.
   Timer? _reconnectTimer;
 
+  /// SPEC-331: ganador de la noche guardada más reciente (lo que emite el
+  /// repositorio, o el guardado optimista de este notifier). El estado que ve
+  /// la app (`state.lastLog`) lo combina con el estimado del perfil.
+  SleepLog? _guardado;
+
+  /// SPEC-331: horario del onboarding de la cuenta actual (`null` sin sesión).
+  HorarioDeSueno? _horario;
+
   SleepNotifier(this._ref) : super(SleepState()) {
     _init();
   }
+
+  /// Hora actual. Las pruebas la sobrescriben para fijar el reloj (SPEC-331);
+  /// en producción es `DateTime.now()`.
+  DateTime reloj() => DateTime.now();
 
   /// Clave por día calendárico para el flag de wake-up.
   /// SPEC-228: persiste en Firestore (users/{uid}/app_state/sleep_wakeup)
@@ -93,7 +127,9 @@ class SleepNotifier extends StateNotifier<SleepState> {
         (previous, next) {
       next.whenData((user) {
         if (user != null) {
+          _horario = _horarioDe(user);
           _initSleepSubscription(user.id);
+          _recalcular();
         } else {
           // SPEC-11: Usuario cerró sesión — cancelar suscripción activa y
           // limpiar el estado para que el próximo usuario vea datos en blanco.
@@ -101,10 +137,90 @@ class SleepNotifier extends StateNotifier<SleepState> {
           _reconnectTimer = null;
           _sleepSubscription?.cancel();
           _sleepSubscription = null;
+          _guardado = null;
+          _horario = null;
           if (mounted) state = SleepState();
         }
       });
     }, fireImmediately: true);
+
+    // SPEC-331: el estimado aparece solo cuando pasa la hora de despertar del
+    // perfil; el pulso (10 s) lo recalcula sin escribir nada.
+    _ref.listen<AsyncValue<DateTime>>(
+      metabolicPulseProvider,
+      (_, __) => _recalcular(),
+    );
+    // SPEC-331 (ronda 3): un ciclo nuevo cambia la última comida del estimado.
+    _ref.listen<List<DateTime>>(
+      iniciosDeAyunoProvider,
+      (_, __) => _recalcular(),
+    );
+  }
+
+  /// Inicios de ayuno conocidos: los ciclos (la misma fuente que usa la
+  /// importación de Apple Health) y, si hay un ayuno ACTIVO, su inicio. Con el
+  /// ayuno roto, `startTime` es la hora de la ruptura y NO es una comida de la
+  /// noche, así que solo cuenta mientras el ayuno sigue activo.
+  List<DateTime> _iniciosDeAyuno() {
+    final ayuno = _ref.read(fastingProvider);
+    final inicio = ayuno.startTime;
+    return [
+      ..._ref.read(iniciosDeAyunoProvider),
+      if (ayuno.isActive && inicio != null) inicio,
+    ];
+  }
+
+  static HorarioDeSueno _horarioDe(UserModel user) => HorarioDeSueno(
+        dormirHora: user.profile.sleepTime.hour,
+        dormirMinuto: user.profile.sleepTime.minute,
+        despertarHora: user.profile.wakeUpTime.hour,
+        despertarMinuto: user.profile.wakeUpTime.minute,
+      );
+
+  static bool _mismoSueno(SleepLog? a, SleepLog? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    return a.id == b.id &&
+        a.fellAsleep == b.fellAsleep &&
+        a.wokeUp == b.wokeUp &&
+        a.lastMealTime == b.lastMealTime &&
+        a.source == b.source &&
+        a.subjectiveQuality == b.subjectiveQuality &&
+        a.sleepLatencyMinutes == b.sleepLatencyMinutes &&
+        a.nightAwakenings == b.nightAwakenings &&
+        a.stages == b.stages &&
+        a.duration == b.duration;
+  }
+
+  /// SPEC-331: combina lo guardado con el estimado del perfil y publica el
+  /// sueño vigente. Idempotente: no escribe en Firestore y no cambia el
+  /// estado si el resultado es el mismo (CA-4, CA-12).
+  void _recalcular() {
+    if (!mounted) return;
+    final horario = _horario;
+    // La última comida sale de la misma regla que Apple Health, el toque y el
+    // registro manual (`ultimaComidaAntesDeDormir`); así el IMR no cambia al
+    // confirmar ni al llegar el dato del reloj con los mismos datos.
+    final estimado = horario == null
+        ? null
+        : estimadoDelPerfil(
+            horario: horario,
+            now: reloj(),
+            iniciosDeAyuno: _iniciosDeAyuno(),
+          );
+    final vigente = suenoVigente(guardado: _guardado, estimado: estimado);
+    final sinConfirmar = vigente?.estimadoSinConfirmar ?? false;
+    if (_mismoSueno(state.lastLog, vigente?.log) &&
+        state.isEstimateUnconfirmed == sinConfirmar) {
+      return;
+    }
+    state = SleepState(
+      lastLog: vigente?.log,
+      isEstimateUnconfirmed: sinConfirmar,
+      isSleepMode: state.isSleepMode,
+      isSaving: state.isSaving,
+      isWaitingForWakeUp: state.isWaitingForWakeUp,
+    );
   }
 
   void _initSleepSubscription(String userId) {
@@ -120,9 +236,8 @@ class SleepNotifier extends StateNotifier<SleepState> {
     _sleepSubscription =
         _ref.read(sleepRepositoryProvider).watchLatest(userId).listen(
       (log) {
-        if (mounted) {
-          state = state.copyWith(lastLog: log);
-        }
+        _guardado = log;
+        _recalcular();
       },
       onError: (Object e) {
         AppLogger.warning('[SleepNotifier] stream error (transitorio): $e');
@@ -187,7 +302,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
     userAsync.whenData((user) async {
       if (user == null) return;
 
-      final now = DateTime.now();
+      final now = reloj();
 
       // SPEC-191: USO LEGÍTIMO — overlay informativo. `sleepTime` y
       // `wakeUpTime` se usan SOLO para decidir si mostrar el overlay
@@ -207,10 +322,20 @@ class SleepNotifier extends StateNotifier<SleepState> {
 
       if (!mounted) return;
 
+      // SPEC-331 (CA-7): si la noche ya tiene un dato de Apple Health o
+      // escrito por la persona, no hay nada que confirmar: el aviso no sale.
+      // El estimado (confirmado o no) no cuenta: es justo lo que el aviso
+      // confirma.
+      final guardado = _guardado;
+      final nocheYaTieneDato = guardado != null &&
+          fuenteDeSueno(guardado) != FuenteSueno.estimado &&
+          _mismoDiaCalendario(guardado.wokeUp, now);
+
       // Solo mostramos el overlay si está en rango Y NO ha confirmado.
       final bool inWakeUpWindow = now.isAfter(wakeTime) &&
           now.isBefore(wakeTime.add(const Duration(hours: 4))) &&
-          !wakeAlreadyConfirmed;
+          !wakeAlreadyConfirmed &&
+          !nocheYaTieneDato;
 
       final isNight = now.isAfter(sleepTime) || now.isBefore(wakeTime);
 
@@ -218,7 +343,16 @@ class SleepNotifier extends StateNotifier<SleepState> {
         isSleepMode: isNight,
         isWaitingForWakeUp: inWakeUpWindow,
       );
+      // SPEC-331: al dibujar Hoy se verifica el sueño de la noche (el estimado
+      // aparece al pasar la hora de despertar). No escribe nada.
+      _recalcular();
     });
+  }
+
+  static bool _mismoDiaCalendario(DateTime a, DateTime b) {
+    final x = a.toLocal();
+    final y = b.toLocal();
+    return x.year == y.year && x.month == y.month && x.day == y.day;
   }
 
   /// SPEC-138: id canónico de un registro de sueño por DÍA DE ATRIBUCIÓN.
@@ -232,10 +366,14 @@ class SleepNotifier extends StateNotifier<SleepState> {
 
   /// SPEC-234: acepta [subjectiveQuality] (1-5) opcional del overlay
   /// "¿Cómo dormiste?". Si se provee, se persiste en el SleepLog.
+  ///
+  /// SPEC-331: el toque ya NO crea un registro manual con la hora del toque.
+  /// Guarda el ESTIMADO CONFIRMADO de la noche (`source: estimated`, con las
+  /// horas del perfil y la calidad si se eligió), de modo que Apple Health lo
+  /// reemplaza cuando llega, aunque llegue después del toque (CA-5, CA-6).
   Future<void> confirmManualWakeUp({int? subjectiveQuality}) async {
-    final now = DateTime.now();
+    final now = reloj();
     final userAsync = _ref.read(currentUserStreamProvider);
-    final fastingState = _ref.read(fastingProvider);
     // SPEC-50: SleepRepository en lugar de UserRepository.
     final repo = _ref.read(sleepRepositoryProvider);
 
@@ -243,78 +381,64 @@ class SleepNotifier extends StateNotifier<SleepState> {
 
     final user = userAsync.value;
     if (user != null && user.id.isNotEmpty) {
-      // SPEC-138: hora de dormir = ocurrencia más reciente de `sleepTime` en o
-      // antes de `now`. Si la construida para hoy cae en el futuro respecto a
-      // `now`, fue el día anterior. Regla determinista que reemplaza la
-      // heurística frágil `now.hour < 12 && sleepTime.hour > 12`.
-      //
-      // SPEC-191: USO LEGÍTIMO — fallback heurístico para inferir
-      // `fellAsleep` cuando el usuario hace "manual wake up" sin haber
-      // registrado su hora de dormida real. NO define el día metabólico;
-      // solo arma el SleepLog con la mejor estimación posible.
-      // Ver METABOLIC_DAY_CONSTITUTION.md §9 — Test ácido.
-      DateTime sleepTimeThisCycle = DateTime(now.year, now.month, now.day,
-          user.profile.sleepTime.hour, user.profile.sleepTime.minute);
-      if (sleepTimeThisCycle.isAfter(now)) {
-        sleepTimeThisCycle =
-            sleepTimeThisCycle.subtract(const Duration(days: 1));
-      }
-
-      final docId = _attributionDocId(sleepTimeThisCycle, now);
-
-      // SPEC-231 BUG-B: guard ampliado. Antes solo comparaba docId exacto,
-      // pero los logs de HealthKit usan `hk_sleep_*` y Samsung Health usa
-      // `sh_sleep_*`, así que el guard nunca matcheaba → se creaba un
-      // duplicado manual que sobreescribía datos precisos del wearable.
-      //
-      // Ahora: si el lastLog tiene `wokeUp` en el mismo día calendárico
-      // que `now`, ya hay un registro válido para esta noche — no crear
-      // otro. El guard por docId exacto se mantiene como OR para el caso
-      // donde el sleep se atribuye a un día diferente (punto medio).
-      final lastLog = state.lastLog;
-      if (lastLog != null) {
-        final sameDocId = lastLog.id == docId;
-        final lastWokeLocal = lastLog.wokeUp.toLocal();
-        final nowLocal = now.toLocal();
-        final sameCalendarDay = lastWokeLocal.year == nowLocal.year &&
-            lastWokeLocal.month == nowLocal.month &&
-            lastWokeLocal.day == nowLocal.day;
-        if (sameDocId || sameCalendarDay) {
-          // SPEC-194: persistir la confirmación por (user, día calendárico).
-          await _markWakeUpConfirmed(user.id, now);
-          state = state.copyWith(
-            isWaitingForWakeUp: false,
-            isSleepMode: false,
-          );
-          AppLogger.debug(
-            'confirmManualWakeUp: ya hay registro para hoy '
-            '(id=${lastLog.id}, sameDoc=$sameDocId, sameCal=$sameCalendarDay), '
-            'no se sobreescribe',
-          );
-          return;
-        }
-      }
-
-      final realLog = SleepLog(
-        // SPEC-138: id por día de atribución (punto medio).
-        id: docId,
-        fellAsleep: sleepTimeThisCycle,
-        wokeUp: now,
-        lastMealTime: fastingState.startTime ??
-            sleepTimeThisCycle.subtract(const Duration(hours: 4)),
-        // SPEC-234: calidad subjetiva del overlay "¿Cómo dormiste?"
-        subjectiveQuality: subjectiveQuality,
+      // SPEC-191: USO LEGÍTIMO — el horario del perfil arma el estimado de la
+      // noche. NO define el día metabólico. Ver METABOLIC_DAY_CONSTITUTION.md
+      // §9 — Test ácido.
+      final estimado = estimadoDelPerfil(
+        horario: _horarioDe(user),
+        now: now,
+        iniciosDeAyuno: _iniciosDeAyuno(),
       );
+
+      // SPEC-231 BUG-B (ampliado por SPEC-331): si la noche ya tiene un
+      // registro guardado (Apple Health, manual o estimado ya confirmado) no
+      // se crea otro. Se lee `_guardado` y NO `state.lastLog`: este último
+      // puede ser el estimado sin confirmar de esta misma mañana, que no
+      // existe en Firestore.
+      final guardado = _guardado;
+      if (estimado == null ||
+          (guardado != null &&
+              (guardado.id == estimado.id ||
+                  _mismoDiaCalendario(guardado.wokeUp, now)))) {
+        // SPEC-194: persistir la confirmación por (user, día calendárico).
+        await _markWakeUpConfirmed(user.id, now);
+        state = state.copyWith(
+          isWaitingForWakeUp: false,
+          isSleepMode: false,
+        );
+        // SPEC-331 (CA-2): la calidad marcada no se pierde si la noche ya
+        // tiene Apple Health sin calidad propia: se guarda en el estimado
+        // confirmado de esa noche y la lectura se la pasa al dato del reloj.
+        if (estimado != null &&
+            guardado != null &&
+            subjectiveQuality != null &&
+            guardado.subjectiveQuality == null &&
+            (fuenteDeSueno(guardado) == FuenteSueno.appleHealth ||
+                fuenteDeSueno(guardado) == FuenteSueno.enCama)) {
+          unawaited(_guardarCalidadDelToque(
+            user.id,
+            estimado.copyWith(subjectiveQuality: subjectiveQuality),
+          ));
+        }
+        AppLogger.debug(
+          'confirmManualWakeUp: la noche ya tiene registro '
+          '(id=${guardado?.id}), no se crea otro',
+        );
+        return;
+      }
+
+      final realLog = estimado.copyWith(subjectiveQuality: subjectiveQuality);
 
       // SPEC-206 (offline-first): la UI lee `state.lastLog`, así que el cierre
       // del sueño se refleja al instante y los writes van a la caché (sync al
       // reconectar). Antes el `await` colgaba offline → sueño nunca cerraba.
+      _guardado = realLog;
       state = state.copyWith(
-        lastLog: realLog,
         isWaitingForWakeUp: false,
         isSleepMode: false,
         isSaving: false,
       );
+      _recalcular();
       // SPEC-193/194: analytics (se auto-encola sin red) + coaching.
       AnalyticsService.logEvent(
         AnalyticsEvents.pillarLogged,
@@ -330,6 +454,20 @@ class SleepNotifier extends StateNotifier<SleepState> {
     }
   }
 
+  /// SPEC-331 (CA-2): guarda el estimado confirmado que solo lleva la calidad
+  /// del toque, salvo que ya exista un documento con ese id (por ejemplo un
+  /// registro manual escondido bajo Apple Health): ese no se pisa.
+  Future<void> _guardarCalidadDelToque(String uid, SleepLog portador) async {
+    final repo = _ref.read(sleepRepositoryProvider);
+    try {
+      final existente = await repo.getById(uid, portador.id);
+      if (existente != null) return;
+      await repo.save(uid, portador);
+    } catch (e) {
+      AppLogger.error('Persistencia de la calidad del toque falló', e);
+    }
+  }
+
   Future<void> saveManualSleep({
     required TimeOfDay bedtime,
     required TimeOfDay wakeTime,
@@ -340,9 +478,8 @@ class SleepNotifier extends StateNotifier<SleepState> {
     int? nightAwakenings,
     int? subjectiveQuality,
   }) async {
-    final now = DateTime.now();
+    final now = reloj();
     final userAsync = _ref.read(currentUserStreamProvider);
-    final fastingState = _ref.read(fastingProvider);
     // SPEC-50: SleepRepository en lugar de UserRepository.
     final repo = _ref.read(sleepRepositoryProvider);
 
@@ -370,8 +507,7 @@ class SleepNotifier extends StateNotifier<SleepState> {
         id: _attributionDocId(bedtimeDt, wakeTimeDt),
         fellAsleep: bedtimeDt,
         wokeUp: wakeTimeDt,
-        lastMealTime: fastingState.startTime ??
-            bedtimeDt.subtract(const Duration(hours: 4)),
+        lastMealTime: ultimaComidaAntesDeDormir(bedtimeDt, _iniciosDeAyuno()),
         sleepLatencyMinutes: sleepLatencyMinutes,
         nightAwakenings: nightAwakenings,
         subjectiveQuality: subjectiveQuality,
@@ -379,11 +515,12 @@ class SleepNotifier extends StateNotifier<SleepState> {
 
       // SPEC-206 (offline-first): registro optimista (la UI lee state.lastLog)
       // + writes no bloqueantes. Antes el `await` colgaba offline.
+      _guardado = realLog;
       state = state.copyWith(
-        lastLog: realLog,
         isSaving: false,
         isWaitingForWakeUp: false,
       );
+      _recalcular();
       // SPEC-193/194: analytics (se auto-encola sin red) + coaching.
       AnalyticsService.logEvent(
         AnalyticsEvents.pillarLogged,
@@ -396,9 +533,8 @@ class SleepNotifier extends StateNotifier<SleepState> {
       // SPEC-194: registrar sueño manualmente también baja el overlay.
       unawaited(_markWakeUpConfirmed(user.id, now));
 
-      AppLogger.debug(
-        'Registro manual de sueño guardado: ${realLog.duration.inHours}h',
-      );
+      // SPEC-331: sin horas ni duración en los registros (datos de salud).
+      AppLogger.debug('Registro manual de sueño guardado: ${realLog.id}');
     } catch (e, stackTrace) {
       // Errores SÍNCRONOS (construcción de fechas/log). El write ya no lanza.
       AppLogger.error('Error en saveManualSleep', e, stackTrace);
@@ -425,19 +561,24 @@ class SleepNotifier extends StateNotifier<SleepState> {
     if (state.isSaving) return;
     final lastLog = state.lastLog;
     if (lastLog == null) return;
+    // SPEC-331: el estimado sin confirmar no existe en Firestore; no hay nada
+    // que borrar (borrar un estimado haría que reapareciera).
+    if (state.isEstimateUnconfirmed) return;
 
     final uid = _ref.read(authStateProvider).value?.uid;
     if (uid == null) return;
 
-    // SPEC-206 (offline-first): borrado optimista del state local + delete no
-    // bloqueante. NO usamos copyWith porque su contrato interpreta `null` como
-    // "no sobrescribir"; construimos uno nuevo con lastLog explícitamente null.
+    // SPEC-206 (offline-first): borrado optimista del estado local + delete no
+    // bloqueante. SPEC-331: lo guardado queda vacío y `_recalcular` decide qué
+    // se ve (el estimado del perfil si la noche ya terminó).
     state = SleepState(
       lastLog: null,
       isSleepMode: state.isSleepMode,
       isSaving: false,
       isWaitingForWakeUp: state.isWaitingForWakeUp,
     );
+    _guardado = null;
+    _recalcular();
     unawaited(
       _ref.read(sleepRepositoryProvider).delete(uid, lastLog.id).then((_) {
         AppLogger.debug('Registro de sueño eliminado: ${lastLog.id}');
@@ -583,6 +724,19 @@ class SleepCycleMembership {
   }
 }
 
+/// SPEC-331: `true` cuando el sueño del ciclo actual es el ESTIMADO del
+/// horario del perfil que la persona no confirmó. Las pantallas que muestran
+/// avance de sueño (anillo de Hoy, "Tu avance de hoy" en Objetivos) lo usan
+/// para indicar horas estimadas, sin barra ni 100 %. El pilar y el IMR leen el
+/// mismo dato por su cuenta.
+final cycleSleepIsUnconfirmedEstimateProvider = Provider<bool>((ref) {
+  final log = ref.watch(currentCycleSleepProvider);
+  if (log == null) return false;
+  final sinConfirmar =
+      ref.watch(sleepProvider.select((s) => s.isEstimateUnconfirmed));
+  return sinConfirmar && fuenteDeSueno(log) == FuenteSueno.estimado;
+});
+
 final currentCycleSleepProvider = Provider<SleepLog?>((ref) {
   final sleep = ref.watch(sleepProvider);
   if (sleep.lastLog == null) {
@@ -615,8 +769,8 @@ final currentCycleSleepProvider = Provider<SleepLog?>((ref) {
   // reproducir el bug a ciegas otra vez.
   AppLogger.debug(
     '[currentCycleSleepProvider] lastLog.id=${sleep.lastLog!.id} '
-    'wokeUp=${sleep.lastLog!.wokeUp} cycleId=${cycle?.cycleId} '
-    'cycleStartedAt=${cycle?.startedAt} resolved=${resolved?.id}',
+    '(${fuenteDeSueno(sleep.lastLog!).name}) cycleId=${cycle?.cycleId} '
+    'resolved=${resolved?.id}',
   );
   return resolved;
 });

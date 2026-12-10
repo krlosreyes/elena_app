@@ -125,6 +125,9 @@ Future<Map<String, bool>> _checks(
             .overrideWith((ref) => Stream<UserModel?>.value(null)),
         currentCycleSleepProvider
             .overrideWithValue(sleep == null ? null : _sleep(sleep)),
+        // SPEC-331: el anillo de Sueño también lee si el sueño es un estimado
+        // sin confirmar; aquí es siempre un registro confirmado.
+        cycleSleepIsUnconfirmedEstimateProvider.overrideWithValue(false),
         effectiveSleepGoalProvider.overrideWithValue(sleepGoal),
         effectiveExerciseGoalProvider.overrideWithValue(exerciseGoal),
       ],

@@ -8,12 +8,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:elena_app/src/core/services/app_logger.dart';
-import 'package:elena_app/src/core/services/day_boundary_resolver.dart';
 import 'package:elena_app/src/features/sleep/data/mappers/sleep_log_mapper.dart';
 import 'package:elena_app/src/features/sleep/data/sources/firestore_sleep_v1_source.dart';
 import 'package:elena_app/src/features/sleep/data/sources/sleep_data_source.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
-import 'package:elena_app/src/features/sleep/domain/sleep_quality_classifier.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_night_priority.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_repository.dart';
 
 class SleepRepositoryImpl implements SleepRepository {
@@ -53,82 +52,49 @@ class SleepRepositoryImpl implements SleepRepository {
   /// Agrupa [recent] por noche de atribución (mismo criterio que
   /// `SleepNotifier._attributionDocId`: día del punto medio del
   /// intervalo `[fellAsleep, wokeUp]`) y devuelve el sueño vigente de
-  /// la noche MÁS RECIENTE.
+  /// la noche MÁS RECIENTE que tenga un dato válido.
   ///
-  /// Dentro de esa noche, un registro MANUAL (`id` empieza con
-  /// `sleep_` — el mismo prefijo que usan `confirmManualWakeUp` y
-  /// `saveManualSleep`) gana sobre cualquier registro automático
-  /// (`hk_*` de HealthKit/Health Connect, `sh_*` de Samsung Health) de
-  /// esa misma noche, sin importar cuál tenga el `wokeUp` más tardío.
-  /// Si no hay manual, gana el automático con `wokeUp` más tardío
-  /// dentro de la noche (comportamiento previo, sin cambios).
+  /// SPEC-331: dentro de la noche manda la prioridad de Carlos
+  /// (`suenoDeLaNoche`): 1) Apple Health, 2) "En cama" de Apple Health,
+  /// 3) lo que la persona registró a mano, 4) el estimado confirmado. Esto
+  /// reemplaza el "manual gana" del 17-jul (bc8338a, ec9e047) frente a Apple
+  /// Health; frente al estimado el manual sigue ganando. El filtro nocturno
+  /// del 17-jul (siestas y fragmentos fuera) se aplica igual, salvo al
+  /// estimado.
   ///
-  /// `null` si [recent] está vacía.
+  /// `null` si [recent] está vacía o ninguna noche tiene dato válido.
   static SleepLog? _resolveLatest(List<SleepLog> recent) {
     if (recent.isEmpty) {
       AppLogger.debug('[SleepRepositoryImpl] watchLatest: ventana vacía');
       return null;
     }
 
-    // 17-jul (Carlos: "solo tenemos en cuenta el sueño nocturno y de
-    // calidad"): descartamos siestas y fragmentos ANTES de agrupar por
-    // noche. Sin esto, una siesta vespertina comparte noche de
-    // atribución con el sueño real y, al no haber manual, gana por
-    // tener `wokeUp` más tardío — ver SleepQualityClassifier para el
-    // caso completo. Esta resolución alimenta también Score del día e
-    // IMR (ambos leen `sleep.lastLog`), así que el filtro los protege
-    // a los tres por cascada.
-    final qualified =
-        recent.where(SleepQualityClassifier.isNocturnalQualitySleep).toList();
-    if (qualified.isEmpty) {
+    final porNoche = suenoPorNoche(recent);
+    if (porNoche.isEmpty) {
       AppLogger.debug(
         '[SleepRepositoryImpl] watchLatest: ${recent.length} docs en '
         'ventana, ninguno nocturno-de-calidad (solo siestas/fragmentos)',
       );
       return null;
     }
-
-    final byNight = <String, List<SleepLog>>{};
-    for (final log in qualified) {
-      final night = DayBoundaryResolver.attributionDayKey(
-        start: log.fellAsleep,
-        end: log.wokeUp,
-      );
-      byNight.putIfAbsent(night, () => []).add(log);
-    }
-
-    // Claves en formato YYYYMMDD — comparación de string coincide con
-    // orden cronológico, no hace falta parsear a DateTime.
-    final latestNight =
-        byNight.keys.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
-    final candidates = byNight[latestNight]!;
-
-    SleepLog? manual;
-    SleepLog? bestAuto;
-    for (final log in candidates) {
-      final isManual = log.id.startsWith('sleep_');
-      if (isManual) {
-        if (manual == null || log.wokeUp.isAfter(manual.wokeUp)) {
-          manual = log;
-        }
-      } else {
-        if (bestAuto == null || log.wokeUp.isAfter(bestAuto.wokeUp)) {
-          bestAuto = log;
-        }
-      }
-    }
-
-    final resolved = manual ?? bestAuto;
-    // 17-jul (diagnóstico, Carlos: "el anillo muestra cero"): visibilidad
-    // de qué ventana llegó y qué se resolvió — si `resolved` es null acá
-    // a pesar de que `recent` no estaba vacío, es un bug de esta función
-    // (no debería pasar: todo grupo no vacío produce manual o bestAuto).
+    final resolved = porNoche.first;
+    // Diagnóstico: solo id y procedencia (SPEC-331, datos de salud fuera de
+    // los registros).
     AppLogger.debug(
       '[SleepRepositoryImpl] watchLatest: ${recent.length} docs en '
-      'ventana, noche más reciente=$latestNight '
-      '(${candidates.length} candidatos), resuelto=${resolved?.id}',
+      'ventana, resuelto=${resolved.id} (${fuenteDeSueno(resolved).name})',
     );
     return resolved;
+  }
+
+  /// SPEC-331 (CA-9): un sueño por noche — el ganador de la prioridad —,
+  /// de la noche más reciente a la más antigua. Lo usan el gráfico de Sueño
+  /// de Análisis y la tarjeta semanal. [limit] es la ventana de DOCUMENTOS
+  /// leídos (igual que `watchRecent`); nunca se rellenan noches sin
+  /// documento con estimados.
+  @override
+  Stream<List<SleepLog>> watchPorNoche(String userId, {int limit = 7}) {
+    return watchRecent(userId, limit: limit).map(suenoPorNoche);
   }
 
   @override

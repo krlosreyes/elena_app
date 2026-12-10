@@ -33,11 +33,17 @@ abstract class SleepRepository {
   /// silencio (mismo patrón que `watchLatest`).
   Stream<List<SleepLog>> watchRecent(String userId, {int limit = 7});
 
+  /// SPEC-331 (CA-9): un sueño por noche — el que gana según la prioridad
+  /// Apple Health > "En cama" > manual > estimado confirmado —, de la noche
+  /// más reciente a la más antigua. [limit] es la ventana de documentos
+  /// leídos. No inventa estimados para noches sin documento.
+  Stream<List<SleepLog>> watchPorNoche(String userId, {int limit = 7});
+
   /// 17-jul: lectura puntual por id (no stream). `null` si no existe o
   /// si el doc está corrupto (mismo criterio silencioso que
-  /// `watchLatest`/`watchRecent`). Usado por `HealthImportService` para
-  /// el guard "manual gana sobre auto" — ver comentario en
-  /// `sleep_data_source.dart`.
+  /// `watchLatest`/`watchRecent`). Desde SPEC-331 la importación ya no lo
+  /// usa (se quitó el guard "manual gana sobre auto"); lo usa el toque del
+  /// aviso para no pisar un `sleep_<noche>` ya existente.
   Future<SleepLog?> getById(String userId, String docId);
 
   /// Persiste o sobrescribe un ciclo de sueño usando `log.id` como

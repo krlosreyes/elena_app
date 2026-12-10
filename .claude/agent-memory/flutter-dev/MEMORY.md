@@ -7,3 +7,4 @@
 - [Widget y ayuno bloqueado](leccion-widget-ayuno-bloqueado.md) — meta 0 (E6) si el cribado bloquea; clockScreeningBlocksFasting y cómo probarlo
 - [Widget v2: vistas SwiftUI](leccion-widget-v2-vistas-swiftui.md) — ViewThatFits, ProgressView, entorno no escribible, arnés de capturas
 - [Widget V3: mediano](leccion-widget-v3-mediano.md) — familias en default, RequiresWidth, textos cortados con «…», ensureVisible en la guía
+- [Sueño por noche SPEC-331](leccion-sueno-spec331.md) — lastLog vs countedLog, arnés del notifier real, trampas de widget y mutación

@@ -11,7 +11,9 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:elena_app/src/core/services/day_boundary_resolver.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_log.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_night_priority.dart';
 import 'package:elena_app/src/features/sleep/domain/sleep_repository.dart';
+import 'package:elena_app/src/features/sleep/domain/sleep_source.dart';
 import 'package:elena_app/src/features/health_sync/application/samsung_health_service.dart'
     as samsung_health;
 import 'package:elena_app/src/features/exercise/domain/exercise_log.dart';
@@ -43,6 +45,11 @@ class _FakeSleepRepository implements SleepRepository {
   /// service no se valida el historial — Stream.empty() es suficiente.
   @override
   Stream<List<SleepLog>> watchRecent(String userId, {int limit = 7}) =>
+      const Stream.empty();
+
+  /// SPEC-331: una cifra por noche. Tampoco se valida acá.
+  @override
+  Stream<List<SleepLog>> watchPorNoche(String userId, {int limit = 7}) =>
       const Stream.empty();
 
   /// 17-jul: nuevo método del contrato (guard "manual gana sobre
@@ -109,6 +116,7 @@ HealthSample _sleepSample({
   required DateTime fellAsleep,
   required DateTime wokeUp,
   String? uuid,
+  String? stage,
 }) =>
     HealthSample(
       metric: HealthMetric.sleepSession,
@@ -117,6 +125,7 @@ HealthSample _sleepSample({
       end: wokeUp,
       sourceName: 'iPhone',
       uuid: uuid,
+      sleepStage: stage,
     );
 
 HealthSample _stepsSample({
@@ -314,12 +323,12 @@ void main() {
       expect(sleepRepo.saved.first.lastMealTime, DateTime(2026, 5, 26, 19, 45));
     });
 
-    // 17-jul: "manual gana sobre auto" (Carlos reportó "sueño sigue sin
-    // actualizar" — un sync automático posterior desplazaba en el
-    // Dashboard lo que el usuario acababa de registrar a mano, porque
-    // watchLatest elige por `wokeUp` más reciente sin importar origen).
+    // SPEC-331 (5-dic-2026, Carlos: Apple Health va primero): ANTES de esta
+    // SPEC el sample se descartaba si ya existía `sleep_<día>` ("manual gana",
+    // 17-jul). Ahora SIEMPRE se importa (CA-3) y el `sleep_<día>` queda
+    // intacto: la prioridad la decide la lectura por noche.
     test(
-        'sample de wearable se descarta si ya existe registro manual de esa noche',
+        'CA-3: el sample de wearable se importa aunque ya exista registro manual de esa noche',
         () async {
       final fellAsleep = DateTime(2026, 5, 26, 23);
       final wokeUp = DateTime(2026, 5, 27, 7);
@@ -327,23 +336,18 @@ void main() {
         start: fellAsleep,
         end: wokeUp,
       )}';
-      // Simula que el usuario ya confirmó su sueño a mano ANTES de que
-      // corra el auto-sync.
-      sleepRepo.saved.add(SleepLog(
+      final manual = SleepLog(
         id: manualDocId,
         fellAsleep: fellAsleep,
         wokeUp: wokeUp,
         lastMealTime: fellAsleep.subtract(const Duration(hours: 4)),
-      ));
+      );
+      sleepRepo.saved.add(manual);
 
       final summary = await service.importResult(
         userId,
         _resultWith({
           HealthMetric.sleepSession: [
-            // Mismo intervalo de noche, pero un `wokeUp` más tardío —
-            // el escenario real que desplazaba el dato manual antes
-            // del fix (watchLatest hubiera elegido este por ser más
-            // reciente).
             _sleepSample(
               fellAsleep: fellAsleep,
               wokeUp: wokeUp.add(const Duration(minutes: 45)),
@@ -353,9 +357,113 @@ void main() {
         }),
       );
 
-      expect(summary.sleepSessionsImported, 0);
-      expect(sleepRepo.saved.length, 1);
-      expect(sleepRepo.saved.single.id, manualDocId);
+      expect(summary.sleepSessionsImported, 1);
+      expect(sleepRepo.saved.length, 2);
+      expect(sleepRepo.saved.last.id, 'hk_sleep_watch-etapa-espuria');
+      expect(sleepRepo.saved.last.source, SleepSource.device);
+      expect(sleepRepo.saved.first, same(manual),
+          reason: 'el documento sleep_<día> no se modifica');
+    });
+
+    test(
+        'CA-3: con un estimado confirmado de esa noche, Apple Health se importa',
+        () async {
+      final dormir = DateTime(2026, 5, 26, 22);
+      final despertar = DateTime(2026, 5, 27, 6);
+      final estimadoId = 'sleep_${DayBoundaryResolver.attributionDayKey(
+        start: dormir,
+        end: despertar,
+      )}';
+      sleepRepo.saved.add(SleepLog(
+        id: estimadoId,
+        fellAsleep: dormir,
+        wokeUp: despertar,
+        lastMealTime: dormir.subtract(const Duration(hours: 4)),
+        source: SleepSource.estimated,
+      ));
+
+      final summary = await service.importResult(
+        userId,
+        _resultWith({
+          HealthMetric.sleepSession: [
+            _sleepSample(
+              fellAsleep: DateTime(2026, 5, 26, 23, 10),
+              wokeUp: DateTime(2026, 5, 27, 6, 25),
+              uuid: 'reloj',
+            ),
+          ],
+        }),
+      );
+
+      expect(summary.sleepSessionsImported, 1);
+      expect(sleepRepo.saved.map((l) => l.id), [estimadoId, 'hk_sleep_reloj']);
+    });
+
+    test('CA-12: sincronizar 3 veces los mismos datos deja los mismos ids',
+        () async {
+      for (var i = 0; i < 3; i++) {
+        await service.importResult(
+          userId,
+          _resultWith({
+            HealthMetric.sleepSession: [
+              _sleepSample(
+                fellAsleep: DateTime(2026, 5, 26, 23, 10),
+                wokeUp: DateTime(2026, 5, 27, 6, 25),
+                uuid: 'reloj',
+              ),
+            ],
+          }),
+        );
+      }
+      // El fake apila cada `save`; el id es el mismo: en Firestore es un
+      // `set` idempotente sobre un solo documento.
+      expect(sleepRepo.saved.map((l) => l.id).toSet(), {'hk_sleep_reloj'});
+    });
+
+    test(
+        'SPEC-331 (P1): una sesión "En cama" se guarda con id hk_inbed_ y sin etapas',
+        () async {
+      final summary = await service.importResult(
+        userId,
+        _resultWith({
+          HealthMetric.sleepSession: [
+            _sleepSample(
+              fellAsleep: DateTime(2026, 5, 26, 22, 40),
+              wokeUp: DateTime(2026, 5, 27, 6, 30),
+              uuid: 'cama-1',
+              stage: kSleepStageInBed,
+            ),
+          ],
+        }),
+      );
+      expect(summary.sleepSessionsImported, 1);
+      final log = sleepRepo.saved.single;
+      expect(log.id, 'hk_inbed_cama-1');
+      expect(log.source, SleepSource.device);
+      expect(log.stages, isNull);
+      expect(fuenteDeSueno(log), FuenteSueno.enCama);
+    });
+
+    test(
+        'SPEC-331 (P1): "En cama" sin uuid usa el inicio como id (idempotente)',
+        () async {
+      final muestra = _sleepSample(
+        fellAsleep: DateTime(2026, 5, 26, 22, 40),
+        wokeUp: DateTime(2026, 5, 27, 6, 30),
+        stage: kSleepStageInBed,
+      );
+      await service.importResult(
+          userId,
+          _resultWith({
+            HealthMetric.sleepSession: [muestra]
+          }));
+      await service.importResult(
+          userId,
+          _resultWith({
+            HealthMetric.sleepSession: [muestra]
+          }));
+      expect(sleepRepo.saved.map((l) => l.id).toSet().length, 1);
+      expect(sleepRepo.saved.first.id, startsWith(kPrefijoIdEnCama));
     });
 
     test(
@@ -378,7 +486,7 @@ void main() {
     });
 
     test(
-        'Samsung Health: sesión se descarta si ya existe registro manual de esa noche',
+        'SPEC-331: Samsung Health también se importa aunque ya exista registro manual de esa noche',
         () async {
       final start = DateTime(2026, 5, 26, 23);
       final end = DateTime(2026, 5, 27, 7);
@@ -402,9 +510,10 @@ void main() {
         ),
       ]);
 
-      expect(imported, 0);
-      expect(sleepRepo.saved.length, 1);
-      expect(sleepRepo.saved.single.id, manualDocId);
+      expect(imported, 1);
+      expect(sleepRepo.saved.length, 2);
+      expect(sleepRepo.saved.first.id, manualDocId);
+      expect(sleepRepo.saved.last.id, startsWith('sh_sleep_'));
     });
   });
 
