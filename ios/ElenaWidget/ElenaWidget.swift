@@ -21,7 +21,8 @@ struct ElenaEntry: TimelineEntry {
 
 struct ElenaProvider: TimelineProvider {
     /// Datos de ejemplo para la galería y el marcador de posición: un ayuno
-    /// de 16 h con 13 h 20 min y 2 de 4 metas. No son datos de nadie.
+    /// de 16 h con 13 h 20 min y 1 de 4 metas, con un avance de ejemplo (V4,
+    /// sin estimado). No son datos de nadie.
     private func sampleEntry(now: Date = Date()) -> ElenaEntry {
         let start = now.addingTimeInterval(-(13 * 3600 + 20 * 60))
         let snapshot = WidgetSnapshot(
@@ -32,7 +33,12 @@ struct ElenaProvider: TimelineProvider {
             closeDay: start.addingTimeInterval(24.5 * 3600),
             stale: start.addingTimeInterval(50 * 3600),
             metasValidUntil: start.addingTimeInterval(24.5 * 3600),
-            goals: WidgetGoals(sleep: true, water: true, exercise: false, meals: false)
+            goals: WidgetGoals(sleep: true, water: false, exercise: false, meals: false),
+            progress: WidgetProgress(
+                sleep: WidgetPillarAmount(cur: 480, goal: 480),
+                water: WidgetPillarAmount(cur: 1250, goal: 2500),
+                exercise: WidgetPillarAmount(cur: 10, goal: 20),
+                meals: WidgetPillarAmount(cur: 0, goal: 2))
         )
         return ElenaEntry(date: now, snapshot: snapshot, hideOnLock: false)
     }

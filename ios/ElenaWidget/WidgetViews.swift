@@ -100,6 +100,14 @@ extension ElenaEntry {
         }
     }
 
+    /// Avance que se dibuja (CA-V4-7): solo en E1, E2, E3, E5 y E6 con metas
+    /// vigentes. En E0, E4, E7, metas vencidas y Oculto no hay anillos ni
+    /// cifras.
+    func progress(for display: WidgetDisplay) -> WidgetProgress? {
+        drawsPillarProgress(state: display.state, goalsVisible: display.goalsVisible)
+            ? snapshot.progress : nil
+    }
+
     /// Texto para VoiceOver: el estado completo ("Metas de hoy, 2 de 4").
     func goalsAccessibility(for display: WidgetDisplay) -> String {
         let g = snapshot.goals ?? .none
@@ -317,20 +325,112 @@ struct GoalBadge: View {
     }
 }
 
+/// Anillo de avance de un pilar (V4). Cumplido: círculo relleno con el color
+/// del pilar y su glifo calado (el ✓ en el centro o, con cifra al lado, el
+/// ícono). Pendiente: riel completo y arco continuo desde las 12, con el ícono
+/// al centro. Sueño estimado sin confirmar: arco discontinuo y en tono suave.
+/// Sin avance utilizable: como en el build 100 (`GoalBadge`). Se distinguen
+/// por forma, no por color (P-V4-5).
+struct PillarRing: View {
+    let pillar: WidgetPillar
+    let amount: WidgetPillarAmount?
+    let done: Bool
+    let style: SmallStyle
+    let placement: CheckPlacement
+    var diameter: CGFloat = 26
+
+    private var lineWidth: CGFloat { max(3, (diameter * 0.12).rounded()) }
+
+    var body: some View {
+        let kind = ringStyle(done: done, amount: amount)
+        Group {
+            if kind == .plain {
+                GoalBadge(
+                    symbol: pillar.symbol, name: pillar.name, done: done,
+                    color: style.pillar(pillar.rawValue), pendingColor: style.ink2,
+                    onFill: style.onFill, diameter: diameter
+                )
+            } else {
+                ring(kind)
+                    .frame(width: diameter, height: diameter)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(pillarSpoken(pillar, amount: amount, done: done))
+            }
+        }
+        .widgetAccentableIf(done)
+    }
+
+    @ViewBuilder
+    private func ring(_ kind: RingStyle) -> some View {
+        let fraction = ringFraction(done: done, amount: amount)
+        let color = style.pillar(pillar.rawValue)
+        if fraction >= 1 {
+            // Lleno si y solo si cumplido.
+            let glyph = placement == .center ? "checkmark" : pillar.symbol
+            if let onFill = style.onFill {
+                ZStack {
+                    Circle().fill(color)
+                    glyphImage(glyph, weight: .heavy).foregroundStyle(onFill)
+                }
+            } else {
+                // Tintado: el glifo se cala para que se lea con un solo color.
+                Circle().fill(color)
+                    .mask {
+                        ZStack {
+                            Color.white
+                            glyphImage(glyph, weight: .heavy)
+                                .foregroundColor(.black).blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                    }
+            }
+        } else {
+            let estimated = kind == .estimated
+            // Tono suave solo con color completo; en tintado iOS pone un solo
+            // color y la forma discontinua es lo que lo distingue.
+            let arcColor = (estimated && !style.accented) ? color.opacity(0.5) : color
+            ZStack {
+                Circle().inset(by: lineWidth / 2).stroke(style.track, lineWidth: lineWidth)
+                if fraction > 0 {
+                    Circle().inset(by: lineWidth / 2)
+                        .trim(from: 0, to: fraction)
+                        .stroke(
+                            arcColor,
+                            style: estimated
+                                ? StrokeStyle(
+                                    lineWidth: lineWidth, lineCap: .butt,
+                                    dash: [lineWidth * 0.9, lineWidth * 0.8])
+                                : StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .widgetAccentableIf(true)
+                }
+                glyphImage(pillar.symbol, weight: .semibold).foregroundStyle(style.ink2)
+            }
+        }
+    }
+
+    private func glyphImage(_ name: String, weight: Font.Weight) -> some View {
+        Image(systemName: name)
+            .font(.system(size: diameter * (name == "checkmark" ? 0.5 : 0.42), weight: weight))
+    }
+}
+
+/// Un anillo de avance por meta (pequeño): sin cifras, con el ✓ calado en el
+/// centro cuando está cumplida (P-V4-4). Sin avance utilizable, como hoy.
 struct GoalsRow: View {
     let goals: WidgetGoals
+    var progress: WidgetProgress? = nil
     let style: SmallStyle
 
     var body: some View {
         HStack(spacing: 7) {
             ForEach(0..<4, id: \.self) { i in
                 // Mismos nombres y orden que Hoy y que el mediano (V3: "Comida").
-                GoalBadge(
-                    symbol: WidgetPillar.allCases[i].symbol, name: WidgetPillar.allCases[i].name,
-                    done: goals.segments[i],
-                    color: style.pillar(i), pendingColor: style.ink2, onFill: style.onFill
-                )
-                .widgetAccentableIf(goals.segments[i])
+                PillarRing(
+                    pillar: WidgetPillar.allCases[i],
+                    amount: WidgetPillar.allCases[i].amount(in: progress),
+                    done: goals.segments[i], style: style, placement: .center)
             }
         }
     }
@@ -806,7 +906,7 @@ struct SmallLayout: View {
     private func footer(circles: Bool) -> some View {
         if display.state == .e6 {
             if display.goalsVisible && circles {
-                GoalsRow(goals: goals, style: style)
+                GoalsRow(goals: goals, progress: entry.progress(for: display), style: style)
                     .accessibilityElement(children: .contain)
             } else if !display.goalsVisible {
                 Text(WidgetCopy.stale).font(.subheadline).lineLimit(2)
@@ -818,7 +918,7 @@ struct SmallLayout: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(entry.goalsAccessibility(for: display))
                     if circles {
-                        GoalsRow(goals: goals, style: style)
+                        GoalsRow(goals: goals, progress: entry.progress(for: display), style: style)
                             .accessibilityElement(children: .contain)
                     }
                 }
@@ -832,66 +932,74 @@ struct SmallLayout: View {
 
 // MARK: - Mediano (pantalla de inicio)
 
-/// Cabe solo si su ancho natural cabe en el ancho que le toca. Si no, ocupa un
-/// alto imposible: así el `ViewThatFits(in: .vertical)` de afuera pasa a la
-/// siguiente variante en vez de recortar un nombre a mitad de palabra.
-struct RequiresWidth<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            content
-            Color.clear.frame(width: 1, height: 10_000)
-        }
-    }
-}
-
-/// Los 4 pilares del mediano: lista con nombre, dos columnas de dos, o solo
-/// los círculos (último recurso, como en el pequeño).
+/// Los 4 pilares del mediano: cada uno con su anillo (ícono dentro) y su cifra
+/// al lado, sin el nombre (decisión 5; VoiceOver lo lee), o solo los 4 anillos
+/// en fila, sin cifras (último recurso, como en el pequeño).
 struct MediumPillars: View {
-    enum Mode { case list, grid, circles }
+    enum Mode { case figures, rings }
 
     let goals: WidgetGoals
+    let progress: WidgetProgress?
     let style: SmallStyle
     let mode: Mode
 
     var body: some View {
-        switch mode {
-        case .list:
-            RequiresWidth {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(WidgetPillar.allCases, id: \.self) { row($0) }
-                }
+        // Sin ninguna cifra utilizable (datos del build 100): los anillos en
+        // fila, como el pequeño.
+        if mode == .rings || progress?.amounts.contains(where: { $0 != nil }) != true {
+            GoalsRow(goals: goals, progress: progress, style: style)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(WidgetPillar.allCases, id: \.self) { row($0) }
             }
-        case .grid:
-            RequiresWidth {
-                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
-                    GridRow { row(.sleep); row(.water) }
-                    GridRow { row(.exercise); row(.meals) }
-                }
-            }
-        case .circles:
-            GoalsRow(goals: goals, style: style)
         }
     }
 
-    /// Círculo (relleno = cumplido, aro = pendiente) y nombre. El nombre va
-    /// siempre en el color principal: el estado lo dice la forma. VoiceOver
-    /// lee solo el círculo ("Sueño, cumplida").
+    /// Anillo y cifra. Los 4 usan la misma variante: nunca se mezclan filas con
+    /// cifra y filas sin cifra salvo el sueño sin ningún dato (anillo vacío).
     private func row(_ pillar: WidgetPillar) -> some View {
+        let amount = pillar.amount(in: progress)
         let done = goals.segments[pillar.rawValue]
-        return HStack(spacing: 8) {
-            GoalBadge(
-                symbol: pillar.symbol, name: pillar.name, done: done,
-                color: style.pillar(pillar.rawValue), pendingColor: style.ink2,
-                onFill: style.onFill, diameter: 24
-            )
-            .widgetAccentableIf(done)
-            Text(pillar.name)
-                .font(.body.weight(.semibold))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityHidden(true)
+        return HStack(spacing: 6) {
+            PillarRing(
+                pillar: pillar, amount: amount, done: done, style: style,
+                placement: .besideFigure, diameter: 24)
+            if let figure = pillarFigure(pillar, amount: amount, done: done) {
+                PillarFigureText(figure: figure, done: done)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// Cifra de un pilar a 15 pt o más desde Large. Cabe en una línea; si no, se
+/// parte solo antes de "de"; si ni así cabe, ocupa un alto imposible para que
+/// el `ViewThatFits(in: .vertical)` de afuera pase a la siguiente variante en
+/// vez de cortar un número o una unidad. El ✓ de un pilar cumplido va al final
+/// de la cifra (al final de la segunda línea si se parte) y nunca solo.
+struct PillarFigureText: View {
+    let figure: PillarFigure
+    let done: Bool
+
+    private var font: Font { .subheadline.weight(.semibold) }
+
+    private func line(_ text: String, check: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(text).font(font).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            if check {
+                Image(systemName: "checkmark").font(font.weight(.heavy))
+            }
+        }
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(figure.text, check: done)
+            VStack(alignment: .leading, spacing: 0) {
+                line(figure.actual, check: false)
+                line("de \(figure.target)", check: done)
+            }
+            Color.clear.frame(width: 1, height: 10_000)
         }
     }
 }
@@ -942,21 +1050,63 @@ struct MediumView: View {
     let display: WidgetDisplay
 
     var body: some View {
-        // Texto grande, de más a menos: diseño completo, sin logo, sin barra,
-        // pilares en dos columnas de dos y, como último recurso, los 4 círculos
-        // sin nombres con el texto limitado a "xxxLarge".
+        // Texto grande, de más a menos (V4, sin nombres de pilar): completo,
+        // sin logo, sin barra del ayuno y, como último recurso, los 4 anillos
+        // en fila, sin cifras, con "X de 4" visible y el texto limitado a
+        // "xxxLarge".
         ViewThatFits(in: .vertical) {
-            MediumLayout(entry: entry, display: display, logo: true, bar: true, pillars: .list)
-            MediumLayout(entry: entry, display: display, logo: false, bar: true, pillars: .list)
-            MediumLayout(entry: entry, display: display, logo: false, bar: false, pillars: .list)
-            MediumLayout(entry: entry, display: display, logo: false, bar: false, pillars: .grid)
+            MediumLayout(entry: entry, display: display, logo: true, bar: true, pillars: .figures)
+            MediumLayout(entry: entry, display: display, logo: false, bar: true, pillars: .figures)
+            MediumLayout(entry: entry, display: display, logo: false, bar: false, pillars: .figures)
             MediumLayout(
-                entry: entry, display: display, logo: false, bar: false, pillars: .circles,
+                entry: entry, display: display, logo: false, bar: false, pillars: .rings,
                 compact: true
             )
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Dos columnas del mediano con cifras: [izquierda, línea, derecha]. La
+/// derecha toma su ancho natural (hasta lo que deje el mínimo de la izquierda)
+/// y la izquierda el resto. No usa `GeometryReader`: así el `ViewThatFits`
+/// de afuera sigue midiendo la altura real de cada variante.
+struct MediumColumns: Layout {
+    var minLeft: CGFloat = 100
+    var gap: CGFloat = 8
+
+    private var dividerWidth: CGFloat { 1 + 2 * gap }
+
+    private func widths(_ width: CGFloat?, _ subviews: Subviews) -> (left: CGFloat, right: CGFloat) {
+        let rightIdeal = subviews[2].sizeThatFits(.unspecified).width
+        guard let width else {
+            return (subviews[0].sizeThatFits(.unspecified).width, rightIdeal)
+        }
+        let right = min(rightIdeal, max(width - minLeft - dividerWidth, 0))
+        return (max(width - dividerWidth - right, 0), right)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = widths(proposal.width, subviews)
+        let left = subviews[0].sizeThatFits(ProposedViewSize(width: w.left, height: proposal.height))
+        let right = subviews[2].sizeThatFits(ProposedViewSize(width: w.right, height: proposal.height))
+        return CGSize(width: w.left + dividerWidth + w.right, height: max(left.height, right.height))
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        let w = widths(bounds.width, subviews)
+        subviews[0].place(
+            at: bounds.origin, anchor: .topLeading,
+            proposal: ProposedViewSize(width: w.left, height: bounds.height))
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + w.left + gap, y: bounds.minY), anchor: .topLeading,
+            proposal: ProposedViewSize(width: 1, height: bounds.height))
+        subviews[2].place(
+            at: CGPoint(x: bounds.minX + w.left + dividerWidth, y: bounds.minY), anchor: .topLeading,
+            proposal: ProposedViewSize(width: w.right, height: bounds.height))
     }
 }
 
@@ -975,24 +1125,47 @@ struct MediumLayout: View {
 
     private var style: SmallStyle { SmallStyle(scheme: scheme, renderingMode: renderingMode) }
     private var goals: WidgetGoals { entry.snapshot.goals ?? .none }
+    /// Los pilares llevan cifra (variantes 1 a 3 con avance utilizable).
+    private var figuresWide: Bool {
+        pillars == .figures
+            && entry.progress(for: display)?.amounts.contains(where: { $0 != nil }) == true
+    }
 
     var body: some View {
         let sections = mediumSections(state: display.state, goalsVisible: display.goalsVisible)
         let lines = entry.lines(for: display)
-        HStack(alignment: .top, spacing: 0) {
-            leftColumn(sections.left, lines)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if sections.isTwoColumns {
-                // Línea decorativa entre las dos columnas.
-                Rectangle()
-                    .fill(style.track)
-                    .frame(width: 1)
-                    .padding(.horizontal, 10)
-                    .accessibilityHidden(true)
-                rightColumn(sections.right)
-                    .frame(
-                        maxWidth: .infinity, maxHeight: .infinity,
-                        alignment: pillars == .circles ? .leading : .topLeading)
+        Group {
+            if figuresWide {
+                // Con cifras, la columna de pilares pide lo que necesita y la
+                // izquierda cede el resto hasta un mínimo: la cifra no baja de
+                // 15 pt y solo se parte antes de "de".
+                MediumColumns {
+                    leftColumn(sections.left, lines)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    Rectangle()
+                        .fill(style.track)
+                        .frame(width: 1)
+                        .accessibilityHidden(true)
+                    rightColumn(sections.right)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    leftColumn(sections.left, lines)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    if sections.isTwoColumns {
+                        // Línea decorativa entre las dos columnas.
+                        Rectangle()
+                            .fill(style.track)
+                            .frame(width: 1)
+                            .padding(.horizontal, 10)
+                            .accessibilityHidden(true)
+                        rightColumn(sections.right)
+                            .frame(
+                                maxWidth: .infinity, maxHeight: .infinity,
+                                alignment: pillars == .rings ? .leading : .topLeading)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1087,7 +1260,8 @@ struct MediumLayout: View {
     private func rightColumn(_ right: MediumRight) -> some View {
         switch right {
         case .pillars:
-            MediumPillars(goals: goals, style: style, mode: pillars)
+            MediumPillars(
+                goals: goals, progress: entry.progress(for: display), style: style, mode: pillars)
                 .accessibilityElement(children: .contain)
         case .registerHint:
             // Metas vencidas: sin números ni pilares.

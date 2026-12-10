@@ -84,7 +84,112 @@ let e1Stale = WidgetSnapshot(
     closeDay: now.addingTimeInterval(10 * 3600 + 1800), stale: now.addingTimeInterval(36 * 3600),
     metasValidUntil: now.addingTimeInterval(-60), goals: g2)
 
+// MARK: - V4: avance por pilar
+
+func amount(_ cur: Int, _ goal: Int, est: Bool = false) -> WidgetPillarAmount {
+    WidgetPillarAmount(cur: cur, goal: goal, estimated: est)
+}
+
+func withAvance(_ base: WidgetSnapshot, _ goals: WidgetGoals, _ progress: WidgetProgress?) -> WidgetSnapshot {
+    var s = base
+    s.goals = goals
+    s.progress = progress
+    return s
+}
+
+let none4 = WidgetGoals.none
+let all4 = WidgetGoals(sleep: true, water: true, exercise: true, meals: true)
+
+/// Seis juegos de avance (SPEC-326 V4, "Capturas de simulador").
+let avances: [(String, WidgetGoals, WidgetProgress?)] = [
+    ("cero", none4, WidgetProgress(
+        sleep: amount(0, 480), water: amount(0, 2500), exercise: amount(0, 20), meals: amount(0, 2))),
+    // Ejercicio 29 de 30 min: pendiente al 90 % (tope), sin ✓.
+    ("parcial", none4, WidgetProgress(
+        sleep: amount(400, 480), water: amount(1250, 2500), exercise: amount(29, 30), meals: amount(1, 2))),
+    ("cumplido", all4, WidgetProgress(
+        sleep: amount(480, 480), water: amount(2500, 2500), exercise: amount(20, 20), meals: amount(2, 2))),
+    ("mas100", all4, WidgetProgress(
+        sleep: amount(600, 480), water: amount(3100, 2500), exercise: amount(45, 30), meals: amount(3, 2))),
+    ("estimado", WidgetGoals(sleep: false, water: false, exercise: false, meals: false), WidgetProgress(
+        sleep: amount(480, 480, est: true), water: amount(1250, 2500), exercise: amount(10, 20),
+        meals: amount(1, 2))),
+    ("sin-progress", WidgetGoals(sleep: true, water: false, exercise: true, meals: false), nil),
+]
+
+func v4Scenarios() -> [Scenario] {
+    var out: [Scenario] = []
+    let bases: [(String, WidgetSnapshot)] = [("e1", e1), ("e6", e6)]
+    for (aname, goals, progress) in avances {
+        for (bname, base) in bases {
+            let snap = withAvance(base, goals, progress)
+            for fam in [("pequeno", WidgetFamily.systemSmall), ("mediano", .systemMedium)] {
+                for mode in ["oscuro", "claro", "tintado"] {
+                    out.append(Scenario(
+                        name: "v4-\(fam.0)-\(bname)-\(aname)-\(mode)", family: fam.1, snapshot: snap,
+                        dark: mode != "claro", accented: mode == "tintado"))
+                }
+            }
+        }
+    }
+    // Sueño sin ningún dato, metas vencidas y Oculto.
+    let sinSueno = withAvance(e1, none4, WidgetProgress(
+        water: amount(1250, 2500), exercise: amount(10, 20), meals: amount(1, 2)))
+    let vencidas = withAvance(e1Stale, none4, avances[1].2)
+    for fam in [("pequeno", WidgetFamily.systemSmall), ("mediano", .systemMedium)] {
+        for dark in [true, false] {
+            let m = dark ? "oscuro" : "claro"
+            out.append(Scenario(name: "v4-\(fam.0)-e1-sin-sueno-\(m)", family: fam.1, snapshot: sinSueno, dark: dark))
+            out.append(Scenario(name: "v4-\(fam.0)-e1-metas-vencidas-\(m)", family: fam.1, snapshot: vencidas, dark: dark))
+            out.append(Scenario(
+                name: "v4-\(fam.0)-oculto-\(m)", family: fam.1, snapshot: withAvance(e1, none4, avances[1].2),
+                hideOnLock: true, locked: true, dark: dark))
+        }
+    }
+    // Mediano en texto grande: variante 4 con pilares cumplidos (✓ al centro) y
+    // las cifras más largas, en los tres marcos y cuatro tamaños de texto.
+    let largas = withAvance(e1, none4, WidgetProgress(
+        sleep: amount(400, 450), water: amount(1250, 2450), exercise: amount(120, 120), meals: amount(1, 2)))
+    let largasHechas = withAvance(
+        e1, WidgetGoals(sleep: false, water: false, exercise: true, meals: false),
+        WidgetProgress(sleep: amount(400, 450), water: amount(1250, 2450),
+                       exercise: amount(120, 120), meals: amount(1, 2)))
+    let largasEst = withAvance(e1, none4, WidgetProgress(
+        sleep: amount(450, 450, est: true), water: amount(1250, 2450), exercise: amount(10, 120),
+        meals: amount(1, 2)))
+    let todasHechasLargas = withAvance(e1, all4, WidgetProgress(
+        sleep: amount(480, 450), water: amount(2450, 2450), exercise: amount(120, 120), meals: amount(2, 2)))
+    let frames: [(String, CGSize)] = [
+        ("338", CGSize(width: 338, height: 158)), ("se", CGSize(width: 321, height: 148)),
+        ("promax", CGSize(width: 364, height: 170)),
+    ]
+    let sizes: [(String, DynamicTypeSize)] = [
+        ("xsmall", .xSmall), ("large", .large), ("xxxl", .xxxLarge), ("ax5", .accessibility5),
+    ]
+    let sets: [(String, WidgetSnapshot)] = [
+        ("largas", largas), ("largas-hecha", largasHechas), ("largas-est", largasEst),
+        ("largas-todo-hecho", todasHechasLargas),
+    ]
+    for (sname, snap) in sets {
+        for (fname, fr) in frames {
+            for (tname, ts) in sizes {
+                out.append(Scenario(
+                    name: "v4-mediano-\(sname)-\(tname)-\(fname)", family: .systemMedium, snapshot: snap,
+                    size: ts, frame: fr))
+            }
+        }
+    }
+    // Rectangular y circular, para confirmar que no cambian (CA-V4-14).
+    for fam in [("rectangular", WidgetFamily.accessoryRectangular), ("circular", .accessoryCircular)] {
+        for (sname, snap) in [("e1", withAvance(e1, avances[1].1, avances[1].2)), ("e6", withAvance(e6, avances[1].1, avances[1].2))] {
+            out.append(Scenario(name: "v4-\(fam.0)-\(sname)", family: fam.1, snapshot: snap))
+        }
+    }
+    return out
+}
+
 func buildScenarios() -> [Scenario] {
+    if ProcessInfo.processInfo.environment["HARNESS_ONLY"] == "v4" { return v4Scenarios() }
     var out: [Scenario] = []
     let states: [(String, WidgetSnapshot, Bool)] = [
         ("e1", e1, false), ("e2", e2, false), ("e3", e3, false), ("e4", e4, false),
