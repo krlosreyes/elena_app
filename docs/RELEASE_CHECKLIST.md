@@ -442,15 +442,17 @@ SPECs: todo lo del 100 + ampliación V4 de SPEC-326 (aprobada por Carlos el 10-d
        lo pendiente de esa SPEC (su prueba manual en TestFlight y el tope de calidad 0,7 del IMR) se sigue cerrando en ella.
 Decisión de Carlos (10-dic): solo TestFlight interno, sin revisión. SPEC-326 sale a la App Store después de la 1.0.2.
 1. format / analyze / test:          ☑ dart format 0 cambios · flutter analyze 0 errores, 26 issues previos (0 nuevos) ·
-                                       flutter test 3895 pruebas verdes (2 omitidas) · Swift ElenaWidgetTests 29/29 (flutter-dev sobre 8893a9b)
+                                       flutter test 3896 pruebas verdes (2 omitidas) · Swift ElenaWidgetTests 30/30 (flutter-dev, código de 128c5da)
 2. Prueba de todas las pantallas:    ☑ incluida en flutter test (sin cambios de rutas)
-3. qa-auditor (veredicto, fecha):    ☑ APROBADO el 10-dic-2026 (29/29 ElenaWidgetTests, 3895 flutter test)
+3. qa-auditor (veredicto, fecha):    ☑ APROBADO el 10-dic-2026 sobre 19d5207 (29/29 ElenaWidgetTests, 3895 flutter test).
+                                       Después, 128c5da aplicó sus detalles (✓ con una sola condición); sin nueva auditoría
    ciencia-coherencia (si aplica):   ☑ COHERENTE el 10-dic-2026: revisó el código de V4 (PillarChecks.sleep con el estimado sin
                                        confirmar, agua en litros, anillo = ✓). Ver "Coherencia" de la SPEC, puntos 1 a 6.
    Aviso para TestFlight:            Hoy redondea el agua con toStringAsFixed(1) y con 2,45 L puede mostrar "2.5L de 2.5L" sin ✓,
                                        mientras el widget muestra "2,45 de 2,5 L". Lo corrige SPEC-332 (CA-6, incluye
                                        hydration_pillar_card.dart); no es un defecto del widget.
-4. validar.sh / release_ios.sh:      validar.sh --reglas VERDE sobre 8893a9b, 10-dic (3895 pruebas, 69/69 reglas, 24 avisos, 0 errores).
+4. validar.sh / release_ios.sh:      validar.sh --reglas VERDE el 11-dic con el código de 128c5da, corrida antes del commit
+                                       (3896 pruebas, 69/69 reglas, 24 avisos, 0 errores). Se repite sobre HEAD antes de compilar.
                                        release_ios.sh: ☐ pendiente
 5. Recorrido en TestFlight (Carlos): ☐  sección 5, "Avance por pilar (ampliación V4)"  ☐  SPEC-331 (su recorrido manual)
                                      ☐  pendientes del 99/100 (punto 5)
