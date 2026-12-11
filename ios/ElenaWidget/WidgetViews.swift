@@ -965,7 +965,8 @@ struct MediumPillars: View {
                 pillar: pillar, amount: amount, done: done, style: style,
                 placement: .besideFigure, diameter: 24)
             if let figure = pillarFigure(pillar, amount: amount, done: done) {
-                PillarFigureText(figure: figure, done: done)
+                PillarFigureText(
+                    figure: figure, done: showsCheck(done: done, amount: amount))
                     .accessibilityHidden(true)
             }
         }

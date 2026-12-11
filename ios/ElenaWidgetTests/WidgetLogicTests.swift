@@ -409,6 +409,24 @@ final class WidgetProgressTests: XCTestCase {
         XCTAssertEqual(ringFraction(done: false, amount: nil), 0)
     }
 
+    /// Una sola condición para el ✓ (CA-V4-4): anillo, ✓ de la cifra y VoiceOver
+    /// salen de `showsCheck`. Un estimado con `done=true` no lleva ✓.
+    func testSingleCheckConditionForEstimatedWithDoneTrue() {
+        let est = amount(480, 480, est: true)
+        XCTAssertFalse(showsCheck(done: true, amount: est))
+        XCTAssertLessThanOrEqual(ringFraction(done: true, amount: est), 0.9)
+        XCTAssertFalse(ringIsFilled(done: true, amount: est))
+        let spoken = pillarSpoken(.sleep, amount: est, done: true)
+        XCTAssertEqual(spoken, "Sueño, estimado, 8 horas de 8 horas, sin confirmar")
+        XCTAssertFalse(spoken.contains("cumplida"))
+        // El resto de casos coincide con `done`.
+        XCTAssertTrue(showsCheck(done: true, amount: amount(480, 480)))
+        XCTAssertFalse(showsCheck(done: false, amount: amount(480, 480)))
+        XCTAssertTrue(showsCheck(done: true, amount: nil))
+        XCTAssertFalse(showsCheck(done: false, amount: nil))
+        XCTAssertFalse(showsCheck(done: false, amount: est))
+    }
+
     func testRingStyle() {
         XCTAssertEqual(ringStyle(done: false, amount: nil), .plain)
         XCTAssertEqual(ringStyle(done: true, amount: nil), .plain)

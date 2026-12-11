@@ -149,13 +149,19 @@ func ringStyle(done: Bool, amount: WidgetPillarAmount?) -> RingStyle {
     return amount.estimated ? .estimated : .normal
 }
 
-/// Fracción dibujada del anillo. Es 1 si y solo si el pilar está cumplido
-/// (`done`, que sale de `goals`); si no, `cur / goal` con tope de
-/// `ringPendingCap`. Un estimado sin confirmar nunca es 1, aunque `done`
-/// llegara en `true` (no debería: Dart lo da siempre `false`).
+/// Única condición del ✓ (CA-V4-4): el pilar está cumplido (`done`, que sale
+/// de `goals`) y su cifra no es un estimado sin confirmar. El anillo lleno, el
+/// ✓ de la cifra y lo que lee VoiceOver salen todos de aquí. Dart da `done`
+/// siempre `false` para un estimado; si llegara `true`, no se pinta el ✓.
+func showsCheck(done: Bool, amount: WidgetPillarAmount?) -> Bool {
+    done && !(amount?.estimated ?? false)
+}
+
+/// Fracción dibujada del anillo. Es 1 si y solo si se muestra el ✓
+/// (`showsCheck`); si no, `cur / goal` con tope de `ringPendingCap`.
 func ringFraction(done: Bool, amount: WidgetPillarAmount?) -> Double {
-    guard let amount = amount else { return done ? 1 : 0 }
-    if done && !amount.estimated { return 1 }
+    if showsCheck(done: done, amount: amount) { return 1 }
+    guard let amount = amount else { return 0 }
     guard amount.cur > 0 else { return 0 }
     return min(ringPendingCap, Double(amount.cur) / Double(amount.goal))
 }
@@ -261,7 +267,7 @@ private func spokenSleep(minutes: Int) -> String {
 /// "{pilar}, cumplida|pendiente". Estimado sin confirmar (P-V4-6):
 /// "Sueño, estimado, 7 horas 30 minutos de 7,5 horas, sin confirmar".
 func pillarSpoken(_ pillar: WidgetPillar, amount: WidgetPillarAmount?, done: Bool) -> String {
-    let status = done ? "cumplida" : "pendiente"
+    let status = showsCheck(done: done, amount: amount) ? "cumplida" : "pendiente"
     guard let amount = amount else { return "\(pillar.name), \(status)" }
     switch pillar {
     case .sleep:

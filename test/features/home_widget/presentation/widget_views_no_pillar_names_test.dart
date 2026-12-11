@@ -5,6 +5,14 @@
 // `WidgetViews.swift` recibe el nombre de un pilar. Los nombres solo llegan a
 // VoiceOver (`accessibilityLabel`, `name:` de `GoalBadge`). Las capturas con
 // el arnés (prefijo `v4-`) lo confirman a ojo en todos los tamaños de texto.
+//
+// La búsqueda no depende de los saltos de línea: se une el fuente, se quitan
+// los comentarios de línea y se normaliza el espacio, y se revisa cada
+// `Text(`/`Label(` hasta su paréntesis de cierre (aunque el nombre vaya en
+// la línea siguiente). NO cubre: nombres que lleguen por una constante o una
+// variable intermedia (`let t = pillar.name; Text(t)`), `Text` armado con
+// funciones de otros archivos, ni `.name` pasado a vistas propias; para eso
+// están las capturas y la revisión de qa-auditor.
 
 import 'dart:io';
 
@@ -14,17 +22,39 @@ void main() {
   final source = File('ios/ElenaWidget/WidgetViews.swift').readAsLinesSync();
   final names = RegExp(r'\.name\b|Sueño|Agua|Ejercicio|Comida');
 
-  test('ningún Text ni Label recibe el nombre de un pilar', () {
-    final visible = RegExp(r'\b(Text|Label)\(');
-    final offenders = <String>[];
-    for (var i = 0; i < source.length; i++) {
-      final line = source[i];
-      if (line.trimLeft().startsWith('//')) continue;
-      if (visible.hasMatch(line) && names.hasMatch(line)) {
-        offenders.add('${i + 1}: $line');
+  /// Fuente sin comentarios de línea, unida y con el espacio normalizado.
+  String joined() => source
+      .where((l) => !l.trimLeft().startsWith('//'))
+      .join(' ')
+      .replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Contenido de cada `Text(`/`Label(` hasta su paréntesis de cierre.
+  List<String> visibleCalls(String text) {
+    final calls = <String>[];
+    for (final m in RegExp(r'\b(Text|Label)\(').allMatches(text)) {
+      var depth = 1;
+      var i = m.end;
+      while (i < text.length && depth > 0) {
+        final c = text[i];
+        if (c == '(') depth++;
+        if (c == ')') depth--;
+        i++;
       }
+      calls.add(text.substring(m.start, i));
     }
-    expect(offenders, isEmpty);
+    return calls;
+  }
+
+  test('el detector encuentra un Text con el nombre en la línea siguiente', () {
+    const sample = 'Text(\n    pillar.name\n)';
+    final calls = visibleCalls(sample.replaceAll(RegExp(r'\s+'), ' '));
+    expect(calls.where(names.hasMatch), hasLength(1));
+  });
+
+  test('ningún Text ni Label recibe el nombre de un pilar', () {
+    final calls = visibleCalls(joined());
+    expect(calls, isNotEmpty);
+    expect(calls.where(names.hasMatch).toList(), isEmpty);
   });
 
   test('el nombre solo se usa para VoiceOver', () {
